@@ -1,0 +1,272 @@
+// Generated from the live PostgreSQL catalog by scripts/export_database_diagram.py.
+// No banking records or connection credentials are included.
+// Partial indexes and PostgreSQL CHECK expressions are retained as table notes.
+Project online_banking {
+  database_type: 'PostgreSQL'
+  Note: 'Online Banking: 13 business tables; alembic_version is excluded.'
+}
+
+Table roles {
+  id smallint [not null, increment]
+  name varchar(30) [not null, unique]
+  indexes {
+    (id) [pk, name: 'roles_pkey']
+    (name) [name: 'uq_roles_name', unique]
+  }
+  Note: 'Vai trò ADMIN / EMPLOYEE / CUSTOMER.\nCHECK ck_roles_valid_name: name::text = ANY (ARRAY[\'ADMIN\'::character varying, \'EMPLOYEE\'::character varying, \'CUSTOMER\'::character varying]::text[])'
+}
+
+Table users {
+  id bigint [not null, increment]
+  role_id smallint [not null]
+  username varchar(50) [not null, unique]
+  email varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
+  status varchar(20) [not null, default: `'PENDING'::character varying`]
+  last_login_at "timestamp with time zone" [null]
+  is_deleted boolean [not null, default: `false`]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'users_pkey']
+    (email) [name: 'uq_users_email', unique]
+    (username) [name: 'uq_users_username', unique]
+  }
+  Note: 'Tài khoản đăng nhập; password_hash là mật khẩu đã băm.\nCHECK ck_users_valid_status: status::text = ANY (ARRAY[\'PENDING\'::character varying, \'ACTIVE\'::character varying, \'LOCKED\'::character varying, \'DISABLED\'::character varying]::text[])\nPARTIAL INDEX ix_users_active_username (username) WHERE (is_deleted = false)'
+}
+
+Table customers {
+  id bigint [not null, increment]
+  user_id bigint [not null, unique]
+  customer_code varchar(30) [not null, unique]
+  full_name varchar(150) [not null]
+  date_of_birth date [not null]
+  identity_number varchar(30) [not null, unique]
+  phone varchar(20) [not null, unique]
+  address text [null]
+  kyc_status varchar(20) [not null, default: `'NOT_SUBMITTED'::character varying`]
+  kyc_verified_at "timestamp with time zone" [null]
+  version integer [not null, default: `1`]
+  is_deleted boolean [not null, default: `false`]
+  indexes {
+    (id) [pk, name: 'customers_pkey']
+    (kyc_status) [name: 'ix_customers_kyc_status']
+    (customer_code) [name: 'uq_customers_customer_code', unique]
+    (identity_number) [name: 'uq_customers_identity_number', unique]
+    (phone) [name: 'uq_customers_phone', unique]
+    (user_id) [name: 'uq_customers_user_id', unique]
+  }
+  Note: 'Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.\nCHECK ck_customers_positive_version: version > 0\nCHECK ck_customers_valid_kyc_status: kyc_status::text = ANY (ARRAY[\'NOT_SUBMITTED\'::character varying, \'PENDING\'::character varying, \'VERIFIED\'::character varying, \'REJECTED\'::character varying]::text[])'
+}
+
+Table kyc_requests {
+  id bigint [not null, increment]
+  customer_id bigint [not null]
+  status varchar(20) [not null, default: `'PENDING'::character varying`]
+  submitted_at "timestamp with time zone" [not null, default: `now()`]
+  reviewed_by bigint [null]
+  reviewed_at "timestamp with time zone" [null]
+  rejection_reason text [null]
+  indexes {
+    (id) [pk, name: 'kyc_requests_pkey']
+    (customer_id, status) [name: 'ix_kyc_requests_customer_status']
+  }
+  Note: 'Lịch sử yêu cầu KYC và nhân viên xét duyệt.\nCHECK ck_kyc_requests_valid_status: status::text = ANY (ARRAY[\'PENDING\'::character varying, \'APPROVED\'::character varying, \'REJECTED\'::character varying]::text[])'
+}
+
+Table accounts {
+  id bigint [not null, increment]
+  customer_id bigint [not null]
+  account_number varchar(34) [not null, unique]
+  account_type varchar(20) [not null, default: `'CHECKING'::character varying`]
+  status varchar(20) [not null, default: `'ACTIVE'::character varying`]
+  currency varchar(3) [not null, default: `'VND'::character varying`]
+  balance "numeric(19, 4)" [not null, default: `0`]
+  version integer [not null, default: `1`]
+  is_deleted boolean [not null, default: `false`]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'accounts_pkey']
+    (customer_id, status) [name: 'ix_accounts_customer_status']
+    (account_number) [name: 'uq_accounts_account_number', unique]
+  }
+  Note: 'Tài khoản ngân hàng; balance là số dư hiện tại.\nCHECK ck_accounts_currency_length: char_length(currency::text) = 3\nCHECK ck_accounts_nonnegative_balance: balance >= 0::numeric\nCHECK ck_accounts_positive_version: version > 0\nCHECK ck_accounts_valid_status: status::text = ANY (ARRAY[\'ACTIVE\'::character varying, \'LOCKED\'::character varying, \'CLOSED\'::character varying]::text[])\nCHECK ck_accounts_valid_type: account_type::text = ANY (ARRAY[\'CHECKING\'::character varying, \'SAVINGS\'::character varying]::text[])'
+}
+
+Table payees {
+  id bigint [not null, increment]
+  customer_id bigint [not null]
+  nickname varchar(100) [not null]
+  account_number varchar(34) [not null]
+  account_name varchar(150) [not null]
+  bank_code varchar(20) [not null]
+  is_internal boolean [not null, default: `false`]
+  linked_account_id bigint [null]
+  is_deleted boolean [not null, default: `false`]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'payees_pkey']
+    (customer_id, bank_code, account_number) [name: 'uq_payees_owner_bank_account', unique]
+  }
+  Note: 'Danh bạ người thụ hưởng; linked_account_id chỉ liên kết tài khoản nội bộ.\nCHECK ck_payees_internal_has_linked_account: is_internal = false OR linked_account_id IS NOT NULL'
+}
+
+Table transactions {
+  id bigint [not null, increment]
+  transaction_code varchar(40) [not null, unique]
+  transaction_type varchar(30) [not null]
+  status varchar(20) [not null, default: `'PENDING'::character varying`]
+  source_account_id bigint [null]
+  destination_account_id bigint [null]
+  destination_account_number varchar(34) [null]
+  destination_bank_code varchar(20) [null]
+  destination_account_name varchar(150) [null]
+  amount "numeric(19, 4)" [not null]
+  fee "numeric(19, 4)" [not null, default: `0`]
+  currency varchar(3) [not null, default: `'VND'::character varying`]
+  description varchar(500) [null]
+  failure_reason varchar(500) [null]
+  initiated_by bigint [null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  completed_at "timestamp with time zone" [null]
+  indexes {
+    (id) [pk, name: 'transactions_pkey']
+    (destination_account_id, created_at) [name: 'ix_transactions_destination_created']
+    (source_account_id, created_at) [name: 'ix_transactions_source_created']
+    (status, created_at) [name: 'ix_transactions_status_created']
+    (transaction_code) [name: 'uq_transactions_transaction_code', unique]
+  }
+  Note: 'Giao dịch nghiệp vụ; source/destination có thể NULL tùy loại giao dịch.\nCHECK ck_transactions_currency_length: char_length(currency::text) = 3\nCHECK ck_transactions_different_accounts: source_account_id IS NULL OR destination_account_id IS NULL OR source_account_id <> destination_account_id\nCHECK ck_transactions_nonnegative_fee: fee >= 0::numeric\nCHECK ck_transactions_positive_amount: amount > 0::numeric\nCHECK ck_transactions_valid_status: status::text = ANY (ARRAY[\'PENDING\'::character varying, \'OTP_REQUIRED\'::character varying, \'PROCESSING\'::character varying, \'SUCCESS\'::character varying, \'FAILED\'::character varying, \'CANCELLED\'::character varying]::text[])\nCHECK ck_transactions_valid_type: transaction_type::text = ANY (ARRAY[\'DEPOSIT\'::character varying, \'WITHDRAWAL\'::character varying, \'INTERNAL_TRANSFER\'::character varying, \'INTERBANK_TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'FEE\'::character varying, \'REVERSAL\'::character varying]::text[])'
+}
+
+Table transaction_entries {
+  id bigint [not null, increment]
+  transaction_id bigint [not null]
+  account_id bigint [not null]
+  entry_type varchar(10) [not null]
+  amount "numeric(19, 4)" [not null]
+  balance_before "numeric(19, 4)" [not null]
+  balance_after "numeric(19, 4)" [not null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'transaction_entries_pkey']
+    (account_id, created_at) [name: 'ix_transaction_entries_account_created']
+    (transaction_id, account_id, entry_type) [name: 'uq_transaction_entries_tx_account_type', unique]
+  }
+  Note: 'Sổ giao dịch DEBIT/CREDIT với số dư trước và sau của từng account.\nCHECK ck_transaction_entries_balance_arithmetic: entry_type::text = \'DEBIT\'::text AND balance_after = (balance_before - amount) OR entry_type::text = \'CREDIT\'::text AND balance_after = (balance_before + amount)\nCHECK ck_transaction_entries_nonnegative_balances: balance_before >= 0::numeric AND balance_after >= 0::numeric\nCHECK ck_transaction_entries_positive_amount: amount > 0::numeric\nCHECK ck_transaction_entries_valid_type: entry_type::text = ANY (ARRAY[\'DEBIT\'::character varying, \'CREDIT\'::character varying]::text[])'
+}
+
+Table invoices {
+  id bigint [not null, increment]
+  customer_id bigint [not null]
+  invoice_code varchar(50) [not null, unique]
+  provider_code varchar(30) [not null]
+  service_type varchar(20) [not null]
+  customer_reference varchar(50) [not null]
+  billing_period varchar(20) [null]
+  amount "numeric(19, 4)" [not null]
+  currency varchar(3) [not null, default: `'VND'::character varying`]
+  due_date date [not null]
+  status varchar(20) [not null, default: `'UNPAID'::character varying`]
+  paid_at "timestamp with time zone" [null]
+  version integer [not null, default: `1`]
+  is_deleted boolean [not null, default: `false`]
+  indexes {
+    (id) [pk, name: 'invoices_pkey']
+    (customer_id, status) [name: 'ix_invoices_customer_status']
+    (invoice_code) [name: 'uq_invoices_invoice_code', unique]
+  }
+  Note: 'Hóa đơn cần thanh toán của khách hàng.\nCHECK ck_invoices_currency_length: char_length(currency::text) = 3\nCHECK ck_invoices_positive_amount: amount > 0::numeric\nCHECK ck_invoices_positive_version: version > 0\nCHECK ck_invoices_valid_service_type: service_type::text = ANY (ARRAY[\'ELECTRICITY\'::character varying, \'WATER\'::character varying, \'INTERNET\'::character varying, \'PHONE\'::character varying]::text[])\nCHECK ck_invoices_valid_status: status::text = ANY (ARRAY[\'UNPAID\'::character varying, \'PENDING\'::character varying, \'PAID\'::character varying, \'OVERDUE\'::character varying, \'CANCELLED\'::character varying]::text[])'
+}
+
+Table payments {
+  id bigint [not null, increment]
+  payment_code varchar(40) [not null, unique]
+  invoice_id bigint [not null]
+  account_id bigint [not null]
+  transaction_id bigint [null, unique]
+  amount "numeric(19, 4)" [not null]
+  fee "numeric(19, 4)" [not null, default: `0`]
+  status varchar(20) [not null, default: `'PENDING'::character varying`]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  completed_at "timestamp with time zone" [null]
+  indexes {
+    (id) [pk, name: 'payments_pkey']
+    (account_id, created_at) [name: 'ix_payments_account_created']
+    (payment_code) [name: 'uq_payments_payment_code', unique]
+    (transaction_id) [name: 'uq_payments_transaction_id', unique]
+  }
+  Note: 'Mỗi invoice có nhiều lần thử; tối đa một payment SUCCESS nhờ partial unique index.\nCHECK ck_payments_nonnegative_fee: fee >= 0::numeric\nCHECK ck_payments_positive_amount: amount > 0::numeric\nCHECK ck_payments_valid_status: status::text = ANY (ARRAY[\'PENDING\'::character varying, \'OTP_REQUIRED\'::character varying, \'PROCESSING\'::character varying, \'SUCCESS\'::character varying, \'FAILED\'::character varying, \'CANCELLED\'::character varying]::text[])\nUNIQUE PARTIAL INDEX uq_payments_successful_invoice (invoice_id) WHERE ((status)::text = \'SUCCESS\'::text)'
+}
+
+Table otp_codes {
+  id bigint [not null, increment]
+  user_id bigint [not null]
+  purpose varchar(30) [not null]
+  code_hash varchar(255) [not null]
+  transaction_id bigint [null]
+  payment_id bigint [null]
+  failed_attempts smallint [not null, default: `0`]
+  max_attempts smallint [not null, default: `5`]
+  expires_at "timestamp with time zone" [not null]
+  consumed_at "timestamp with time zone" [null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'otp_codes_pkey']
+    (user_id, purpose, created_at) [name: 'ix_otp_codes_user_purpose_created']
+  }
+  Note: 'OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY[\'LOGIN_2FA\'::character varying, \'TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'PASSWORD_RESET\'::character varying]::text[])'
+}
+
+Table notifications {
+  id bigint [not null, increment]
+  user_id bigint [not null]
+  event_type varchar(50) [not null]
+  title varchar(200) [not null]
+  content text [not null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'notifications_pkey']
+    (user_id, created_at) [name: 'ix_notifications_user_created']
+  }
+  Note: 'Thông báo của người dùng.'
+}
+
+Table audit_logs {
+  id bigint [not null, increment]
+  user_id bigint [null]
+  action varchar(60) [not null]
+  resource_type varchar(60) [not null]
+  resource_id varchar(100) [null]
+  before_data jsonb [null]
+  after_data jsonb [null]
+  created_at "timestamp with time zone" [not null, default: `now()`]
+  indexes {
+    (id) [pk, name: 'audit_logs_pkey']
+    (action, created_at) [name: 'ix_audit_logs_action_created']
+    (resource_type, resource_id) [name: 'ix_audit_logs_resource']
+    (user_id, created_at) [name: 'ix_audit_logs_user_created']
+  }
+  Note: 'Nhật ký thao tác; user_id có thể NULL cho sự kiện hệ thống.'
+}
+
+Ref users_role_id_fkey: users.role_id > roles.id [delete: restrict]
+Ref customers_user_id_fkey: users.id - customers.user_id [delete: restrict]
+Ref kyc_requests_customer_id_fkey: kyc_requests.customer_id > customers.id [delete: restrict]
+Ref kyc_requests_reviewed_by_fkey: kyc_requests.reviewed_by > users.id [delete: restrict]
+Ref accounts_customer_id_fkey: accounts.customer_id > customers.id [delete: restrict]
+Ref payees_customer_id_fkey: payees.customer_id > customers.id [delete: restrict]
+Ref payees_linked_account_id_fkey: payees.linked_account_id > accounts.id [delete: restrict]
+Ref transactions_destination_account_id_fkey: transactions.destination_account_id > accounts.id [delete: restrict]
+Ref transactions_initiated_by_fkey: transactions.initiated_by > users.id [delete: restrict]
+Ref transactions_source_account_id_fkey: transactions.source_account_id > accounts.id [delete: restrict]
+Ref transaction_entries_account_id_fkey: transaction_entries.account_id > accounts.id [delete: restrict]
+Ref transaction_entries_transaction_id_fkey: transaction_entries.transaction_id > transactions.id [delete: restrict]
+Ref invoices_customer_id_fkey: invoices.customer_id > customers.id [delete: restrict]
+Ref payments_account_id_fkey: payments.account_id > accounts.id [delete: restrict]
+Ref payments_invoice_id_fkey: payments.invoice_id > invoices.id [delete: restrict]
+Ref payments_transaction_id_fkey: transactions.id - payments.transaction_id [delete: restrict]
+Ref otp_codes_payment_id_fkey: otp_codes.payment_id > payments.id [delete: restrict]
+Ref otp_codes_transaction_id_fkey: otp_codes.transaction_id > transactions.id [delete: restrict]
+Ref otp_codes_user_id_fkey: otp_codes.user_id > users.id [delete: restrict]
+Ref notifications_user_id_fkey: notifications.user_id > users.id [delete: restrict]
+Ref audit_logs_user_id_fkey: audit_logs.user_id > users.id [delete: restrict]

@@ -1,16 +1,14 @@
 sequenceDiagram
-    actor C as Customer
-    participant T as Transfer Service
-    participant O as OTP Service
+    participant C as API client
+    participant S as Service
     participant D as PostgreSQL
-    participant B as External Bank Adapter
-    C->>T: Yêu cầu chuyển liên ngân hàng
-    T->>D: Validate và tạo OTP_REQUIRED
-    T->>O: Gửi OTP
-    C->>T: OTP
-    T->>O: Verify/consume
-    T->>D: Lock source, recheck, PROCESSING
-    T->>B: Gửi lệnh + idempotency key
-    B-->>T: Accepted / rejected
-    T->>D: Debit + ledger + SUCCESS hoặc FAILED
-    T-->>C: Kết quả
+    C->>S: Tạo yêu cầu chuyển liên ngân hàng mock
+    S->>D: Kiểm tra sơ bộ, INSERT PENDING và OTP
+    S->>D: Audit và COMMIT
+    S-->>C: ID và development OTP
+    C->>S: Xác nhận OTP
+    S->>D: Khóa giao dịch và OTP, verify
+    S->>D: Khóa account và invoice nếu payment
+    S->>D: Kiểm tra lại, cập nhật balance và entries
+    S->>D: SUCCESS, audit, notification và COMMIT
+    S-->>C: Kết quả

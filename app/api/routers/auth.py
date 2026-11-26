@@ -2,12 +2,19 @@ from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_db
-from app.schemas.auth import LoginRequest, RegisterRequest, RegisterResponse, TokenResponse
+from app.api.dependencies import get_current_user, get_db
+from app.repositories.rows import UserRow
+from app.schemas.auth import LoginRequest, RegisterRequest, RegisterResponse, SessionUserResponse, TokenResponse
 from app.services.auth_service import AuthService
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/me", response_model=SessionUserResponse)
+async def current_session(user: UserRow = Depends(get_current_user)) -> UserRow:
+    """Return the authenticated user's current role/status without exposing secrets."""
+    return user
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=201)

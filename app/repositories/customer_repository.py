@@ -30,7 +30,7 @@ class CustomerRepository:
             "VALUES (:user_id, :code, :name, :dob, :identity, :phone, :address, 'PENDING') RETURNING id",
             {"user_id": user_id, "code": code, "name": name, "dob": dob, "identity": identity, "phone": phone, "address": address},
         )
-        await execute(self.session, "INSERT INTO kyc_requests(customer_id, status, document_data) VALUES (:id, 'PENDING', '{}'::jsonb)", {"id": customer_id})
+        await execute(self.session, "INSERT INTO kyc_requests(customer_id, status) VALUES (:id, 'PENDING')", {"id": customer_id})
         return await self.get(customer_id)
 
     async def list(self, offset: int, limit: int, kyc_status: str | None = None) -> list[CustomerRow]:

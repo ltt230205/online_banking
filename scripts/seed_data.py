@@ -10,37 +10,6 @@ from app.config import settings
 from app.db.session import engine
 
 
-PERMISSIONS = [
-    ("customers:read", "customers", "read"),
-    ("customers:update", "customers", "update"),
-    ("accounts:read", "accounts", "read"),
-    ("transactions:read", "transactions", "read"),
-    ("transfers:create", "transfers", "create"),
-    ("payments:create", "payments", "create"),
-    ("kyc:submit", "kyc", "submit"),
-    ("kyc:approve", "kyc", "approve"),
-    ("reports:read", "reports", "read"),
-    ("reports:export", "reports", "export"),
-    ("audit_logs:read", "audit_logs", "read"),
-    ("users:manage", "users", "manage"),
-    ("payees:manage", "payees", "manage"),
-    ("notifications:read", "notifications", "read"),
-]
-
-ROLE_PERMISSIONS = {
-    "ADMIN": [code for code, _, _ in PERMISSIONS],
-    "EMPLOYEE": [
-        "customers:read", "customers:update", "accounts:read", "transactions:read",
-        "kyc:approve", "reports:read", "reports:export",
-    ],
-    "CUSTOMER": [
-        "customers:read", "customers:update", "accounts:read", "transactions:read",
-        "transfers:create", "payments:create", "kyc:submit", "reports:read",
-        "reports:export", "payees:manage", "notifications:read",
-    ],
-}
-
-
 def scalar(connection, sql: str, **params: object) -> int:
     return connection.execute(text(sql), params).scalar_one()
 
@@ -54,33 +23,10 @@ def seed() -> None:
     }
 
     with engine.begin() as connection:
-        for role, description in (
-            ("ADMIN", "Quản trị toàn hệ thống"),
-            ("EMPLOYEE", "Nhân viên ngân hàng"),
-            ("CUSTOMER", "Khách hàng"),
-        ):
+        for role in ("ADMIN", "EMPLOYEE", "CUSTOMER"):
             connection.execute(
-                text("INSERT INTO roles(name, description) VALUES (:name, :description) ON CONFLICT (name) DO NOTHING"),
-                {"name": role, "description": description},
-            )
-
-        for code, resource, action in PERMISSIONS:
-            connection.execute(
-                text(
-                    "INSERT INTO permissions(code, resource, action) VALUES (:code, :resource, :action) "
-                    "ON CONFLICT (code) DO NOTHING"
-                ),
-                {"code": code, "resource": resource, "action": action},
-            )
-
-        for role, codes in ROLE_PERMISSIONS.items():
-            connection.execute(
-                text(
-                    "INSERT INTO role_permissions(role_id, permission_id) "
-                    "SELECT r.id, p.id FROM roles r CROSS JOIN permissions p "
-                    "WHERE r.name = :role AND p.code = ANY(:codes) ON CONFLICT DO NOTHING"
-                ),
-                {"role": role, "codes": codes},
+                text("INSERT INTO roles(name) VALUES (:name) ON CONFLICT (name) DO NOTHING"),
+                {"name": role},
             )
 
         users = [
@@ -98,7 +44,7 @@ def seed() -> None:
                     "SELECT id, :username, :email, :password_hash, 'ACTIVE' FROM roles WHERE name = :role "
                     "ON CONFLICT (username) DO UPDATE SET "
                     "role_id=EXCLUDED.role_id, email=EXCLUDED.email, password_hash=EXCLUDED.password_hash, "
-                    "status='ACTIVE', is_deleted=false, deleted_at=NULL, deleted_by=NULL"
+                    "status='ACTIVE', is_deleted=false"
                 ),
                 {"username": username, "email": email, "password_hash": password_hashes[role], "role": role},
             )
@@ -264,8 +210,8 @@ def seed() -> None:
             )
             connection.execute(
                 text(
-                    "INSERT INTO notifications(user_id, notification_type, event_type, title, content, status, is_read) "
-                    "SELECT :user_id, 'IN_APP', 'WELCOME', 'Chào mừng', 'Tài khoản mẫu đã sẵn sàng.', 'SENT', false "
+                    "INSERT INTO notifications(user_id, event_type, title, content) "
+                    "SELECT :user_id, 'WELCOME', 'Chào mừng', 'Tài khoản mẫu đã sẵn sàng.' "
                     "WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id=:user_id AND event_type='WELCOME')"
                 ),
                 {"user_id": user_id},

@@ -1,12 +1,8 @@
 flowchart TD
-    A[Create Interbank Transfer] --> B[Validate KYC/source/external destination]
-    B --> C[Tạo transaction với snapshot đích ngoài]
-    C --> D[Generate + Verify OTP]
-    D --> E[BEGIN + lock source + recheck balance]
-    E --> F[Đặt PROCESSING và gọi Bank Adapter]
-    F --> G{Gateway accepted?}
-    G -- Không --> H[ROLLBACK hoặc mark FAILED theo kết quả chắc chắn]
-    G -- Có --> I[Debit nguồn + ledger entry]
-    I --> J[SUCCESS + COMMIT]
-    H --> K[Audit + Notification]
-    J --> K
+    A[Tạo transfer với bank code ngoài] --> B[Kiểm tra KYC, nguồn và số dư]
+    B --> C[PENDING, OTP, audit và commit]
+    C --> D[Xác nhận, khóa transaction và OTP]
+    D --> E[Khóa account nguồn và kiểm tra lại]
+    E --> F[InterbankGateway mock luôn success]
+    F --> G[Trừ nguồn và ghi DEBIT]
+    G --> H[SUCCESS, audit, notification và commit]

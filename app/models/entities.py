@@ -21,7 +21,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import INET, JSONB
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -30,17 +30,12 @@ from app.db.base import Base
 MONEY = Numeric(19, 4)
 
 
-class TimestampMixin:
+class CreatedAtMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
 
 
 class SoftDeleteMixin:
     is_deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    deleted_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
 
 
 class Role(Base):
@@ -49,33 +44,9 @@ class Role(Base):
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     name: Mapped[str] = mapped_column(String(30), unique=True)
-    description: Mapped[str | None] = mapped_column(String(255))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class Permission(Base):
-    __tablename__ = "permissions"
-    __table_args__ = (UniqueConstraint("resource", "action", name="uq_permissions_resource_action"),)
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(100), unique=True)
-    resource: Mapped[str] = mapped_column(String(50))
-    action: Mapped[str] = mapped_column(String(30))
-    description: Mapped[str | None] = mapped_column(String(255))
-
-
-class RolePermission(Base):
-    __tablename__ = "role_permissions"
-
-    role_id: Mapped[int] = mapped_column(
-        SmallInteger, ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
-    )
-    permission_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True
-    )
-
-
-class User(TimestampMixin, SoftDeleteMixin, Base):
+class User(CreatedAtMixin, SoftDeleteMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("status IN ('PENDING','ACTIVE','LOCKED','DISABLED')", name="valid_status"),
@@ -88,13 +59,12 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
-    two_factor_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     role: Mapped[Role] = relationship()
 
 
-class Customer(TimestampMixin, SoftDeleteMixin, Base):
+class Customer(SoftDeleteMixin, Base):
     __tablename__ = "customers"
     __table_args__ = (
         CheckConstraint("kyc_status IN ('NOT_SUBMITTED','PENDING','VERIFIED','REJECTED')", name="valid_kyc_status"),
@@ -128,14 +98,13 @@ class KycRequest(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     customer_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("customers.id", ondelete="RESTRICT"))
     status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
-    document_data: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     reviewed_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejection_reason: Mapped[str | None] = mapped_column(Text)
 
 
-class Account(TimestampMixin, SoftDeleteMixin, Base):
+class Account(CreatedAtMixin, SoftDeleteMixin, Base):
     __tablename__ = "accounts"
     __table_args__ = (
         CheckConstraint("account_type IN ('CHECKING','SAVINGS')", name="valid_type"),
@@ -158,7 +127,7 @@ class Account(TimestampMixin, SoftDeleteMixin, Base):
     customer: Mapped[Customer] = relationship(back_populates="accounts", foreign_keys=[customer_id])
 
 
-class Payee(TimestampMixin, SoftDeleteMixin, Base):
+class Payee(CreatedAtMixin, SoftDeleteMixin, Base):
     __tablename__ = "payees"
     __table_args__ = (
         UniqueConstraint("customer_id", "bank_code", "account_number", name="uq_payees_owner_bank_account"),
@@ -207,8 +176,6 @@ class Transaction(Base):
     fee: Mapped[Decimal] = mapped_column(MONEY, server_default="0")
     currency: Mapped[str] = mapped_column(String(3), server_default="VND")
     description: Mapped[str | None] = mapped_column(String(500))
-    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True)
-    failure_code: Mapped[str | None] = mapped_column(String(50))
     failure_reason: Mapped[str | None] = mapped_column(String(500))
     initiated_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -244,7 +211,7 @@ class TransactionEntry(Base):
     transaction: Mapped[Transaction] = relationship(back_populates="entries")
 
 
-class Invoice(TimestampMixin, SoftDeleteMixin, Base):
+class Invoice(SoftDeleteMixin, Base):
     __tablename__ = "invoices"
     __table_args__ = (
         CheckConstraint("service_type IN ('ELECTRICITY','WATER','INTERNET','PHONE')", name="valid_service_type"),
@@ -293,7 +260,6 @@ class Payment(Base):
     amount: Mapped[Decimal] = mapped_column(MONEY)
     fee: Mapped[Decimal] = mapped_column(MONEY, server_default="0")
     status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
-    failure_reason: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -322,48 +288,17 @@ class OtpCode(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class RefreshToken(Base):
-    __tablename__ = "refresh_tokens"
-    __table_args__ = (Index("ix_refresh_tokens_user_expires", "user_id", "expires_at"),)
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
-    token_hash: Mapped[str] = mapped_column(String(255), unique=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
-class PasswordResetToken(Base):
-    __tablename__ = "password_reset_tokens"
-    __table_args__ = (Index("ix_password_reset_tokens_user_expires", "user_id", "expires_at"),)
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
-    token_hash: Mapped[str] = mapped_column(String(255), unique=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
 class Notification(Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("notification_type IN ('EMAIL','IN_APP')", name="valid_type"),
-        CheckConstraint("status IN ('PENDING','SENT','FAILED','READ')", name="valid_status"),
-        Index("ix_notifications_user_read_created", "user_id", "is_read", "created_at"),
+        Index("ix_notifications_user_created", "user_id", "created_at"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
-    notification_type: Mapped[str] = mapped_column(String(20))
     event_type: Mapped[str] = mapped_column(String(50))
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
-    is_read: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
-    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -382,29 +317,4 @@ class AuditLog(Base):
     resource_id: Mapped[str | None] = mapped_column(String(100))
     before_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     after_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    ip_address: Mapped[str | None] = mapped_column(INET)
-    user_agent: Mapped[str | None] = mapped_column(String(500))
-    correlation_id: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-
-class Job(Base):
-    __tablename__ = "jobs"
-    __table_args__ = (
-        CheckConstraint("status IN ('PENDING','PROCESSING','SUCCESS','FAILED')", name="valid_status"),
-        CheckConstraint("progress >= 0 AND progress <= 100", name="valid_progress"),
-        Index("ix_jobs_status_created", "status", "created_at"),
-        Index("ix_jobs_requested_by_created", "requested_by", "created_at"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    job_type: Mapped[str] = mapped_column(String(50))
-    status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
-    requested_by: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
-    parameters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
-    result_location: Mapped[str | None] = mapped_column(String(500))
-    error_message: Mapped[str | None] = mapped_column(Text)
-    progress: Mapped[int] = mapped_column(SmallInteger, server_default="0")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

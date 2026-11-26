@@ -1,6 +1,6 @@
 # Banking Management System — FastAPI Backend
 
-Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm hướng dịch vụ**. Hệ thống cung cấp JWT authentication, RBAC, KYC, tài khoản, chuyển khoản nội bộ/liên ngân hàng mock, OTP, hóa đơn, thanh toán, sao kê, báo cáo và audit log. Không có frontend.
+Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm hướng dịch vụ**, xây dựng bằng FastAPI và PostgreSQL. Hệ thống cung cấp JWT authentication, RBAC, KYC, tài khoản, chuyển khoản nội bộ/liên ngân hàng mock, OTP, hóa đơn, thanh toán, sao kê, báo cáo và audit log. Sử dụng Swagger tại `/docs` để khám phá và thử API.
 
 ## Công nghệ
 
@@ -10,6 +10,8 @@ Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm h�
 - PyJWT, OAuth2PasswordBearer, Argon2 password hashing
 - pytest và FastAPI TestClient
 - Docker Compose
+
+Database hiện tại có **13 bảng nghiệp vụ, 124 cột và 21 khóa ngoại**, khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng và các cột theo dõi dư thừa. Xem [thiết kế database](docs/DATABASE_DESIGN.md).
 
 ## Kiến trúc
 
@@ -41,10 +43,14 @@ Tài liệu chi tiết:
 - [Use Cases](docs/USE_CASES.md)
 - [Business Flows](docs/FLOWS.md)
 - [ERD](docs/ERD.md)
+- [Database diagram DBML và ChartDB trên Docker](docs/DATABASE_DIAGRAM.md) — mở tại http://127.0.0.1:8080
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database Design](docs/DATABASE_DESIGN.md)
 - [Database Dictionary](docs/DATABASE_DICTIONARY.md)
+- [Giới thiệu toàn bộ API](docs/API_REFERENCE.md)
 - [Kịch bản kiểm thử toàn bộ API](docs/API_TEST_SCENARIO.md)
+- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 69 request, bao phủ 31 endpoint và kiểm tra số dư thực tế
+- [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker
 
@@ -63,6 +69,8 @@ Sau khi backend healthy:
 - PostgreSQL từ máy host: `127.0.0.1:5433`
 
 Container backend tự chạy `alembic upgrade head` trước khi khởi động Uvicorn.
+
+Dockerfile đóng gói backend Python. Nếu database chưa có dữ liệu mẫu, chạy `docker compose exec backend python -m app.seed`.
 
 ## Cài đặt và chạy local
 

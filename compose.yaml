@@ -16,6 +16,24 @@ services:
       retries: 10
       start_period: 10s
 
+  chartdb:
+    # Official ChartDB 1.20.1 image, pinned to the verified image digest.
+    image: ghcr.io/chartdb/chartdb:1.20.1@sha256:9385f1a72174a2cdba27036127a98474a0c941c3c795dcc15149884c09834460
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "/bin/sh /docker-entrypoint.d/40-bank-schema-sync.sh && exec /entrypoint.sh"]
+    environment:
+      DISABLE_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:${CHARTDB_PORT:-8080}:80"
+    volumes:
+      - ./docs/diagrams:/usr/share/nginx/html/schema:ro
+      - ./scripts/chartdb-sync-entrypoint.sh:/docker-entrypoint.d/40-bank-schema-sync.sh:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: .
     environment:

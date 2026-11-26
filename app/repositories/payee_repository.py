@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.db import execute, query, query_one, scalar
@@ -26,5 +24,6 @@ class PayeeRepository:
         )
         return await self.get(payee_id)
 
-    async def soft_delete(self, payee_id: int, actor_id: int, at: datetime) -> None:
-        await execute(self.session, "UPDATE payees SET is_deleted=true, deleted_at=:at, deleted_by=:actor, updated_at=now() WHERE id=:id", {"id": payee_id, "actor": actor_id, "at": at})
+    async def soft_delete(self, payee_id: int) -> None:
+        # The service records the actor and timestamp in audit_logs.
+        await execute(self.session, "UPDATE payees SET is_deleted=true WHERE id=:id", {"id": payee_id})

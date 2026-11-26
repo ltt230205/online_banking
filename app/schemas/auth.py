@@ -57,3 +57,13 @@ class UserResponse(BaseModel):
     email: str = Field(json_schema_extra={"format": "email"})
     status: str
     created_at: datetime
+
+
+class SessionUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    email: str
+    status: str
+    role_name: str

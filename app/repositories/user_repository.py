@@ -38,7 +38,7 @@ class UserRepository:
         return await self.get(user_id)
 
     async def set_last_login(self, user_id: int, at: datetime) -> None:
-        await execute(self.session, "UPDATE users SET last_login_at=:at, updated_at=now() WHERE id=:id", {"id": user_id, "at": at})
+        await execute(self.session, "UPDATE users SET last_login_at=:at WHERE id=:id", {"id": user_id, "at": at})
 
     async def list_users(self, offset: int, limit: int) -> list[UserRow]:
         return await query(self.session, USER_SQL + " ORDER BY u.id OFFSET :offset LIMIT :limit", {"offset": offset, "limit": limit}, UserRow)

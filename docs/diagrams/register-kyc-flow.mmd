@@ -1,10 +1,9 @@
 flowchart TD
-    A[Nhập thông tin đăng ký] --> B{Username/email hợp lệ?}
-    B -- Không --> X[Trả lỗi validation]
-    B -- Có --> C[Hash password, tạo User CUSTOMER]
-    C --> D[Tạo Customer: NOT_SUBMITTED]
-    D --> E[Gửi thông báo đăng ký]
-    E --> F[Customer nộp hồ sơ KYC]
-    F --> G[Tạo KYC Request PENDING]
-    G --> H[Cập nhật Customer KYC PENDING]
-    H --> I[Ghi audit log]
+    A[Validate và kiểm tra dữ liệu trùng] --> B[Hash password]
+    B --> C[Tạo user CUSTOMER và ACTIVE]
+    C --> D[Tạo customer KYC PENDING]
+    D --> E[Tạo kyc_request PENDING]
+    E --> F[Ghi audit và commit]
+    F --> G[Staff review KYC bằng request riêng]
+    G --> H[Cập nhật customer theo version và lưu review]
+    H --> I[Ghi audit và notification rồi commit]

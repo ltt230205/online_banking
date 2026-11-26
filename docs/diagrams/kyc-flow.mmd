@@ -1,10 +1,11 @@
 flowchart TD
-    A[Employee mở KYC PENDING] --> B[Kiểm tra hồ sơ]
-    B --> C{Hợp lệ?}
-    C -- Có --> D[KYC Request APPROVED]
-    D --> E[Customer VERIFIED + verified_at]
-    C -- Không --> F[Nhập lý do]
-    F --> G[KYC Request REJECTED]
-    G --> H[Customer REJECTED]
-    E --> I[Tăng version; audit; notification]
-    H --> I
+    A[ADMIN hoặc EMPLOYEE review] --> B{Customer tồn tại và quyết định hợp lệ?}
+    B -- Không --> X[Trả lỗi]
+    B -- Có --> C{REJECTED có lý do?}
+    C -- Không --> X
+    C -- Có --> D[Cập nhật customer theo version]
+    D --> E{Version khớp?}
+    E -- Không --> X
+    E -- Có --> F[Đóng request PENDING mới nhất và lưu reviewer]
+    F --> G[Audit và notification]
+    G --> H[Commit]

@@ -17,7 +17,7 @@ Ví dụ trong `AccountRepository`, `SELECT a.* ... WHERE a.id=:id` nhận `id` 
 
 Chuyển khoản và thanh toán tạo đối tượng `PENDING`, sau đó OTP được xác thực trong request riêng. Khi thực thi, service khóa các dòng liên quan bằng `FOR UPDATE`, kiểm tra lại số dư/trạng thái, cập nhật `accounts.balance` và `version` bằng `UPDATE ... WHERE version=:expected_version`, ghi ledger, cập nhật giao dịch/hóa đơn rồi mới `commit`. Nếu một bước lỗi, dependency rollback toàn bộ transaction đang mở. Hai request cạnh tranh không được trừ tiền hai lần.
 
-Schema hiện tại gọi cột optimistic locking là `version` (không phải `row_version`); `update_versioned()` dùng cột này, nên **không cần migration**. Soft delete vẫn cập nhật `is_deleted`, `deleted_at`, `deleted_by` thay vì xóa vật lý.
+Schema gọn sau migration `20261126_0002` có **13 bảng, 124 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
 
 ## Kiểm thử
 
@@ -29,3 +29,5 @@ python -m pytest -q
 ```
 
 `tests/test_api_contract.py` đi qua tất cả endpoint nghiệp vụ, kiểm tra hai chuyển khoản cạnh tranh cùng số dư, hai payment cạnh tranh cùng hóa đơn, whitelist filter và version conflict. `alembic check` xác nhận không có thay đổi schema.
+
+`tests/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. Tổng bộ test hiện có 18 case.

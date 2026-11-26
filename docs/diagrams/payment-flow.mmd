@@ -1,12 +1,12 @@
 flowchart TD
-    A[Chọn invoice + account] --> B[Validate KYC, invoice UNPAID, amount]
-    B --> C[Kiểm tra số dư sơ bộ]
-    C --> D[Tạo payment và transaction OTP_REQUIRED]
-    D --> E[Generate + Verify OTP]
-    E --> F[BEGIN + lock account và invoice]
-    F --> G{Recheck hợp lệ?}
-    G -- Không --> H[ROLLBACK + FAILED]
-    G -- Có --> I[Debit account + ledger entry]
-    I --> J[Invoice PAID + Payment/Transaction SUCCESS]
-    J --> K[COMMIT]
-    K --> L[Audit + Notification]
+    A[Chọn invoice và account] --> B[Validate KYC, ownership, UNPAID và số dư]
+    B --> C[Tạo transaction và payment PENDING cùng OTP]
+    C --> D[Commit tạo yêu cầu]
+    D --> E[Request xác nhận, khóa payment và OTP]
+    E --> F[Verify, khóa account rồi invoice]
+    F --> G{Kiểm tra lại}
+    G -- Lỗi --> H[Rollback bước xác nhận và trả lỗi]
+    G -- Đạt --> I[Trừ account và ghi entry]
+    I --> J[Invoice PAID, payment và transaction SUCCESS]
+    J --> K[Ghi audit và notification]
+    K --> L[Commit bước xác nhận]

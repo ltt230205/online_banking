@@ -2,6 +2,8 @@
 
 ERD: [diagrams/erd.mmd](diagrams/erd.mmd).
 
+Schema hiện tại gồm **13 bảng, 124 cột, 21 khóa ngoại**. Bảng kỹ thuật `alembic_version` không tính vào nghiệp vụ. Bản DBML và ChartDB được xuất từ PostgreSQL sau migration `20261126_0002`.
+
 ## Quyết định quan hệ
 
 - Một `users` giữ một `roles`. Chỉ user CUSTOMER có tối đa một `customers`; Admin/Employee không cần customer record.
@@ -41,7 +43,7 @@ Với internal transfer chuẩn có hai entry: DEBIT nguồn và CREDIT đích. 
 
 ## Data integrity và xóa
 
-Tiền dùng `NUMERIC(19,4)`, không dùng FLOAT. Unique áp dụng username, email, identity, account/transaction/invoice/payment code. CHECK áp dụng amount/fee/balance/version/status/currency. FK tài chính dùng `RESTRICT`; không cascade xóa transaction, entry hay payment. Cascade chỉ dùng cho bảng nối RBAC không mang lịch sử nghiệp vụ.
+Tiền dùng `NUMERIC(19,4)`, không dùng FLOAT. Unique áp dụng username, email, identity, account/transaction/invoice/payment code. CHECK áp dụng amount/fee/balance/version/status/currency. FK tài chính dùng `RESTRICT`; không cascade xóa transaction, entry hay payment. Quyền runtime kiểm tra role qua `users.role_id → roles.id`; không còn bảng nối quyền chi tiết.
 
 ## VARCHAR + CHECK thay PostgreSQL ENUM
 
@@ -50,3 +52,5 @@ Schema chọn `VARCHAR + CHECK`: dễ thêm trạng thái bằng migration, dễ
 ## Versioning và lịch sử
 
 Optimistic locking dùng `version > 0`, update theo `WHERE id=:id AND version=:expected`, đồng thời `version=version+1`. Không tạo history table riêng để tránh over-engineering; audit log lưu before/after JSONB cho thay đổi nhạy cảm. Audit không thay thế ledger và không được dùng để tính số dư.
+
+Soft delete dùng `is_deleted`. Actor và thời gian của thao tác xóa được lưu ở audit; không tạo khóa ngoại `deleted_by` từ mọi bảng về users. Notification chỉ lưu sự kiện trong ứng dụng, không còn các trường gửi email/đã đọc chưa có API sử dụng.

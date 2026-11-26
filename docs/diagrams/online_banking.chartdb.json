@@ -1,0 +1,2918 @@
+{
+  "id": "online-banking-schema",
+  "name": "Online Banking — PostgreSQL",
+  "databaseType": "postgresql",
+  "createdAt": "2026-11-26T14:34:20.060872+00:00",
+  "updatedAt": "2026-11-26T14:34:20.060872+00:00",
+  "tables": [
+    {
+      "id": "roles",
+      "name": "roles",
+      "schema": "public",
+      "order": 0,
+      "x": 100,
+      "y": 90,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "roles.id",
+          "name": "id",
+          "type": {
+            "id": "smallint",
+            "name": "smallint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".roles_id_seq'::regclass)"
+        },
+        {
+          "id": "roles.name",
+          "name": "name",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "roles.pk",
+          "name": "roles_pkey",
+          "fieldIds": [
+            "roles.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "roles.uq_roles_name",
+          "name": "uq_roles_name",
+          "fieldIds": [
+            "roles.name"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-auth",
+      "color": "#8eb7ff",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Vai trò ADMIN / EMPLOYEE / CUSTOMER.\nCHECK ck_roles_valid_name: name::text = ANY (ARRAY['ADMIN'::character varying, 'EMPLOYEE'::character varying, 'CUSTOMER'::character varying]::text[])"
+    },
+    {
+      "id": "users",
+      "name": "users",
+      "schema": "public",
+      "order": 1,
+      "x": 600,
+      "y": 90,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "users.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".users_id_seq'::regclass)"
+        },
+        {
+          "id": "users.role_id",
+          "name": "role_id",
+          "type": {
+            "id": "smallint",
+            "name": "smallint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "users.username",
+          "name": "username",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "50"
+        },
+        {
+          "id": "users.email",
+          "name": "email",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "255"
+        },
+        {
+          "id": "users.password_hash",
+          "name": "password_hash",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "255"
+        },
+        {
+          "id": "users.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'PENDING'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "users.last_login_at",
+          "name": "last_login_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "users.is_deleted",
+          "name": "is_deleted",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        },
+        {
+          "id": "users.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "users.pk",
+          "name": "users_pkey",
+          "fieldIds": [
+            "users.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "users.uq_users_email",
+          "name": "uq_users_email",
+          "fieldIds": [
+            "users.email"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "users.uq_users_username",
+          "name": "uq_users_username",
+          "fieldIds": [
+            "users.username"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-auth",
+      "color": "#8eb7ff",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Tài khoản đăng nhập; password_hash là mật khẩu đã băm.\nCHECK ck_users_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'ACTIVE'::character varying, 'LOCKED'::character varying, 'DISABLED'::character varying]::text[])\nPARTIAL INDEX ix_users_active_username (username) WHERE (is_deleted = false)"
+    },
+    {
+      "id": "customers",
+      "name": "customers",
+      "schema": "public",
+      "order": 2,
+      "x": 1100,
+      "y": 90,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "customers.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".customers_id_seq'::regclass)"
+        },
+        {
+          "id": "customers.user_id",
+          "name": "user_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "customers.customer_code",
+          "name": "customer_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        },
+        {
+          "id": "customers.full_name",
+          "name": "full_name",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "150"
+        },
+        {
+          "id": "customers.date_of_birth",
+          "name": "date_of_birth",
+          "type": {
+            "id": "date",
+            "name": "date",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "customers.identity_number",
+          "name": "identity_number",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        },
+        {
+          "id": "customers.phone",
+          "name": "phone",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "customers.address",
+          "name": "address",
+          "type": {
+            "id": "text",
+            "name": "text",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "customers.kyc_status",
+          "name": "kyc_status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'NOT_SUBMITTED'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "customers.kyc_verified_at",
+          "name": "kyc_verified_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "customers.version",
+          "name": "version",
+          "type": {
+            "id": "integer",
+            "name": "integer",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "1"
+        },
+        {
+          "id": "customers.is_deleted",
+          "name": "is_deleted",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "customers.pk",
+          "name": "customers_pkey",
+          "fieldIds": [
+            "customers.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "customers.ix_customers_kyc_status",
+          "name": "ix_customers_kyc_status",
+          "fieldIds": [
+            "customers.kyc_status"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "customers.uq_customers_customer_code",
+          "name": "uq_customers_customer_code",
+          "fieldIds": [
+            "customers.customer_code"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "customers.uq_customers_identity_number",
+          "name": "uq_customers_identity_number",
+          "fieldIds": [
+            "customers.identity_number"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "customers.uq_customers_phone",
+          "name": "uq_customers_phone",
+          "fieldIds": [
+            "customers.phone"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "customers.uq_customers_user_id",
+          "name": "uq_customers_user_id",
+          "fieldIds": [
+            "customers.user_id"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-kyc",
+      "color": "#75b8a4",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.\nCHECK ck_customers_positive_version: version > 0\nCHECK ck_customers_valid_kyc_status: kyc_status::text = ANY (ARRAY['NOT_SUBMITTED'::character varying, 'PENDING'::character varying, 'VERIFIED'::character varying, 'REJECTED'::character varying]::text[])"
+    },
+    {
+      "id": "kyc_requests",
+      "name": "kyc_requests",
+      "schema": "public",
+      "order": 3,
+      "x": 1600,
+      "y": 90,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "kyc_requests.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".kyc_requests_id_seq'::regclass)"
+        },
+        {
+          "id": "kyc_requests.customer_id",
+          "name": "customer_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "kyc_requests.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'PENDING'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "kyc_requests.submitted_at",
+          "name": "submitted_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        },
+        {
+          "id": "kyc_requests.reviewed_by",
+          "name": "reviewed_by",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "kyc_requests.reviewed_at",
+          "name": "reviewed_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "kyc_requests.rejection_reason",
+          "name": "rejection_reason",
+          "type": {
+            "id": "text",
+            "name": "text",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "id": "kyc_requests.pk",
+          "name": "kyc_requests_pkey",
+          "fieldIds": [
+            "kyc_requests.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "kyc_requests.ix_kyc_requests_customer_status",
+          "name": "ix_kyc_requests_customer_status",
+          "fieldIds": [
+            "kyc_requests.customer_id",
+            "kyc_requests.status"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-kyc",
+      "color": "#75b8a4",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Lịch sử yêu cầu KYC và nhân viên xét duyệt.\nCHECK ck_kyc_requests_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying]::text[])"
+    },
+    {
+      "id": "accounts",
+      "name": "accounts",
+      "schema": "public",
+      "order": 4,
+      "x": 600,
+      "y": 690,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "accounts.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".accounts_id_seq'::regclass)"
+        },
+        {
+          "id": "accounts.customer_id",
+          "name": "customer_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "accounts.account_number",
+          "name": "account_number",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "34"
+        },
+        {
+          "id": "accounts.account_type",
+          "name": "account_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'CHECKING'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "accounts.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'ACTIVE'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "accounts.currency",
+          "name": "currency",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'VND'::character varying",
+          "characterMaximumLength": "3"
+        },
+        {
+          "id": "accounts.balance",
+          "name": "balance",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "0",
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "accounts.version",
+          "name": "version",
+          "type": {
+            "id": "integer",
+            "name": "integer",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "1"
+        },
+        {
+          "id": "accounts.is_deleted",
+          "name": "is_deleted",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        },
+        {
+          "id": "accounts.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "accounts.pk",
+          "name": "accounts_pkey",
+          "fieldIds": [
+            "accounts.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "accounts.ix_accounts_customer_status",
+          "name": "ix_accounts_customer_status",
+          "fieldIds": [
+            "accounts.customer_id",
+            "accounts.status"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "accounts.uq_accounts_account_number",
+          "name": "uq_accounts_account_number",
+          "fieldIds": [
+            "accounts.account_number"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-accounts",
+      "color": "#dfb36e",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Tài khoản ngân hàng; balance là số dư hiện tại.\nCHECK ck_accounts_currency_length: char_length(currency::text) = 3\nCHECK ck_accounts_nonnegative_balance: balance >= 0::numeric\nCHECK ck_accounts_positive_version: version > 0\nCHECK ck_accounts_valid_status: status::text = ANY (ARRAY['ACTIVE'::character varying, 'LOCKED'::character varying, 'CLOSED'::character varying]::text[])\nCHECK ck_accounts_valid_type: account_type::text = ANY (ARRAY['CHECKING'::character varying, 'SAVINGS'::character varying]::text[])"
+    },
+    {
+      "id": "payees",
+      "name": "payees",
+      "schema": "public",
+      "order": 5,
+      "x": 100,
+      "y": 690,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "payees.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".payees_id_seq'::regclass)"
+        },
+        {
+          "id": "payees.customer_id",
+          "name": "customer_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "payees.nickname",
+          "name": "nickname",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "100"
+        },
+        {
+          "id": "payees.account_number",
+          "name": "account_number",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "34"
+        },
+        {
+          "id": "payees.account_name",
+          "name": "account_name",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "150"
+        },
+        {
+          "id": "payees.bank_code",
+          "name": "bank_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "payees.is_internal",
+          "name": "is_internal",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        },
+        {
+          "id": "payees.linked_account_id",
+          "name": "linked_account_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "payees.is_deleted",
+          "name": "is_deleted",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        },
+        {
+          "id": "payees.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "payees.pk",
+          "name": "payees_pkey",
+          "fieldIds": [
+            "payees.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "payees.uq_payees_owner_bank_account",
+          "name": "uq_payees_owner_bank_account",
+          "fieldIds": [
+            "payees.customer_id",
+            "payees.bank_code",
+            "payees.account_number"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-accounts",
+      "color": "#dfb36e",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Danh bạ người thụ hưởng; linked_account_id chỉ liên kết tài khoản nội bộ.\nCHECK ck_payees_internal_has_linked_account: is_internal = false OR linked_account_id IS NOT NULL"
+    },
+    {
+      "id": "transactions",
+      "name": "transactions",
+      "schema": "public",
+      "order": 6,
+      "x": 1100,
+      "y": 690,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "transactions.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".transactions_id_seq'::regclass)"
+        },
+        {
+          "id": "transactions.transaction_code",
+          "name": "transaction_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "40"
+        },
+        {
+          "id": "transactions.transaction_type",
+          "name": "transaction_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        },
+        {
+          "id": "transactions.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'PENDING'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "transactions.source_account_id",
+          "name": "source_account_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "transactions.destination_account_id",
+          "name": "destination_account_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "transactions.destination_account_number",
+          "name": "destination_account_number",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "34"
+        },
+        {
+          "id": "transactions.destination_bank_code",
+          "name": "destination_bank_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "transactions.destination_account_name",
+          "name": "destination_account_name",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "150"
+        },
+        {
+          "id": "transactions.amount",
+          "name": "amount",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "transactions.fee",
+          "name": "fee",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "0",
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "transactions.currency",
+          "name": "currency",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'VND'::character varying",
+          "characterMaximumLength": "3"
+        },
+        {
+          "id": "transactions.description",
+          "name": "description",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "500"
+        },
+        {
+          "id": "transactions.failure_reason",
+          "name": "failure_reason",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "500"
+        },
+        {
+          "id": "transactions.initiated_by",
+          "name": "initiated_by",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "transactions.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        },
+        {
+          "id": "transactions.completed_at",
+          "name": "completed_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "id": "transactions.pk",
+          "name": "transactions_pkey",
+          "fieldIds": [
+            "transactions.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transactions.ix_transactions_destination_created",
+          "name": "ix_transactions_destination_created",
+          "fieldIds": [
+            "transactions.destination_account_id",
+            "transactions.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transactions.ix_transactions_source_created",
+          "name": "ix_transactions_source_created",
+          "fieldIds": [
+            "transactions.source_account_id",
+            "transactions.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transactions.ix_transactions_status_created",
+          "name": "ix_transactions_status_created",
+          "fieldIds": [
+            "transactions.status",
+            "transactions.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transactions.uq_transactions_transaction_code",
+          "name": "uq_transactions_transaction_code",
+          "fieldIds": [
+            "transactions.transaction_code"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-transfers",
+      "color": "#e49a77",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Giao dịch nghiệp vụ; source/destination có thể NULL tùy loại giao dịch.\nCHECK ck_transactions_currency_length: char_length(currency::text) = 3\nCHECK ck_transactions_different_accounts: source_account_id IS NULL OR destination_account_id IS NULL OR source_account_id <> destination_account_id\nCHECK ck_transactions_nonnegative_fee: fee >= 0::numeric\nCHECK ck_transactions_positive_amount: amount > 0::numeric\nCHECK ck_transactions_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])\nCHECK ck_transactions_valid_type: transaction_type::text = ANY (ARRAY['DEPOSIT'::character varying, 'WITHDRAWAL'::character varying, 'INTERNAL_TRANSFER'::character varying, 'INTERBANK_TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'FEE'::character varying, 'REVERSAL'::character varying]::text[])"
+    },
+    {
+      "id": "transaction_entries",
+      "name": "transaction_entries",
+      "schema": "public",
+      "order": 7,
+      "x": 1600,
+      "y": 690,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "transaction_entries.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".transaction_entries_id_seq'::regclass)"
+        },
+        {
+          "id": "transaction_entries.transaction_id",
+          "name": "transaction_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "transaction_entries.account_id",
+          "name": "account_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "transaction_entries.entry_type",
+          "name": "entry_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "10"
+        },
+        {
+          "id": "transaction_entries.amount",
+          "name": "amount",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "transaction_entries.balance_before",
+          "name": "balance_before",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "transaction_entries.balance_after",
+          "name": "balance_after",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "transaction_entries.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "transaction_entries.pk",
+          "name": "transaction_entries_pkey",
+          "fieldIds": [
+            "transaction_entries.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transaction_entries.ix_transaction_entries_account_created",
+          "name": "ix_transaction_entries_account_created",
+          "fieldIds": [
+            "transaction_entries.account_id",
+            "transaction_entries.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "transaction_entries.uq_transaction_entries_tx_account_type",
+          "name": "uq_transaction_entries_tx_account_type",
+          "fieldIds": [
+            "transaction_entries.transaction_id",
+            "transaction_entries.account_id",
+            "transaction_entries.entry_type"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-transfers",
+      "color": "#e49a77",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Sổ giao dịch DEBIT/CREDIT với số dư trước và sau của từng account.\nCHECK ck_transaction_entries_balance_arithmetic: entry_type::text = 'DEBIT'::text AND balance_after = (balance_before - amount) OR entry_type::text = 'CREDIT'::text AND balance_after = (balance_before + amount)\nCHECK ck_transaction_entries_nonnegative_balances: balance_before >= 0::numeric AND balance_after >= 0::numeric\nCHECK ck_transaction_entries_positive_amount: amount > 0::numeric\nCHECK ck_transaction_entries_valid_type: entry_type::text = ANY (ARRAY['DEBIT'::character varying, 'CREDIT'::character varying]::text[])"
+    },
+    {
+      "id": "invoices",
+      "name": "invoices",
+      "schema": "public",
+      "order": 8,
+      "x": 1100,
+      "y": 1290,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "invoices.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".invoices_id_seq'::regclass)"
+        },
+        {
+          "id": "invoices.customer_id",
+          "name": "customer_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "invoices.invoice_code",
+          "name": "invoice_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "50"
+        },
+        {
+          "id": "invoices.provider_code",
+          "name": "provider_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        },
+        {
+          "id": "invoices.service_type",
+          "name": "service_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "invoices.customer_reference",
+          "name": "customer_reference",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "50"
+        },
+        {
+          "id": "invoices.billing_period",
+          "name": "billing_period",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "invoices.amount",
+          "name": "amount",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "invoices.currency",
+          "name": "currency",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'VND'::character varying",
+          "characterMaximumLength": "3"
+        },
+        {
+          "id": "invoices.due_date",
+          "name": "due_date",
+          "type": {
+            "id": "date",
+            "name": "date",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "invoices.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'UNPAID'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "invoices.paid_at",
+          "name": "paid_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "invoices.version",
+          "name": "version",
+          "type": {
+            "id": "integer",
+            "name": "integer",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "1"
+        },
+        {
+          "id": "invoices.is_deleted",
+          "name": "is_deleted",
+          "type": {
+            "id": "boolean",
+            "name": "boolean",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "false"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "invoices.pk",
+          "name": "invoices_pkey",
+          "fieldIds": [
+            "invoices.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "invoices.ix_invoices_customer_status",
+          "name": "ix_invoices_customer_status",
+          "fieldIds": [
+            "invoices.customer_id",
+            "invoices.status"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "invoices.uq_invoices_invoice_code",
+          "name": "uq_invoices_invoice_code",
+          "fieldIds": [
+            "invoices.invoice_code"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-payments",
+      "color": "#b098d1",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Hóa đơn cần thanh toán của khách hàng.\nCHECK ck_invoices_currency_length: char_length(currency::text) = 3\nCHECK ck_invoices_positive_amount: amount > 0::numeric\nCHECK ck_invoices_positive_version: version > 0\nCHECK ck_invoices_valid_service_type: service_type::text = ANY (ARRAY['ELECTRICITY'::character varying, 'WATER'::character varying, 'INTERNET'::character varying, 'PHONE'::character varying]::text[])\nCHECK ck_invoices_valid_status: status::text = ANY (ARRAY['UNPAID'::character varying, 'PENDING'::character varying, 'PAID'::character varying, 'OVERDUE'::character varying, 'CANCELLED'::character varying]::text[])"
+    },
+    {
+      "id": "payments",
+      "name": "payments",
+      "schema": "public",
+      "order": 9,
+      "x": 1600,
+      "y": 1290,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "payments.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".payments_id_seq'::regclass)"
+        },
+        {
+          "id": "payments.payment_code",
+          "name": "payment_code",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "40"
+        },
+        {
+          "id": "payments.invoice_id",
+          "name": "invoice_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "payments.account_id",
+          "name": "account_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "payments.transaction_id",
+          "name": "transaction_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": true,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "payments.amount",
+          "name": "amount",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "payments.fee",
+          "name": "fee",
+          "type": {
+            "id": "numeric",
+            "name": "numeric",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "0",
+          "precision": 19,
+          "scale": 4
+        },
+        {
+          "id": "payments.status",
+          "name": "status",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "'PENDING'::character varying",
+          "characterMaximumLength": "20"
+        },
+        {
+          "id": "payments.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        },
+        {
+          "id": "payments.completed_at",
+          "name": "completed_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        }
+      ],
+      "indexes": [
+        {
+          "id": "payments.pk",
+          "name": "payments_pkey",
+          "fieldIds": [
+            "payments.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "payments.ix_payments_account_created",
+          "name": "ix_payments_account_created",
+          "fieldIds": [
+            "payments.account_id",
+            "payments.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "payments.uq_payments_payment_code",
+          "name": "uq_payments_payment_code",
+          "fieldIds": [
+            "payments.payment_code"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "payments.uq_payments_transaction_id",
+          "name": "uq_payments_transaction_id",
+          "fieldIds": [
+            "payments.transaction_id"
+          ],
+          "unique": true,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-payments",
+      "color": "#b098d1",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Mỗi invoice có nhiều lần thử; tối đa một payment SUCCESS nhờ partial unique index.\nCHECK ck_payments_nonnegative_fee: fee >= 0::numeric\nCHECK ck_payments_positive_amount: amount > 0::numeric\nCHECK ck_payments_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])\nUNIQUE PARTIAL INDEX uq_payments_successful_invoice (invoice_id) WHERE ((status)::text = 'SUCCESS'::text)"
+    },
+    {
+      "id": "otp_codes",
+      "name": "otp_codes",
+      "schema": "public",
+      "order": 10,
+      "x": 2100,
+      "y": 1290,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "otp_codes.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".otp_codes_id_seq'::regclass)"
+        },
+        {
+          "id": "otp_codes.user_id",
+          "name": "user_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "otp_codes.purpose",
+          "name": "purpose",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "30"
+        },
+        {
+          "id": "otp_codes.code_hash",
+          "name": "code_hash",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "255"
+        },
+        {
+          "id": "otp_codes.transaction_id",
+          "name": "transaction_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "otp_codes.payment_id",
+          "name": "payment_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "otp_codes.failed_attempts",
+          "name": "failed_attempts",
+          "type": {
+            "id": "smallint",
+            "name": "smallint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "0"
+        },
+        {
+          "id": "otp_codes.max_attempts",
+          "name": "max_attempts",
+          "type": {
+            "id": "smallint",
+            "name": "smallint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "5"
+        },
+        {
+          "id": "otp_codes.expires_at",
+          "name": "expires_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "otp_codes.consumed_at",
+          "name": "consumed_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "otp_codes.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "otp_codes.pk",
+          "name": "otp_codes_pkey",
+          "fieldIds": [
+            "otp_codes.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "otp_codes.ix_otp_codes_user_purpose_created",
+          "name": "ix_otp_codes_user_purpose_created",
+          "fieldIds": [
+            "otp_codes.user_id",
+            "otp_codes.purpose",
+            "otp_codes.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-payments",
+      "color": "#b098d1",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY['LOGIN_2FA'::character varying, 'TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'PASSWORD_RESET'::character varying]::text[])"
+    },
+    {
+      "id": "notifications",
+      "name": "notifications",
+      "schema": "public",
+      "order": 11,
+      "x": 100,
+      "y": 1290,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "notifications.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".notifications_id_seq'::regclass)"
+        },
+        {
+          "id": "notifications.user_id",
+          "name": "user_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "notifications.event_type",
+          "name": "event_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "50"
+        },
+        {
+          "id": "notifications.title",
+          "name": "title",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "200"
+        },
+        {
+          "id": "notifications.content",
+          "name": "content",
+          "type": {
+            "id": "text",
+            "name": "text",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "notifications.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "notifications.pk",
+          "name": "notifications_pkey",
+          "fieldIds": [
+            "notifications.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "notifications.ix_notifications_user_created",
+          "name": "ix_notifications_user_created",
+          "fieldIds": [
+            "notifications.user_id",
+            "notifications.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-tracking",
+      "color": "#9ea9bd",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Thông báo của người dùng."
+    },
+    {
+      "id": "audit_logs",
+      "name": "audit_logs",
+      "schema": "public",
+      "order": 12,
+      "x": 600,
+      "y": 1290,
+      "width": 360,
+      "expanded": false,
+      "fields": [
+        {
+          "id": "audit_logs.id",
+          "name": "id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": true,
+          "unique": true,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": true,
+          "default": "nextval('\"public\".audit_logs_id_seq'::regclass)"
+        },
+        {
+          "id": "audit_logs.user_id",
+          "name": "user_id",
+          "type": {
+            "id": "bigint",
+            "name": "bigint",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "audit_logs.action",
+          "name": "action",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "60"
+        },
+        {
+          "id": "audit_logs.resource_type",
+          "name": "resource_type",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "60"
+        },
+        {
+          "id": "audit_logs.resource_id",
+          "name": "resource_id",
+          "type": {
+            "id": "varchar",
+            "name": "varchar",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null,
+          "characterMaximumLength": "100"
+        },
+        {
+          "id": "audit_logs.before_data",
+          "name": "before_data",
+          "type": {
+            "id": "jsonb",
+            "name": "jsonb",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "audit_logs.after_data",
+          "name": "after_data",
+          "type": {
+            "id": "jsonb",
+            "name": "jsonb",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": null
+        },
+        {
+          "id": "audit_logs.created_at",
+          "name": "created_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": false,
+          "createdAt": 1795703660060,
+          "increment": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "id": "audit_logs.pk",
+          "name": "audit_logs_pkey",
+          "fieldIds": [
+            "audit_logs.id"
+          ],
+          "unique": true,
+          "isPrimaryKey": true,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "audit_logs.ix_audit_logs_action_created",
+          "name": "ix_audit_logs_action_created",
+          "fieldIds": [
+            "audit_logs.action",
+            "audit_logs.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "audit_logs.ix_audit_logs_resource",
+          "name": "ix_audit_logs_resource",
+          "fieldIds": [
+            "audit_logs.resource_type",
+            "audit_logs.resource_id"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        },
+        {
+          "id": "audit_logs.ix_audit_logs_user_created",
+          "name": "ix_audit_logs_user_created",
+          "fieldIds": [
+            "audit_logs.user_id",
+            "audit_logs.created_at"
+          ],
+          "unique": false,
+          "createdAt": 1795703660060
+        }
+      ],
+      "parentAreaId": "bank-tracking",
+      "color": "#9ea9bd",
+      "isView": false,
+      "createdAt": 1795703660060,
+      "comments": "Nhật ký thao tác; user_id có thể NULL cho sự kiện hệ thống."
+    }
+  ],
+  "relationships": [
+    {
+      "id": "users_role_id_fkey",
+      "name": "users_role_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "users",
+      "targetTableId": "roles",
+      "sourceFieldId": "users.role_id",
+      "targetFieldId": "roles.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "customers_user_id_fkey",
+      "name": "customers_user_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "customers",
+      "targetTableId": "users",
+      "sourceFieldId": "customers.user_id",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "one",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "kyc_requests_customer_id_fkey",
+      "name": "kyc_requests_customer_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "kyc_requests",
+      "targetTableId": "customers",
+      "sourceFieldId": "kyc_requests.customer_id",
+      "targetFieldId": "customers.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "kyc_requests_reviewed_by_fkey",
+      "name": "kyc_requests_reviewed_by_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "kyc_requests",
+      "targetTableId": "users",
+      "sourceFieldId": "kyc_requests.reviewed_by",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "accounts_customer_id_fkey",
+      "name": "accounts_customer_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "accounts",
+      "targetTableId": "customers",
+      "sourceFieldId": "accounts.customer_id",
+      "targetFieldId": "customers.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "payees_customer_id_fkey",
+      "name": "payees_customer_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "payees",
+      "targetTableId": "customers",
+      "sourceFieldId": "payees.customer_id",
+      "targetFieldId": "customers.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "payees_linked_account_id_fkey",
+      "name": "payees_linked_account_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "payees",
+      "targetTableId": "accounts",
+      "sourceFieldId": "payees.linked_account_id",
+      "targetFieldId": "accounts.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "transactions_destination_account_id_fkey",
+      "name": "transactions_destination_account_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "transactions",
+      "targetTableId": "accounts",
+      "sourceFieldId": "transactions.destination_account_id",
+      "targetFieldId": "accounts.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "transactions_initiated_by_fkey",
+      "name": "transactions_initiated_by_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "transactions",
+      "targetTableId": "users",
+      "sourceFieldId": "transactions.initiated_by",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "transactions_source_account_id_fkey",
+      "name": "transactions_source_account_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "transactions",
+      "targetTableId": "accounts",
+      "sourceFieldId": "transactions.source_account_id",
+      "targetFieldId": "accounts.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "transaction_entries_account_id_fkey",
+      "name": "transaction_entries_account_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "transaction_entries",
+      "targetTableId": "accounts",
+      "sourceFieldId": "transaction_entries.account_id",
+      "targetFieldId": "accounts.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "transaction_entries_transaction_id_fkey",
+      "name": "transaction_entries_transaction_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "transaction_entries",
+      "targetTableId": "transactions",
+      "sourceFieldId": "transaction_entries.transaction_id",
+      "targetFieldId": "transactions.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "invoices_customer_id_fkey",
+      "name": "invoices_customer_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "invoices",
+      "targetTableId": "customers",
+      "sourceFieldId": "invoices.customer_id",
+      "targetFieldId": "customers.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "payments_account_id_fkey",
+      "name": "payments_account_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "payments",
+      "targetTableId": "accounts",
+      "sourceFieldId": "payments.account_id",
+      "targetFieldId": "accounts.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "payments_invoice_id_fkey",
+      "name": "payments_invoice_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "payments",
+      "targetTableId": "invoices",
+      "sourceFieldId": "payments.invoice_id",
+      "targetFieldId": "invoices.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "payments_transaction_id_fkey",
+      "name": "payments_transaction_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "payments",
+      "targetTableId": "transactions",
+      "sourceFieldId": "payments.transaction_id",
+      "targetFieldId": "transactions.id",
+      "sourceCardinality": "one",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "otp_codes_payment_id_fkey",
+      "name": "otp_codes_payment_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "otp_codes",
+      "targetTableId": "payments",
+      "sourceFieldId": "otp_codes.payment_id",
+      "targetFieldId": "payments.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "otp_codes_transaction_id_fkey",
+      "name": "otp_codes_transaction_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "otp_codes",
+      "targetTableId": "transactions",
+      "sourceFieldId": "otp_codes.transaction_id",
+      "targetFieldId": "transactions.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "otp_codes_user_id_fkey",
+      "name": "otp_codes_user_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "otp_codes",
+      "targetTableId": "users",
+      "sourceFieldId": "otp_codes.user_id",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "notifications_user_id_fkey",
+      "name": "notifications_user_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "notifications",
+      "targetTableId": "users",
+      "sourceFieldId": "notifications.user_id",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    },
+    {
+      "id": "audit_logs_user_id_fkey",
+      "name": "audit_logs_user_id_fkey",
+      "sourceSchema": "public",
+      "targetSchema": "public",
+      "sourceTableId": "audit_logs",
+      "targetTableId": "users",
+      "sourceFieldId": "audit_logs.user_id",
+      "targetFieldId": "users.id",
+      "sourceCardinality": "many",
+      "targetCardinality": "one",
+      "createdAt": 1795703660060
+    }
+  ],
+  "dependencies": [],
+  "areas": [
+    {
+      "id": "bank-auth",
+      "name": "Đăng nhập và vai trò",
+      "x": 40,
+      "y": 20,
+      "width": 970,
+      "height": 510,
+      "color": "#8eb7ff",
+      "order": 0
+    },
+    {
+      "id": "bank-kyc",
+      "name": "Khách hàng và KYC",
+      "x": 1040,
+      "y": 20,
+      "width": 970,
+      "height": 510,
+      "color": "#75b8a4",
+      "order": 1
+    },
+    {
+      "id": "bank-accounts",
+      "name": "Tài khoản và người nhận",
+      "x": 40,
+      "y": 620,
+      "width": 970,
+      "height": 510,
+      "color": "#dfb36e",
+      "order": 2
+    },
+    {
+      "id": "bank-transfers",
+      "name": "Chuyển tiền và sổ phát sinh",
+      "x": 1040,
+      "y": 620,
+      "width": 970,
+      "height": 510,
+      "color": "#e49a77",
+      "order": 3
+    },
+    {
+      "id": "bank-tracking",
+      "name": "Thông báo và audit",
+      "x": 40,
+      "y": 1220,
+      "width": 970,
+      "height": 510,
+      "color": "#9ea9bd",
+      "order": 4
+    },
+    {
+      "id": "bank-payments",
+      "name": "Hóa đơn và xác thực thanh toán",
+      "x": 1040,
+      "y": 1220,
+      "width": 1470,
+      "height": 510,
+      "color": "#b098d1",
+      "order": 5
+    }
+  ],
+  "customTypes": []
+}

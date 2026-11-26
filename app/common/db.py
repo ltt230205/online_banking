@@ -73,7 +73,7 @@ async def update_versioned(
     params.update({"row_id": row_id, "expected_version": expected_version})
     return await scalar(
         session,
-        f"UPDATE {table} SET {assignments}, version = version + 1, updated_at = now() "
+        f"UPDATE {table} SET {assignments}, version = version + 1 "
         "WHERE id = :row_id AND version = :expected_version RETURNING version",
         params,
     )

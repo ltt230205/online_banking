@@ -1,43 +1,172 @@
 erDiagram
-    roles ||--o{ users : assigns
-    roles ||--o{ role_permissions : grants
-    permissions ||--o{ role_permissions : contains
-    users ||--o| customers : owns_profile
-    users ||--o{ refresh_tokens : owns
-    users ||--o{ password_reset_tokens : owns
-    users ||--o{ otp_codes : verifies
-    users ||--o{ notifications : receives
-    users ||--o{ audit_logs : performs
-    users ||--o{ jobs : requests
-    customers ||--o{ kyc_requests : submits
-    customers ||--o{ accounts : owns
-    customers ||--o{ payees : saves
-    customers ||--o{ invoices : billed
-    accounts ||--o{ transactions : source
-    accounts ||--o{ transactions : destination
-    transactions ||--o{ transaction_entries : posts
-    accounts ||--o{ transaction_entries : ledger
-    invoices ||--o{ payments : attempts
-    accounts ||--o{ payments : funds
-    transactions ||--o| payments : settles
-    transactions ||--o{ otp_codes : authorizes
-    payments ||--o{ otp_codes : authorizes
-
-    roles { smallint id PK string name UK }
-    permissions { int id PK string code UK string resource string action }
-    role_permissions { smallint role_id PK_FK int permission_id PK_FK }
-    users { bigint id PK smallint role_id FK string username UK string email UK string password_hash string status boolean is_deleted }
-    customers { bigint id PK bigint user_id UK_FK string customer_code UK string identity_number UK string kyc_status int version boolean is_deleted }
-    kyc_requests { bigint id PK bigint customer_id FK string status jsonb document_data bigint reviewed_by FK }
-    accounts { bigint id PK bigint customer_id FK string account_number UK numeric balance string status int version boolean is_deleted }
-    payees { bigint id PK bigint customer_id FK bigint linked_account_id FK string bank_code string account_number boolean is_deleted }
-    transactions { bigint id PK string transaction_code UK string transaction_type string status bigint source_account_id FK bigint destination_account_id FK numeric amount numeric fee }
-    transaction_entries { bigint id PK bigint transaction_id FK bigint account_id FK string entry_type numeric amount numeric balance_before numeric balance_after }
-    invoices { bigint id PK bigint customer_id FK string invoice_code UK string service_type numeric amount string status int version boolean is_deleted }
-    payments { bigint id PK bigint invoice_id FK bigint account_id FK bigint transaction_id UK_FK string status numeric amount }
-    otp_codes { bigint id PK bigint user_id FK bigint transaction_id FK bigint payment_id FK string purpose string code_hash timestamp expires_at }
-    refresh_tokens { bigint id PK bigint user_id FK string token_hash UK timestamp expires_at }
-    password_reset_tokens { bigint id PK bigint user_id FK string token_hash UK timestamp expires_at }
-    notifications { bigint id PK bigint user_id FK string notification_type string event_type string status boolean is_read }
-    audit_logs { bigint id PK bigint user_id FK string action string resource_type string resource_id jsonb before_data jsonb after_data }
-    jobs { bigint id PK bigint requested_by FK string job_type string status jsonb parameters int progress }
+    roles {
+        smallint id PK
+        varchar name
+    }
+    users {
+        bigint id PK
+        smallint role_id FK
+        varchar username
+        varchar email
+        varchar password_hash
+        varchar status
+        timestamptz last_login_at
+        boolean is_deleted
+        timestamptz created_at
+    }
+    customers {
+        bigint id PK
+        bigint user_id FK
+        varchar customer_code
+        varchar full_name
+        date date_of_birth
+        varchar identity_number
+        varchar phone
+        text address
+        varchar kyc_status
+        timestamptz kyc_verified_at
+        integer version
+        boolean is_deleted
+    }
+    kyc_requests {
+        bigint id PK
+        bigint customer_id FK
+        varchar status
+        timestamptz submitted_at
+        bigint reviewed_by FK
+        timestamptz reviewed_at
+        text rejection_reason
+    }
+    accounts {
+        bigint id PK
+        bigint customer_id FK
+        varchar account_number
+        varchar account_type
+        varchar status
+        varchar currency
+        numeric balance
+        integer version
+        boolean is_deleted
+        timestamptz created_at
+    }
+    payees {
+        bigint id PK
+        bigint customer_id FK
+        varchar nickname
+        varchar account_number
+        varchar account_name
+        varchar bank_code
+        boolean is_internal
+        bigint linked_account_id FK
+        boolean is_deleted
+        timestamptz created_at
+    }
+    transactions {
+        bigint id PK
+        varchar transaction_code
+        varchar transaction_type
+        varchar status
+        bigint source_account_id FK
+        bigint destination_account_id FK
+        varchar destination_account_number
+        varchar destination_bank_code
+        varchar destination_account_name
+        numeric amount
+        numeric fee
+        varchar currency
+        varchar description
+        varchar failure_reason
+        bigint initiated_by FK
+        timestamptz created_at
+        timestamptz completed_at
+    }
+    transaction_entries {
+        bigint id PK
+        bigint transaction_id FK
+        bigint account_id FK
+        varchar entry_type
+        numeric amount
+        numeric balance_before
+        numeric balance_after
+        timestamptz created_at
+    }
+    invoices {
+        bigint id PK
+        bigint customer_id FK
+        varchar invoice_code
+        varchar provider_code
+        varchar service_type
+        varchar customer_reference
+        varchar billing_period
+        numeric amount
+        varchar currency
+        date due_date
+        varchar status
+        timestamptz paid_at
+        integer version
+        boolean is_deleted
+    }
+    payments {
+        bigint id PK
+        varchar payment_code
+        bigint invoice_id FK
+        bigint account_id FK
+        bigint transaction_id FK
+        numeric amount
+        numeric fee
+        varchar status
+        timestamptz created_at
+        timestamptz completed_at
+    }
+    otp_codes {
+        bigint id PK
+        bigint user_id FK
+        varchar purpose
+        varchar code_hash
+        bigint transaction_id FK
+        bigint payment_id FK
+        smallint failed_attempts
+        smallint max_attempts
+        timestamptz expires_at
+        timestamptz consumed_at
+        timestamptz created_at
+    }
+    notifications {
+        bigint id PK
+        bigint user_id FK
+        varchar event_type
+        varchar title
+        text content
+        timestamptz created_at
+    }
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        varchar action
+        varchar resource_type
+        varchar resource_id
+        jsonb before_data
+        jsonb after_data
+        timestamptz created_at
+    }
+    roles ||--o{ users : role_id
+    users ||--o| customers : user_id
+    customers ||--o{ kyc_requests : customer_id
+    users |o--o{ kyc_requests : reviewed_by
+    customers ||--o{ accounts : customer_id
+    customers ||--o{ payees : customer_id
+    accounts |o--o{ payees : linked_account_id
+    accounts |o--o{ transactions : destination_account_id
+    users |o--o{ transactions : initiated_by
+    accounts |o--o{ transactions : source_account_id
+    accounts ||--o{ transaction_entries : account_id
+    transactions ||--o{ transaction_entries : transaction_id
+    customers ||--o{ invoices : customer_id
+    accounts ||--o{ payments : account_id
+    invoices ||--o{ payments : invoice_id
+    transactions |o--o| payments : transaction_id
+    payments |o--o{ otp_codes : payment_id
+    transactions |o--o{ otp_codes : transaction_id
+    users ||--o{ otp_codes : user_id
+    users ||--o{ notifications : user_id
+    users |o--o{ audit_logs : user_id

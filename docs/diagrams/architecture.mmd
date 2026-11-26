@@ -1,27 +1,8 @@
-flowchart TB
-    Client[Web / Mobile Client] --> API[FastAPI Application]
-    API --> Auth[Authentication + RBAC]
-    Auth --> Routers[Routers]
-    Routers --> Services
-    subgraph Services[Domain Services]
-      AS[Auth]
-      CS[Customer / KYC]
-      ACS[Account]
-      TS[Transfer]
-      PS[Payment / Invoice]
-      OS[OTP]
-      RS[Report]
-      NS[Notification]
-      AUS[Audit]
-      JS[Job]
-    end
-    Services --> Repositories[Repositories]
-    Repositories --> PG[(PostgreSQL)]
-    Services --> Adapters[Integration Adapters]
-    Adapters --> Bank[Mock External Bank]
-    Adapters --> Mail[Email / SMS]
-    Services --> Queue[Celery]
-    Queue --> Redis[(Redis)]
-    Queue --> Worker[Job Worker]
-    Worker --> PG
-    Worker --> Mail
+flowchart LR
+    C[Swagger hoặc API client] --> R[FastAPI Router và dependency]
+    R --> S[Service nghiệp vụ và transaction]
+    S --> P[Repository SQL có tham số]
+    P --> D[(PostgreSQL 13 bảng)]
+    S --> O[OTP]
+    S --> A[Audit và notification nội bộ]
+    S --> G[Interbank Gateway mock]

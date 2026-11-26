@@ -1,15 +1,14 @@
 sequenceDiagram
-    actor C as Customer
-    participant P as Payment Service
-    participant O as OTP Service
+    participant C as API client
+    participant S as Service
     participant D as PostgreSQL
-    participant N as Notification
-    C->>P: Chọn invoice và account
-    P->>D: Validate; create payment + transaction
-    P->>O: Generate OTP BILL_PAYMENT
-    O-->>C: OTP
-    C->>P: Verify OTP
-    P->>D: BEGIN; lock account + invoice
-    P->>D: Debit; ledger; mark PAID/SUCCESS; COMMIT
-    P->>N: Thông báo kết quả
-    P-->>C: Payment SUCCESS
+    C->>S: Tạo yêu cầu thanh toán
+    S->>D: Kiểm tra sơ bộ, INSERT PENDING và OTP
+    S->>D: Audit và COMMIT
+    S-->>C: ID và development OTP
+    C->>S: Xác nhận OTP
+    S->>D: Khóa giao dịch và OTP, verify
+    S->>D: Khóa account và invoice nếu payment
+    S->>D: Kiểm tra lại, cập nhật balance và entries
+    S->>D: SUCCESS, audit, notification và COMMIT
+    S-->>C: Kết quả

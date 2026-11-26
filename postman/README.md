@@ -1,0 +1,50 @@
+# Kiểm thử Online Banking bằng Postman
+
+Collection gồm **69 request**, bao phủ **31 cặp method/path** của backend hiện tại và **138 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê và audit. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
+
+## Chạy tự động
+
+Giữ BE development chạy ở http://127.0.0.1:8000, database đã migrate và seed. Từ repo root:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.run_postman_tests
+```
+
+Script tạo hóa đơn riêng 275.000 VND cho lượt chạy, đọc credential seed từ cấu hình local và chạy collection bằng Newman 6.2.3. Node.js/npm cần có nếu chạy Newman. Runner được cài trong `.venv/postman-runner`, không thêm phụ thuộc vào image Python của BE.
+
+Các thao tác tài chính chạy trên database local đang dùng: chuyển nội bộ 100.000 VND từ customer1 sang customer2, chuyển liên ngân hàng mock 50.000 VND và thanh toán hóa đơn test 275.000 VND. Tổng giảm tài khoản nguồn **425.000 VND**; tài khoản đích nội bộ tăng **100.000 VND**. Collection còn tạo một customer, một employee và một payee; payee test được xóa mềm cuối lượt.
+
+Không sửa lại số dư hoặc đưa hóa đơn đã thanh toán về UNPAID để chạy lại. Mỗi lượt tự chuẩn bị hóa đơn mới và đọc số dư hiện tại làm baseline.
+
+## Chạy trong ứng dụng Postman
+
+Chuẩn bị hóa đơn và environment mới trước mỗi lần chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.run_postman_tests --prepare-only
+```
+
+Trong Postman, chọn **Import** rồi nhập hai file:
+
+1. [online_banking.postman_collection.json](online_banking.postman_collection.json).
+2. `.venv/postman.local.environment.json` tại repo root, là environment vừa được script chuẩn bị.
+
+Chọn environment **Online Banking local**, mở collection **Online Banking — 31 API regression**, bấm **Run** và chạy toàn bộ folder theo thứ tự. Không chạy song song hoặc đảo thứ tự vì ID, token và OTP được lấy từ response trước đó. Tài khoản/OTP dùng biến cục bộ của lượt chạy, không ghi vào báo cáo.
+
+File [environment mẫu](online_banking.local.postman_environment.json) chỉ có credential demo mặc định. Environment thực tế nằm trong `.venv` để giữ các giá trị cấu hình local ngoài Git. Muốn chạy lại sau khi đã trả hóa đơn, chạy `--prepare-only` và nhập/cập nhật environment mới.
+
+## Báo cáo
+
+- [HTML](results/latest.html): từng request, HTTP kỳ vọng/thực tế và số dư trước/sau.
+- [JSON](results/latest.json): kết quả có cấu trúc và danh sách assertion.
+- [Markdown](results/latest.md): bảng kết quả để dùng khi bảo vệ.
+
+Báo cáo được lấy từ kết quả thực thi collection qua Newman, không phải ảnh/chứng nhận thao tác trong cửa sổ Postman. Báo cáo không lưu mật khẩu, access token, OTP, header xác thực hoặc body đăng nhập.
+
+Đối chiếu phạm vi API trong collection với OpenAPI và endpoint OAuth2 ẩn:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.build_postman_collection
+```
+
+Script build chỉ tạo collection và environment mẫu, không thay đổi database. Các test cạnh tranh dữ liệu nằm trong pytest; collection này kiểm thử tuần tự qua HTTP thật.

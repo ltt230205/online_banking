@@ -1,0 +1,3024 @@
+{
+  "info": {
+    "name": "Online Banking — 31 API regression",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run folders in order. Covers all 31 implemented operations plus negative cases and exact balance checks. Creates demo users, employee, transfers and invoice payment. Use scripts/run_postman_tests.py to prepare a fresh invoice and local environment. Tokens/OTP use run-local variables."
+  },
+  "item": [
+    {
+      "name": "01 System and authentication",
+      "item": [
+        {
+          "name": "01 Root",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = String(Date.now()) + String(Math.floor(Math.random() * 1000)).padStart(3, \"0\");",
+                  "pm.variables.set(\"run_id\", run);",
+                  "pm.variables.set(\"registered_username\", \"pm_customer_\" + run);",
+                  "pm.variables.set(\"registered_password\", \"Demo@1234\");",
+                  "pm.variables.set(\"employee_new_username\", \"pm_employee_\" + run);",
+                  "pm.variables.set(\"invalid_token\", \"invalid.jwt.token\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Root contract\", () => { pm.expect(data.docs).to.eql(\"/docs\"); pm.expect(data.openapi).to.eql(\"/openapi.json\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Health",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Database connected\", () => { pm.expect(data.status).to.eql(\"ok\"); pm.expect(data.database).to.eql(\"connected\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Login admin JSON",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Bearer access token\", () => { pm.expect(data.token_type).to.eql(\"bearer\"); pm.expect(data.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.variables.set(\"admin_token\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Login employee JSON",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{employee_username}}\",\n  \"password\": \"{{employee_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Bearer access token\", () => { pm.expect(data.token_type).to.eql(\"bearer\"); pm.expect(data.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.variables.set(\"employee_token\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Login customer JSON",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{customer_username}}\",\n  \"password\": \"{{customer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Bearer access token\", () => { pm.expect(data.token_type).to.eql(\"bearer\"); pm.expect(data.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.variables.set(\"customer_token\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 OAuth2 form token",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/token",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{customer_username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{customer_password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Bearer access token\", () => { pm.expect(data.token_type).to.eql(\"bearer\"); pm.expect(data.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.variables.set(\"customer_token\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Current session",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/me",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Current customer role and no secrets\", () => {",
+                  "pm.expect(data.username).to.eql(pm.variables.get(\"customer_username\")); pm.expect(data.role_name).to.eql(\"CUSTOMER\");",
+                  "pm.expect(data).not.to.have.property(\"password\"); pm.expect(data).not.to.have.property(\"password_hash\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Wrong password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{customer_username}}\",\n  \"password\": \"DefinitelyWrong@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_CREDENTIALS\", () => pm.expect(data.error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Missing authentication",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error AUTHENTICATION_REQUIRED\", () => pm.expect(data.error.code).to.eql(\"AUTHENTICATION_REQUIRED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Invalid JWT",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/me",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{invalid_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_TOKEN\", () => pm.expect(data.error.code).to.eql(\"INVALID_TOKEN\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Accounts and ownership",
+      "item": [
+        {
+          "name": "11 Customer profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/customers/me",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Verified KYC and masked identity\", () => {",
+                  "pm.expect(data.kyc_status).to.eql(\"VERIFIED\"); pm.expect(data.identity_number).to.match(/^\\*+/); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Customer accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "const source = data.find(a => a.account_number === pm.variables.get(\"source_account_number\"));",
+                  "pm.test(\"Source account available\", () => { pm.expect(source).to.be.an(\"object\"); pm.expect(source.status).to.eql(\"ACTIVE\"); });",
+                  "if(source) { pm.variables.set(\"source_account_id\", source.id); pm.variables.set(\"source_before\", Number(source.balance)); }",
+                  "pm.variables.set(\"total_before\", data.reduce((sum,a) => sum+Number(a.balance),0));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Account detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Correct account\", () => pm.expect(data.account_number).to.eql(pm.variables.get(\"source_account_number\")));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Source balance before",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Balance matches account\", () => pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Admin accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/accounts?page_size=100",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "const target=data.find(a=>a.account_number===pm.variables.get(\"destination_account_number\"));",
+                  "pm.test(\"Destination exists\",()=>pm.expect(target).to.be.an(\"object\"));",
+                  "if(target) { pm.variables.set(\"destination_account_id\",target.id); pm.variables.set(\"destination_before\",Number(target.balance)); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Other customer account forbidden",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{destination_account_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Unknown account",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/999999999",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error ACCOUNT_NOT_FOUND\", () => pm.expect(data.error.code).to.eql(\"ACCOUNT_NOT_FOUND\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Reversed statement dates",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/statement?from_date=2026-11-27T00:00:00Z&to_date=2026-11-26T00:00:00Z",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_DATE_RANGE\", () => pm.expect(data.error.code).to.eql(\"INVALID_DATE_RANGE\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Registration KYC and staff permissions",
+      "item": [
+        {
+          "name": "19 Register customer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/register",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{registered_password}}\",\n  \"email\": \"pm_{{run_id}}@example.com\",\n  \"phone\": \"09{{run_id}}\",\n  \"full_name\": \"Postman Test Customer\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"identity_number\": \"PM{{run_id}}\",\n  \"address\": \"Ha Noi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"New KYC pending\",()=>pm.expect(data.kyc_status).to.eql(\"PENDING\")); pm.variables.set(\"registered_customer_id\",data.customer_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Duplicate registration",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/register",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{registered_password}}\",\n  \"email\": \"pm_{{run_id}}@example.com\",\n  \"phone\": \"09{{run_id}}\",\n  \"full_name\": \"Postman Test Customer\",\n  \"date_of_birth\": \"2000-01-01\",\n  \"identity_number\": \"PM{{run_id}}\",\n  \"address\": \"Ha Noi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error USER_ALREADY_EXISTS\", () => pm.expect(data.error.code).to.eql(\"USER_ALREADY_EXISTS\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 Login pending customer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{registered_username}}\",\n  \"password\": \"{{registered_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Bearer access token\", () => { pm.expect(data.token_type).to.eql(\"bearer\"); pm.expect(data.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.variables.set(\"pending_token\", data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 KYC blocks transfer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{pending_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"{{destination_account_number}}\",\n  \"bank_code\": \"LOCAL\",\n  \"amount\": \"1000\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error KYC_NOT_VERIFIED\", () => pm.expect(data.error.code).to.eql(\"KYC_NOT_VERIFIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 List pending customers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/customers?kyc_status=PENDING&page_size=100",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Pending filter\",()=>{pm.expect(data).to.be.an(\"array\"); pm.expect(data.every(c=>c.kyc_status===\"PENDING\")).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Reject KYC requires reason",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/admin/customers/{{registered_customer_id}}/kyc",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error REJECTION_REASON_REQUIRED\", () => pm.expect(data.error.code).to.eql(\"REJECTION_REASON_REQUIRED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Employee verifies KYC",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/admin/customers/{{registered_customer_id}}/kyc",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"VERIFIED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"KYC verified\",()=>{pm.expect(data.kyc_status).to.eql(\"VERIFIED\"); pm.expect(data.kyc_verified_at).to.be.a(\"string\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Customer cannot list users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/users",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Employee cannot list users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/users",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Create employee",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/employees",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{employee_new_username}}\",\n  \"password\": \"Employee@1234\",\n  \"email\": \"staff_{{run_id}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Employee created\",()=>{pm.expect(data.username).to.eql(pm.variables.get(\"employee_new_username\"));pm.expect(data.status).to.eql(\"ACTIVE\");pm.expect(data).not.to.have.property(\"password_hash\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 Admin users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/users?page_size=100",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Users exclude secrets\",()=>{pm.expect(data).to.be.an(\"array\").and.not.empty;pm.expect(data.every(u=>!(\"password_hash\" in u))).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 Employee can read accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/accounts",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Accounts returned\",()=>pm.expect(data).to.be.an(\"array\").and.not.empty);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 Admin report baseline",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/reports/transactions",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.variables.set(\"success_before\",data.successful_transactions);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Payees",
+      "item": [
+        {
+          "name": "32 List payees",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/payees",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Payee list\",()=>pm.expect(data).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Add payee",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payees",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman recipient\",\n  \"bank_name\": \"DEMO\",\n  \"account_number\": \"99{{run_id}}\",\n  \"nickname\": \"Postman {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.variables.set(\"payee_id\",data.id); pm.test(\"New payee\",()=>pm.expect(data.account_number).to.eql(\"99\"+pm.variables.get(\"run_id\")));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 Duplicate payee",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payees",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman recipient\",\n  \"bank_name\": \"DEMO\",\n  \"account_number\": \"99{{run_id}}\",\n  \"nickname\": \"Postman {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PAYEE_ALREADY_EXISTS\", () => pm.expect(data.error.code).to.eql(\"PAYEE_ALREADY_EXISTS\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Transfers and OTP",
+      "item": [
+        {
+          "name": "35 Negative amount",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"{{destination_account_number}}\",\n  \"bank_code\": \"LOCAL\",\n  \"amount\": \"-1\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error VALIDATION_ERROR\", () => pm.expect(data.error.code).to.eql(\"VALIDATION_ERROR\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 Insufficient balance",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"{{destination_account_number}}\",\n  \"bank_code\": \"LOCAL\",\n  \"amount\": \"9999999999999\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INSUFFICIENT_BALANCE\", () => pm.expect(data.error.code).to.eql(\"INSUFFICIENT_BALANCE\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 Same account transfer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"{{source_account_number}}\",\n  \"bank_code\": \"LOCAL\",\n  \"amount\": \"1000\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error SAME_ACCOUNT_TRANSFER\", () => pm.expect(data.error.code).to.eql(\"SAME_ACCOUNT_TRANSFER\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 Create internal transfer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"{{destination_account_number}}\",\n  \"bank_code\": \"LOCAL\",\n  \"amount\": \"100000\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Transfer pending and OTP\",()=>{pm.expect(data.status).to.eql(\"PENDING\");pm.expect(data.development_otp).to.match(/^[0-9]{6}$/);});",
+                  "pm.variables.set(\"transfer_id\",data.transaction_id);pm.variables.set(\"transfer_otp\",data.development_otp);",
+                  "pm.variables.set(\"wrong_transfer_otp\",data.development_otp===\"000000\"?\"111111\":\"000000\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 Pending transfer leaves balance unchanged",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"No debit before OTP\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 Malformed OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers/{{transfer_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error VALIDATION_ERROR\", () => pm.expect(data.error.code).to.eql(\"VALIDATION_ERROR\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 Incorrect transfer OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers/{{transfer_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{wrong_transfer_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_OTP\", () => pm.expect(data.error.code).to.eql(\"INVALID_OTP\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 Verify internal transfer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers/{{transfer_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{transfer_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Internal transfer success\",()=>{pm.expect(data.status).to.eql(\"SUCCESS\");pm.expect(data.transaction_type).to.eql(\"INTERNAL_TRANSFER\");pm.expect(Number(data.amount)).to.eql(100000);});pm.variables.set(\"transfer_code\",data.transaction_code);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 Repeat transfer confirmation",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers/{{transfer_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{transfer_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error TRANSACTION_ALREADY_COMPLETED\", () => pm.expect(data.error.code).to.eql(\"TRANSACTION_ALREADY_COMPLETED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 Internal source balance",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Debited exactly once\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))-100000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45 Internal destination balance",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{destination_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Destination credited\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"destination_before\"))+100000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 Create interbank mock transfer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_account_id\": {{source_account_id}},\n  \"destination_account_number\": \"9900990011\",\n  \"bank_code\": \"DEMO_EXTERNAL\",\n  \"amount\": \"50000\",\n  \"description\": \"Postman run {{run_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Interbank OTP\",()=>pm.expect(data.development_otp).to.match(/^[0-9]{6}$/));pm.variables.set(\"interbank_id\",data.transaction_id);pm.variables.set(\"interbank_otp\",data.development_otp);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 Verify interbank mock",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/transfers/{{interbank_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{interbank_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Interbank success\",()=>{pm.expect(data.status).to.eql(\"SUCCESS\");pm.expect(data.transaction_type).to.eql(\"INTERBANK_TRANSFER\");pm.expect(data.destination_account_id).to.eql(null);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48 Source balance after transfers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Total transfer debit\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))-150000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Invoices and payment",
+      "item": [
+        {
+          "name": "49 List invoices",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/invoices",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "const code=pm.variables.get(\"invoice_code\");const bill=data.find(i=>i.status===\"UNPAID\"&&(!code||i.invoice_code===code));",
+                  "pm.test(\"Unpaid test invoice available\",()=>pm.expect(bill).to.be.an(\"object\"));",
+                  "if(bill){pm.variables.set(\"invoice_id\",bill.id);pm.variables.set(\"invoice_amount\",Number(bill.amount));}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50 Invoice detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/invoices/{{invoice_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Invoice unpaid\",()=>pm.expect(data.status).to.eql(\"UNPAID\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "51 Create payment",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payments",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoice_id\": {{invoice_id}},\n  \"account_id\": {{source_account_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Payment pending and OTP\",()=>{pm.expect(data.status).to.eql(\"PENDING\");pm.expect(data.development_otp).to.match(/^[0-9]{6}$/);});",
+                  "pm.variables.set(\"payment_id\",data.payment_id);pm.variables.set(\"payment_otp\",data.development_otp);pm.variables.set(\"wrong_payment_otp\",data.development_otp===\"000000\"?\"111111\":\"000000\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "52 Pending payment leaves balance unchanged",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"No debit before payment OTP\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))-150000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "53 Incorrect payment OTP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payments/{{payment_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{wrong_payment_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_OTP\", () => pm.expect(data.error.code).to.eql(\"INVALID_OTP\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "54 Verify payment",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payments/{{payment_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{payment_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Payment success and amount\",()=>{pm.expect(data.status).to.eql(\"SUCCESS\");pm.expect(Number(data.amount)).to.eql(Number(pm.variables.get(\"invoice_amount\")));});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "55 Invoice now paid",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/invoices/{{invoice_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Invoice paid\",()=>{pm.expect(data.status).to.eql(\"PAID\");pm.expect(data.paid_at).to.be.a(\"string\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "56 Repeat payment confirmation",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payments/{{payment_id}}/verify-otp",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"{{payment_otp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PAYMENT_ALREADY_COMPLETED\", () => pm.expect(data.error.code).to.eql(\"PAYMENT_ALREADY_COMPLETED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "57 Pay paid invoice again",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/payments",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoice_id\": {{invoice_id}},\n  \"account_id\": {{source_account_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVOICE_ALREADY_PAID\", () => pm.expect(data.error.code).to.eql(\"INVOICE_ALREADY_PAID\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "58 Final source balance",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Exact final debit\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"source_before\"))-150000-Number(pm.variables.get(\"invoice_amount\"))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "59 Final destination balance",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{destination_account_id}}/balance",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Only internal transfer credited\",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get(\"destination_before\"))+100000));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Statements reports audit and cleanup",
+      "item": [
+        {
+          "name": "60 Filtered transaction history",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/transactions?type=INTERNAL_TRANSFER&status=SUCCESS&page=1&page_size=100",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Filter and paging\",()=>{pm.expect(data.page).to.eql(1);pm.expect(data.items.every(t=>t.status===\"SUCCESS\"&&t.transaction_type===\"INTERNAL_TRANSFER\")).to.eql(true);",
+                  "pm.expect(data.items.some(t=>t.transaction_code===pm.variables.get(\"transfer_code\"))).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "61 Account statement",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/statement",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Statement records debit\",()=>{const row=data.transactions.find(t=>t.transaction_code===pm.variables.get(\"transfer_code\"));pm.expect(row).to.be.an(\"object\");pm.expect(Number(row.debit)).to.eql(100000);});",
+                  "pm.test(\"Statement closing balance\",()=>pm.expect(Number(data.closing_balance)).to.eql(Number(pm.variables.get(\"source_before\"))-150000-Number(pm.variables.get(\"invoice_amount\"))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "62 Personal summary",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/me/summary",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Summary total balance\",()=>pm.expect(Number(data.total_balance)).to.eql(Number(pm.variables.get(\"total_before\"))-150000-Number(pm.variables.get(\"invoice_amount\"))));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "63 Expenses by category",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/me/expenses-by-category",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Expense categories\",()=>{pm.expect(data).to.be.an(\"array\");pm.expect(data.some(c=>c.category===\"BILL_PAYMENT\"&&Number(c.amount)>0)).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "64 Monthly expenses",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/me/monthly-expenses",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Monthly totals\",()=>{pm.expect(data).to.be.an(\"array\").and.not.empty;pm.expect(data.every(m=>/^[0-9]{4}-[0-9]{2}$/.test(m.month)&&Number(m.amount)>0)).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "65 Delete test payee",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/payees/{{payee_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty response\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "66 Deleted payee absent",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/payees",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Payee removed\",()=>pm.expect(data.some(p=>p.id===Number(pm.variables.get(\"payee_id\")))).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "67 Delete payee again",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/payees/{{payee_id}}",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PAYEE_NOT_FOUND\", () => pm.expect(data.error.code).to.eql(\"PAYEE_NOT_FOUND\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "68 Admin transaction report",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/reports/transactions",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Three new successful transactions\",()=>pm.expect(data.successful_transactions).to.eql(Number(pm.variables.get(\"success_before\"))+3));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "69 Audit events",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/audit-logs?page_size=100",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Audit financial actions and deletion\",()=>{",
+                  "for(const [action,key] of [[\"TRANSFER_SUCCESS\",\"transfer_id\"],[\"PAYMENT_SUCCESS\",\"payment_id\"],[\"PAYEE_DELETED\",\"payee_id\"]]) {",
+                  "pm.expect(data.some(a=>a.action===action&&String(a.resource_id)===String(pm.variables.get(key)))).to.eql(true,action);}",
+                  "});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,53 +1,31 @@
-# Luồng nghiệp vụ
+# Luồng nghiệp vụ backend hiện tại
 
-Các sơ đồ Mermaid là nguồn có thể render độc lập trong `docs/diagrams`.
+Mô tả implementation trên schema 13 bảng. Các sơ đồ reset password/job nền chỉ tham khảo mở rộng.
 
-## 1. Register + KYC
+## Đăng ký và KYC
 
-Sơ đồ: [register-kyc-flow.mmd](diagrams/register-kyc-flow.mmd). User/customer được tạo nguyên tử; password chỉ lưu hash. Hồ sơ KYC tách bảng để lưu lịch sử các lần nộp, còn `customers.kyc_status` là trạng thái hiện hành để kiểm tra nhanh.
+Register validate, hash, tạo user ACTIVE, customer/KYC request PENDING, audit và commit. Review cập nhật customer theo version, đóng request PENDING mới nhất, lưu reviewer/thời gian/lý do, audit/notification và commit. Chưa có bước tự mở account.
 
-## 2. Login
+## Đăng nhập
 
-Sơ đồ: [login-flow.mmd](diagrams/login-flow.mmd). Login 2FA sử dụng `otp_codes.purpose=LOGIN_2FA`, không dùng chung ngữ cảnh với OTP giao dịch. Refresh token chỉ lưu hash và có thể revoke.
+Kiểm tra ACTIVE/password. Thành công lưu last_login_at và audit rồi tạo access JWT; thất bại ghi audit và trả lỗi chung. Dependency xác minh JWT và đọc user/role hiện tại. Chưa có refresh/reset hay 2FA đăng nhập.
 
-## 3. Internal Transfer + OTP
+## Chuyển tiền
 
-- Activity: [transfer-flow.mmd](diagrams/transfer-flow.mmd)
-- Sequence: [transfer-sequence.mmd](diagrams/transfer-sequence.mmd)
+Request tạo kiểm tra KYC, ownership, trạng thái, số dư sơ bộ và đích; ghi PENDING, OTP và audit rồi commit. Chưa trừ/giữ tiền.
 
-Validation trước OTP chỉ là kiểm tra sơ bộ. Sau OTP, service bắt buộc mở DB transaction, khóa cả hai account theo thứ tự ID và kiểm tra lại số dư/trạng thái để tránh race condition. Commit duy nhất bao gồm balance, ledger và trạng thái transaction.
+Request xác nhận khóa transaction và OTP, verify, khóa accounts theo ID tăng dần, kiểm tra lại, trừ/cộng và ghi entries. SUCCESS, audit và notification được commit cùng số dư. Lỗi rollback phần xác nhận; PENDING đã commit vẫn tồn tại.
 
-## 4. Interbank Transfer + OTP
+Gateway liên ngân hàng là mock luôn thành công. Tích hợp thật cần trạng thái trung gian và đối soát; rollback PostgreSQL không thu hồi tác động bên ngoài.
 
-- Activity: [interbank-flow.mmd](diagrams/interbank-flow.mmd)
-- Sequence: [interbank-sequence.mmd](diagrams/interbank-sequence.mmd)
+## Thanh toán
 
-Đích ngoài được lưu snapshot vì không có FK nội bộ. Giao tiếp gateway phải có timeout/idempotency. Nếu timeout sau khi gửi, không tự kết luận FAILED và hoàn tiền mù; giữ PROCESSING để query/reconcile gateway.
+Client gửi invoice_id/account_id; backend lấy amount từ invoice. Tạo transaction/payment PENDING và OTP. Xác nhận khóa payment, OTP, account, invoice rồi kiểm tra lại. Balance, entry, SUCCESS, PAID, audit và notification commit cùng nhau. Row lock và partial unique index ngăn hai payment cùng SUCCESS.
 
-## 5. Bill Payment + OTP
+## OTP
 
-- Activity: [payment-flow.mmd](diagrams/payment-flow.mmd)
-- Sequence: [payment-sequence.mmd](diagrams/payment-sequence.mmd)
+Mã sáu số, hạn năm phút, tối đa năm lần sai. Sai tăng failed_attempts và commit trước khi trả lỗi. Đúng consume trong transaction xác nhận, nên consume cũng rollback nếu bước tài chính sau đó lỗi. Mã gắn user, purpose và đúng transaction/payment.
 
-Account và invoice cùng được khóa. Việc debit, tạo ledger, cập nhật invoice/payment/transaction nằm trong một transaction. Notification gửi sau commit để lỗi email không rollback tiền.
+## Truy vết
 
-## 6. Employee Approve KYC
-
-Sơ đồ: [kyc-flow.mmd](diagrams/kyc-flow.mmd). Employee không được duyệt request đã xử lý. Reject bắt buộc lý do. Customer và request được cập nhật cùng commit và audit chứa snapshot đã lọc PII theo chính sách log.
-
-## 7. Forgot / Reset Password
-
-Sơ đồ: [reset-password-flow.mmd](diagrams/reset-password-flow.mmd). Endpoint forgot về sau phải chống account enumeration. Reset token ngẫu nhiên chỉ lưu hash, có expiry và dùng một lần; reset thành công revoke mọi refresh token.
-
-## 8. Generate Report Background Job
-
-Sơ đồ: [background-job-flow.mmd](diagrams/background-job-flow.mmd). API tạo job rồi enqueue sau commit. Worker cập nhật progress/trạng thái, lưu đường dẫn artifact có thời hạn và tạo notification. Retry cần idempotent theo job id.
-
-## Trạng thái quan trọng
-
-- Transaction/Payment: `PENDING → OTP_REQUIRED → PROCESSING → SUCCESS|FAILED`; có thể `CANCELLED` trước xử lý.
-- OTP: active khi chưa consumed, chưa expired và failed_attempts < max_attempts.
-- KYC: `NOT_SUBMITTED → PENDING → VERIFIED|REJECTED`; reject có thể nộp lại.
-- Job: `PENDING → PROCESSING → SUCCESS|FAILED`.
-
-Không dùng xóa để biểu diễn thất bại. Audit event và notification được tạo theo kết quả cuối, nhưng audit bảo mật (ví dụ OTP sai) vẫn có thể ghi riêng.
+Audit và notification nội bộ được ghi trong transaction nghiệp vụ. Xóa mềm chỉ đổi is_deleted; actor/thời gian ở audit. Chưa có nhà cung cấp SMS/email thật hoặc worker dọn PENDING.

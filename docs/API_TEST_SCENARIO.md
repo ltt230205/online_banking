@@ -1,6 +1,6 @@
 # Kịch bản kiểm thử toàn bộ API
 
-Tài liệu này hướng dẫn gọi **đủ 30 endpoint đang được triển khai**: 27 endpoint nghiệp vụ hiển thị trong Swagger, 1 endpoint OAuth2 ẩn khỏi Swagger và 2 endpoint hệ thống. Kịch bản dùng database **local/demo**; chuyển tiền, thanh toán và xóa người thụ hưởng sẽ thay đổi dữ liệu. Không chạy trên môi trường production.
+Tài liệu này hướng dẫn gọi **đủ 31 endpoint đang được triển khai**: 28 endpoint nghiệp vụ hiển thị trong Swagger, 1 endpoint OAuth2 ẩn khỏi Swagger và 2 endpoint hệ thống. Kịch bản dùng database **local/demo**; chuyển tiền, thanh toán và xóa người thụ hưởng sẽ thay đổi dữ liệu. Không chạy trên môi trường production. Có thể chạy [collection Postman 69 request](../postman/README.md) để kiểm tra tự động cả ca âm và số dư trước/sau.
 
 Nguồn endpoint thực tế: [`app/main.py`](../app/main.py) và [`app/api/routers/`](../app/api/routers/). Các luồng chỉ có trong tài liệu thiết kế nhưng chưa có router không nằm trong kịch bản này.
 
@@ -28,7 +28,7 @@ Kịch bản dùng `customer1` làm người gửi/thanh toán. Tài khoản ngu
 
 Để gọi API có bảo vệ trong Swagger, nhấn **Authorize**, nhập username/password của vai trò cần dùng. Swagger gọi `POST /api/v1/auth/token` ở phía sau. Sau bước 5, chọn lại `admin` cho bước 6–10; đổi sang `customer1` cho bước 11–28; rồi chọn lại `admin` cho bước 29–30. Nếu gọi bằng HTTP client khác, gửi `Authorization: Bearer <access_token>` tương ứng nhận được từ `/auth/login` hoặc `/auth/token`.
 
-## 2. Trình tự gọi đủ 30 endpoint
+## 2. Trình tự gọi đủ 31 endpoint
 
 Các biến cần ghi lại khi chạy: `new_customer_id` (bước 3), `source_account_id` (bước 12), `payee_id` (bước 16), `invoice_id` (bước 17), `transaction_id` (bước 19), `payment_id` (bước 23). Hai OTP ở bước 19 và 23 **khác nhau**.
 
@@ -64,6 +64,7 @@ Các biến cần ghi lại khi chạy: `new_customer_id` (bước 3), `source_a
 | 28 | Customer1 | `DELETE /api/v1/payees/{payee_id}` | `204`; xóa mềm người thụ hưởng vừa thêm. |
 | 29 | Admin | `GET /api/v1/admin/reports/transactions` | `200`; xem tổng số giao dịch, số thành công/thất bại và tổng tiền chuyển. |
 | 30 | Admin | `GET /api/v1/admin/audit-logs` | `200`; kiểm tra log đăng nhập, KYC, tạo nhân viên, người thụ hưởng, chuyển tiền và thanh toán. |
+| 31 | Đã đăng nhập | `GET /api/v1/auth/me` | `200`; kiểm tra username, status và role_name hiện tại, không có password/hash. |
 
 ## 3. Request body mẫu
 

@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,6 +48,6 @@ class PayeeService:
             raise not_found("PAYEE_NOT_FOUND", "Payee not found")
         if payee.customer_id != customer.id:
             raise forbidden()
-        await self.payees.soft_delete(payee_id, user.id, datetime.now(UTC))
+        await self.payees.soft_delete(payee_id)
         await add_audit(self.session, user_id=user.id, action="PAYEE_DELETED", resource_type="payees", resource_id=payee.id)
         await self.session.commit()

@@ -1,0 +1,1610 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "invoice_code": "INV-PM-5E006AE6DC7C",
+  "started_at": "2026-11-26T21:58:39.522438+07:00",
+  "schema": {
+    "business_tables": 13,
+    "columns": 124,
+    "foreign_keys": 21
+  },
+  "operations": [
+    {
+      "method": "DELETE",
+      "path": "/api/v1/payees/{id}"
+    },
+    {
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/accounts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/audit-logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/customers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/reports/transactions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/users"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/customers/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/{id}"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payees"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/me/expenses-by-category"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/me/monthly-expenses"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reports/me/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/employees"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/token"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payees"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/payments/{id}/verify-otp"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transfers"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/customers/{id}/kyc"
+    }
+  ],
+  "runner": "Newman 6.2.3",
+  "finished_at": "2026-11-26T21:58:52.683000+07:00",
+  "passed": true,
+  "requests": {
+    "total": 69,
+    "passed": 69
+  },
+  "assertions": {
+    "total": 138,
+    "failed": 0
+  },
+  "coverage": {
+    "total": 31,
+    "passed": 31,
+    "missing": []
+  },
+  "balance_checks": {
+    "14 Source balance before": "18950000.0000",
+    "45 Internal destination balance": "10300000.0000",
+    "58 Final source balance": "18525000.0000",
+    "59 Final destination balance": "10300000.0000"
+  },
+  "failures": [],
+  "executions": [
+    {
+      "name": "01 Root",
+      "method": "GET",
+      "path": "/",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 128,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Root contract",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "02 Health",
+      "method": "GET",
+      "path": "/health",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 5069,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Database connected",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "03 Login admin JSON",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 82,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Bearer access token",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "04 Login employee JSON",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 74,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Bearer access token",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "05 Login customer JSON",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 75,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Bearer access token",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "06 OAuth2 form token",
+      "method": "POST",
+      "path": "/api/v1/auth/token",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 76,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Bearer access token",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "07 Current session",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Current customer role and no secrets",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "08 Wrong password",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "expected": 401,
+      "actual": 401,
+      "milliseconds": 72,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_CREDENTIALS",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "09 Missing authentication",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "expected": 401,
+      "actual": 401,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error AUTHENTICATION_REQUIRED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "10 Invalid JWT",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "expected": 401,
+      "actual": 401,
+      "milliseconds": 6,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 401",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_TOKEN",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "11 Customer profile",
+      "method": "GET",
+      "path": "/api/v1/customers/me",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Verified KYC and masked identity",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "12 Customer accounts",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Source account available",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "13 Account detail",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Correct account",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "14 Source balance before",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Balance matches account",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "15 Admin accounts",
+      "method": "GET",
+      "path": "/api/v1/admin/accounts",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Destination exists",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "16 Other customer account forbidden",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "expected": 403,
+      "actual": 403,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PERMISSION_DENIED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "17 Unknown account",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "expected": 404,
+      "actual": 404,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error ACCOUNT_NOT_FOUND",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "18 Reversed statement dates",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 9,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_DATE_RANGE",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "19 Register customer",
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 78,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "New KYC pending",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "20 Duplicate registration",
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error USER_ALREADY_EXISTS",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "21 Login pending customer",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 75,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Bearer access token",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "22 KYC blocks transfer",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 403,
+      "actual": 403,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error KYC_NOT_VERIFIED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "23 List pending customers",
+      "method": "GET",
+      "path": "/api/v1/admin/customers",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Pending filter",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "24 Reject KYC requires reason",
+      "method": "PUT",
+      "path": "/api/v1/admin/customers/{id}/kyc",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error REJECTION_REASON_REQUIRED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "25 Employee verifies KYC",
+      "method": "PUT",
+      "path": "/api/v1/admin/customers/{id}/kyc",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 21,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "KYC verified",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "26 Customer cannot list users",
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "expected": 403,
+      "actual": 403,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PERMISSION_DENIED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "27 Employee cannot list users",
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "expected": 403,
+      "actual": 403,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PERMISSION_DENIED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "28 Create employee",
+      "method": "POST",
+      "path": "/api/v1/admin/employees",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 75,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Employee created",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "29 Admin users",
+      "method": "GET",
+      "path": "/api/v1/admin/users",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Users exclude secrets",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "30 Employee can read accounts",
+      "method": "GET",
+      "path": "/api/v1/admin/accounts",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Accounts returned",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "31 Admin report baseline",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "32 List payees",
+      "method": "GET",
+      "path": "/api/v1/payees",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Payee list",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "33 Add payee",
+      "method": "POST",
+      "path": "/api/v1/payees",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 20,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "New payee",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "34 Duplicate payee",
+      "method": "POST",
+      "path": "/api/v1/payees",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PAYEE_ALREADY_EXISTS",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "35 Negative amount",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error VALIDATION_ERROR",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "36 Insufficient balance",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INSUFFICIENT_BALANCE",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "37 Same account transfer",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 15,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error SAME_ACCOUNT_TRANSFER",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "38 Create internal transfer",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 26,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Transfer pending and OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "39 Pending transfer leaves balance unchanged",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "No debit before OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "40 Malformed OTP",
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 9,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error VALIDATION_ERROR",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "41 Incorrect transfer OTP",
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp",
+      "expected": 400,
+      "actual": 400,
+      "milliseconds": 19,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "42 Verify internal transfer",
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 34,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Internal transfer success",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "43 Repeat transfer confirmation",
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 15,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error TRANSACTION_ALREADY_COMPLETED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "44 Internal source balance",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Debited exactly once",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "45 Internal destination balance",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 9,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Destination credited",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "46 Create interbank mock transfer",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 22,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Interbank OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "47 Verify interbank mock",
+      "method": "POST",
+      "path": "/api/v1/transfers/{id}/verify-otp",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 30,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Interbank success",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "48 Source balance after transfers",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Total transfer debit",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "49 List invoices",
+      "method": "GET",
+      "path": "/api/v1/invoices",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Unpaid test invoice available",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "50 Invoice detail",
+      "method": "GET",
+      "path": "/api/v1/invoices/{id}",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Invoice unpaid",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "51 Create payment",
+      "method": "POST",
+      "path": "/api/v1/payments",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 31,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Payment pending and OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "52 Pending payment leaves balance unchanged",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "No debit before payment OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "53 Incorrect payment OTP",
+      "method": "POST",
+      "path": "/api/v1/payments/{id}/verify-otp",
+      "expected": 400,
+      "actual": 400,
+      "milliseconds": 20,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 400",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_OTP",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "54 Verify payment",
+      "method": "POST",
+      "path": "/api/v1/payments/{id}/verify-otp",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 38,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Payment success and amount",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "55 Invoice now paid",
+      "method": "GET",
+      "path": "/api/v1/invoices/{id}",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 19,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Invoice paid",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "56 Repeat payment confirmation",
+      "method": "POST",
+      "path": "/api/v1/payments/{id}/verify-otp",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 14,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PAYMENT_ALREADY_COMPLETED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "57 Pay paid invoice again",
+      "method": "POST",
+      "path": "/api/v1/payments",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVOICE_ALREADY_PAID",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "58 Final source balance",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Exact final debit",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "59 Final destination balance",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/balance",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Only internal transfer credited",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "60 Filtered transaction history",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 15,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Filter and paging",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "61 Account statement",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Statement records debit",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Statement closing balance",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "62 Personal summary",
+      "method": "GET",
+      "path": "/api/v1/reports/me/summary",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Summary total balance",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "63 Expenses by category",
+      "method": "GET",
+      "path": "/api/v1/reports/me/expenses-by-category",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Expense categories",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "64 Monthly expenses",
+      "method": "GET",
+      "path": "/api/v1/reports/me/monthly-expenses",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Monthly totals",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "65 Delete test payee",
+      "method": "DELETE",
+      "path": "/api/v1/payees/{id}",
+      "expected": 204,
+      "actual": 204,
+      "milliseconds": 19,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 204",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Empty response",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "66 Deleted payee absent",
+      "method": "GET",
+      "path": "/api/v1/payees",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Payee removed",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "67 Delete payee again",
+      "method": "DELETE",
+      "path": "/api/v1/payees/{id}",
+      "expected": 404,
+      "actual": 404,
+      "milliseconds": 12,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 404",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PAYEE_NOT_FOUND",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "68 Admin transaction report",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 10,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Three new successful transactions",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "69 Audit events",
+      "method": "GET",
+      "path": "/api/v1/admin/audit-logs",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 11,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Audit financial actions and deletion",
+          "passed": true,
+          "error": null
+        }
+      ]
+    }
+  ]
+}
