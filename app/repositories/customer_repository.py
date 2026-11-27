@@ -28,6 +28,8 @@ class CustomerRepository:
         return bool(await scalar(self.session, "SELECT EXISTS(SELECT 1 FROM customers WHERE identity_number_hash=:identity)", {"identity": blind_index(identity_number, "identity_number")}))
 
     async def next_code(self) -> str:
+        """Call in the same transaction as ``create``: the lock is held until commit or rollback."""
+        await execute(self.session, "SELECT pg_advisory_xact_lock(hashtext('customers.customer_code'))")
         next_id = int(await scalar(self.session, "SELECT COALESCE(MAX(id), 0) + 1 FROM customers") or 1)
         return f"CUS{next_id:06d}"
 
