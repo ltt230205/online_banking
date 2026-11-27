@@ -44,7 +44,12 @@ class AccountService:
             closing = rows[-1].balance_after
         else:
             previous = await self.accounts.previous_entry(account.id, from_date)
-            opening = previous.balance_after if previous else account.balance
+            if previous:
+                opening = previous.balance_after
+            else:
+                # No earlier entry: the balance then is what the first later entry started from.
+                following = await self.accounts.next_entry(account.id, to_date)
+                opening = following.balance_before if following else account.balance
             closing = opening
         entries = [
             StatementEntry(

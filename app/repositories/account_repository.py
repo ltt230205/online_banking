@@ -74,3 +74,13 @@ class AccountRepository:
             "ORDER BY e.created_at DESC, e.id DESC LIMIT 1",
             {"id": account_id, "from_date": from_date}, StatementRow,
         )
+
+    async def next_entry(self, account_id: int, to_date: datetime) -> StatementRow | None:
+        return await query_one(
+            self.session,
+            "SELECT e.created_at, t.transaction_code, t.description, e.entry_type, e.amount, e.balance_before, e.balance_after "
+            "FROM transaction_entries e JOIN transactions t ON t.id=e.transaction_id "
+            "WHERE e.account_id=:id AND e.created_at>:to_date AND t.status='SUCCESS' "
+            "ORDER BY e.created_at, e.id LIMIT 1",
+            {"id": account_id, "to_date": to_date}, StatementRow,
+        )
