@@ -64,8 +64,8 @@ $env:TEST_POSTGRES_DB='online_banking_test_micro_local'
 python -m pytest -q
 ```
 
-`tests/test_api_contract.py` đi qua tất cả endpoint nghiệp vụ, kiểm tra hai chuyển khoản cạnh tranh cùng số dư, hai payment cạnh tranh cùng hóa đơn, whitelist filter và version conflict. `alembic check` xác nhận không có thay đổi schema.
+`tests/integration/test_api_contract.py` đi qua tất cả endpoint nghiệp vụ, kiểm tra hai chuyển khoản cạnh tranh cùng số dư, hai payment cạnh tranh cùng hóa đơn, whitelist filter và version conflict. `alembic check` xác nhận không có thay đổi schema.
 
-`tests/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. Tổng bộ test hiện có 18 case.
+`tests/integration/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. `tests/unit/` kiểm tra quy tắc của TransferService, PaymentService, OtpService, CustomerService.review_kyc và AuthService với repository giả. Số test và coverage mới nhất ghi trong [PROGRESS.md](PROGRESS.md).
 
 Chi tiết: [database](DATABASE.md), [luồng nghiệp vụ](FLOWS.md), [hướng dẫn bảo vệ](BAO_VE_BACKEND.md). Sơ đồ: [architecture.mmd](diagrams/architecture.mmd).

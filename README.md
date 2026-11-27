@@ -45,6 +45,7 @@ Tài liệu chi tiết:
 - [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
 - [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
 - [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 31 endpoint, kịch bản sử dụng và request mẫu
+- [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
 - [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 69 request, bao phủ 31 endpoint và kiểm tra số dư thực tế
 - [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
@@ -200,10 +201,15 @@ Các lỗi domain gồm `ACCOUNT_NOT_FOUND`, `ACCOUNT_LOCKED`, `INSUFFICIENT_BAL
 ## Test
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest tests/unit                     # unit, không cần database
+.\.venv\Scripts\python.exe -m pytest                                # unit + integration
+.\.venv\Scripts\python.exe -m pytest --cov --cov-fail-under=40      # kèm coverage cho app/
 ```
 
-Test tự tạo database riêng `online_banking_test`, chạy Alembic và reset/seed trước từng case; database demo không bị thay đổi. Bộ test bao phủ register, login, balance, RBAC, transfer và hai số dư trước/sau, insufficient balance, KYC, OTP sai/hết hạn và bill payment.
+- `tests/unit/` (marker `unit`): service chạy với repository giả, không cần database hay mạng.
+- `tests/integration/` (marker `integration`): tự tạo database riêng `online_banking_test*`, chạy Alembic và reset/seed trước từng case, gọi API qua TestClient; database demo không bị thay đổi. SMTP được thay bằng sender giả.
+
+CI trên GitHub Actions chạy cùng các lệnh này và build Docker image; xem [triển khai và CI/CD](docs/DEPLOYMENT.md).
 
 ## Dừng hệ thống
 

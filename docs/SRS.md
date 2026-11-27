@@ -24,6 +24,6 @@ Ngân hàng/SMS thật (email thật chỉ cần đổi cấu hình SMTP), uploa
 
 ## Kiểm thử
 
-18 test trên database riêng, bao gồm xác thực, quyền, account, transfer, payment, OTP, cạnh tranh dữ liệu, migration và audit xóa mềm. Test chưa thay thế kiểm thử tải hay kiểm toán cho vận hành ngân hàng thực tế.
+Unit test cho service (repository giả, không cần database) và integration test trên database riêng, bao gồm xác thực, quyền, account, transfer, payment, OTP, cạnh tranh dữ liệu, migration và audit xóa mềm. Test chưa thay thế kiểm thử tải hay kiểm toán cho vận hành ngân hàng thực tế.
 
 Xem [API](API_GUIDE.md), [use cases](USE_CASES.md), [luồng](FLOWS.md), [database](DATABASE.md).

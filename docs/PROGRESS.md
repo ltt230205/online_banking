@@ -7,9 +7,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Đợt | Phần | Nội dung | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|---|
 | 1 | 0 | Dọn tài liệu và file thừa | Xong | `a3954eb` | Xóa 4 file thừa + drawio; gộp thành `API_GUIDE.md`, `DATABASE.md`; DAL vào `ARCHITECTURE.md`; 0 link chết |
-| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | `fd9d1bd` | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
-| 1 | 2 | Logging có cấu trúc | Xong | (commit Phần 2) | Chỉ dùng stdlib; không thêm thư viện |
-| 1 | 3 | Unit test, coverage, CI/CD | Đang làm | | |
+| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | `fd9d1bd`, `9ddeb9e` | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
+| 1 | 2 | Logging có cấu trúc | Xong | `b0c3a5b` | Chỉ dùng stdlib; không thêm thư viện |
+| 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | (commit Phần 3) | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Chưa làm | | |
 | 2 | 5 | CORS, rate limit, cache, header bảo mật | Chưa làm | | |
 | 3 | 6 | Template sao kê và PDF | Chưa làm | | |
@@ -22,18 +22,18 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026 trên nhánh mới, trước khi sửa code.
+Đo ngày 27/11/2026, cuối Đợt 1 (sau commit Phần 3).
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 18/18 đạt | `TEST_POSTGRES_DB=online_banking_test_claude` |
-| Coverage | Chưa đo | Chưa có `pytest-cov` |
-| Postman/Newman | 69 request, 138/138 assertion đạt | Lượt Newman 26/11/2026 21:58 (`postman/results/latest.md`); chưa chạy lại trong phiên này |
-| Bảng | 13 (không tính `alembic_version`) | `information_schema.tables` |
-| Cột | 124 | `information_schema.columns` |
-| Khóa ngoại | 21 | `information_schema.table_constraints` |
-| Endpoint | 31 | 30 trong OpenAPI + `POST /api/v1/auth/token` ẩn |
-| Migration head | `20261126_0002` | `alembic_version` |
+| pytest | 77/77 đạt: 47 unit + 30 integration (18 test cũ đạt đủ) | `TEST_POSTGRES_DB=online_banking_test_claude` |
+| Coverage `app/` | 89,2% (toàn bộ), 42,2% (chỉ unit) | `pytest --cov`, ngưỡng CI 40% |
+| Postman/Newman | 69/69 request, 31/31 endpoint, 138/138 assertion | Lượt 27/11/2026 19:52 (`postman/results/latest.md`), backend local `--reload`, DB demo |
+| Bảng | 13 (không tính `alembic_version`) | Không đổi trong Đợt 1 |
+| Cột | 124 | Không đổi |
+| Khóa ngoại | 21 | Không đổi |
+| Endpoint | 31 | Không đổi |
+| Migration head | `20261126_0002` | Không đổi |
 
 ## Bảng, cột, endpoint mới và lý do
 
@@ -55,3 +55,7 @@ Chưa có.
 - Hạn chế Phần 1: gửi SMTP chạy trong request (tối đa `SMTP_TIMEOUT_SECONDS`=10s nếu SMTP treo); SMS chỉ mô phỏng; email thành công chỉ gửi người chuyển, không gửi người nhận.
 - Phần 2 xong. `app/core/logging.py` (JsonFormatter, LogRecordFactory gắn `request_id`/`user_id`, che khóa nhạy cảm và mẫu Bearer/JWT/`password=`/dãy ≥9 chữ số), `app/core/middleware.py` (ASGI thuần, `X-Request-ID`, access log). Tắt `uvicorn.access`, Dockerfile thêm `--no-access-log`. SQLAlchemy `hide_parameters=True`. `alembic/env.py` dùng `disable_existing_loggers=False` (trước đó Alembic chạy trong pytest tắt logger của app). pytest 30/30 (18 cũ + 7 Phần 1 + 5 Phần 2). Chạy thử uvicorn thật: log JSON đúng định dạng.
 - Phát hiện có sẵn từ baseline `dev` (đã kiểm chứng bằng worktree, chưa sửa): chạy `uvicorn app.main:app` trên Windows KHÔNG có `--reload` thì `/health` trả 503 (psycopg async không chạy trên Proactor loop mà uvicorn tạo). Có `--reload` thì chạy được nhưng request đầu mất ~5,1 s; nghi do `POSTGRES_HOST=localhost` thử IPv6 trước, chưa kiểm chứng. Docker (Linux) không bị.
+- Phần 3 xong có hạn chế. Chuyển 18 test cũ + test Phần 1/2 vào `tests/integration/` (`git mv`, nội dung không đổi); thêm `tests/unit/` (47 test: TransferService 18, PaymentService 9, OtpService 6, CustomerService.review_kyc 5, AuthService 9) dùng `AsyncMock` và plugin `anyio` có sẵn. `tests/conftest.py` gốc tự gắn marker `unit`/`integration` theo thư mục; `pytest.ini` đăng ký marker + `--strict-markers`. Thêm `pytest-cov==7.1.0`, `.coveragerc` (source `app`, branch). `.github/workflows/ci.yml`: PostgreSQL 17 → `alembic upgrade head` + `alembic check` → unit → toàn bộ pytest `--cov-fail-under=40` → build Docker; push GHCR chỉ khi push vào `main`. Viết `docs/DEPLOYMENT.md`.
+- Lưu ý: `pytest -m unit` vẫn nạp `tests/integration/conftest.py` khi collect nên vẫn cần DB; chạy unit không DB bằng `pytest tests/unit`.
+- Newman cuối đợt lần 1: 69/69 đạt nhưng 1 phút 15 giây, mỗi request có gửi email ~9,4 s. Nguyên nhân: `smtplib` gọi `socket.getfqdn()` (7,4 s trên máy này) + `localhost` chậm ~2 s. Sửa ở `9ddeb9e` (EHLO cố định, mặc định `127.0.0.1`), gửi 1 email còn 0,03 s. Newman lần 2: 69/69, 138/138, trung bình 120 ms. Hai lượt Newman đã trừ thêm 2 × 425.000 VND trên DB demo, đúng thiết kế của script.
+- Còn lại ngoài phạm vi: request đầu tiên sau khi khởi động mất ~5,1 s do `.env` local dùng `POSTGRES_HOST=localhost`; `.env.example` đã đổi sang `127.0.0.1`, `.env` của người dùng chưa được sửa.

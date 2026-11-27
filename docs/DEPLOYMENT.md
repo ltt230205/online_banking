@@ -1,0 +1,98 @@
+# Triển khai và CI/CD
+
+Tài liệu mô tả cách chạy backend ở máy local, trên một server bằng Docker Compose, và pipeline GitHub Actions. Mọi thành phần đều là mã nguồn mở, chạy local hoặc trên server riêng. Không cần dịch vụ trả phí.
+
+## 1 Thành phần
+
+| Service | Image | Cổng (chỉ bind 127.0.0.1) | Vai trò |
+|---|---|---|---|
+| `db` | `postgres:17-alpine` | `5433` → 5432 | Dữ liệu nghiệp vụ, volume `postgres_data` |
+| `backend` | build từ `Dockerfile` hoặc `ghcr.io/<owner>/online_banking` | `8000` | FastAPI; container chạy `alembic upgrade head` rồi Uvicorn |
+| `mailpit` | `axllent/mailpit:v1.34.0` | `1025` SMTP, `8025` web | Hộp thư nhận OTP và thông báo khi dev/demo |
+| `chartdb` | `ghcr.io/chartdb/chartdb:1.20.1` | `8080` | Xem sơ đồ database, không xử lý tiền |
+
+## 2 Biến môi trường
+
+Sao chép `.env.example` thành `.env` rồi sửa. **Không commit `.env`.** Docker Compose đọc `.env` cho cả biến thay thế (`${...}`) lẫn môi trường container backend.
+
+| Biến | Mặc định | Ghi chú |
+|---|---|---|
+| `APP_ENV` | `development` | Khác `development` thì response không trả `development_otp` |
+| `JWT_SECRET_KEY` | giá trị mẫu | **Bắt buộc đổi** khi deploy. Hiện cũng là khóa HMAC của OTP; Phần 10 sẽ tách `OTP_HASH_KEY` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` | |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | mẫu local | Bắt buộc. Đổi mật khẩu khi deploy |
+| `POSTGRES_HOST`, `POSTGRES_PORT` | `127.0.0.1`, `5433` | Dùng khi chạy Python trên host; Compose tự đặt `db:5432` cho container |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Mailpit `127.0.0.1:1025` | Dùng khi chạy Python trên host. Dùng `127.0.0.1` thay `localhost`: trên Windows `localhost` thử IPv6 trước và chậm vài giây |
+| `SMTP_HOST_DOCKER`, `SMTP_PORT_DOCKER` | `mailpit`, `1025` | SMTP mà container backend dùng |
+| `OTP_CHANNEL` | `email` | `email`, `sms` (mô phỏng) hoặc `both` |
+| `LOG_LEVEL` | `INFO` | Log JSON ra stdout |
+| `SEED_*_PASSWORD` | mật khẩu demo | Chỉ cho database demo |
+
+Tạo secret ngẫu nhiên:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Gửi email thật qua Gmail miễn phí: bật xác minh 2 bước, tạo **App Password**, rồi đặt `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USE_TLS=true`, `SMTP_USERNAME=<địa chỉ Gmail>`, `SMTP_PASSWORD=<App Password>`. Với Docker, đặt thêm `SMTP_HOST_DOCKER=smtp.gmail.com`, `SMTP_PORT_DOCKER=587`.
+
+## 3 Chạy local
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d db mailpit
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.seed
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Trên Windows nên giữ `--reload`. Đã kiểm chứng trên cả code gốc `dev`: thiếu cờ này thì Uvicorn dùng Proactor event loop, psycopg async không kết nối được và `/health` trả 503. Container Linux không gặp lỗi này.
+
+Toàn bộ bằng Docker: `docker compose up --build -d`, rồi `docker compose exec backend python -m app.seed` nếu database còn trống.
+
+## 4 Triển khai lên server bằng image GHCR
+
+1. Cài Docker Engine và Docker Compose plugin trên server.
+2. Sao chép `compose.yaml` và tạo `.env` trên server với secret mới, `APP_ENV=production`.
+3. Thay `build: .` của service `backend` bằng `image: ghcr.io/<owner>/online_banking:latest`, hoặc một tag `sha-<commit>` để cố định phiên bản.
+4. `docker compose pull backend && docker compose up -d`. Container tự chạy migration trước khi nhận request.
+5. Kiểm tra `curl http://127.0.0.1:8000/health` và `docker compose logs backend` (log JSON, mỗi request có `request_id`).
+
+Rollback: đổi tag image về bản trước rồi chạy `up -d`. Nếu bản mới có migration, chạy `docker compose exec backend alembic downgrade <revision>` **trước khi** đổi image, sau khi đã sao lưu.
+
+Sao lưu PostgreSQL (file dump không được commit):
+
+```bash
+docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > backup_$(date +%F).dump
+```
+
+## 5 HTTPS qua reverse proxy
+
+Backend chỉ nói HTTP và bind `127.0.0.1`. Khi đưa ra Internet, đặt một reverse proxy mã nguồn mở phía trước để kết thúc TLS. Ví dụ Caddy tự xin chứng chỉ Let's Encrypt miễn phí:
+
+```caddyfile
+bank.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+Nginx với Certbot cũng tương tự. Proxy nên chuyển tiếp `X-Request-ID` nếu có; backend chấp nhận ID gồm chữ, số, `.`, `_`, `-`, tối đa 64 ký tự, ngoài ra sẽ sinh ID mới. Không mở cổng PostgreSQL, Mailpit hay ChartDB ra ngoài.
+
+## 6 CI/CD với GitHub Actions
+
+File `.github/workflows/ci.yml` chạy khi push vào `main`, `dev`, `feature/**` và khi có pull request:
+
+1. **test**: service PostgreSQL 17, `pip install -r requirements.txt`, tạo `.env` từ `.env.example`, `alembic upgrade head` và `alembic check`, chạy unit test (không cần DB), rồi chạy toàn bộ pytest với coverage. Job fail nếu coverage dưới 40% (`--cov-fail-under=40`). Báo cáo `coverage.xml` được tải lên làm artifact.
+2. **docker**: build image bằng Buildx. Chỉ khi **push vào `main`** mới đăng nhập `ghcr.io` bằng `GITHUB_TOKEN` có sẵn và push tag `latest` cùng `sha-<commit>`. Pull request và nhánh khác chỉ build để kiểm tra.
+
+GitHub Actions và GHCR miễn phí cho repo public. Repo private có hạn mức phút miễn phí. Không cần secret nào ngoài `GITHUB_TOKEN`. Redis sẽ được thêm vào job test khi Phần 5 đưa Redis vào hệ thống.
+
+Chạy giống CI ở máy local:
+
+```powershell
+$env:TEST_POSTGRES_DB='online_banking_test_claude'
+.\.venv\Scripts\python.exe -m pytest tests/unit
+.\.venv\Scripts\python.exe -m pytest --cov --cov-report=term --cov-fail-under=40
+Remove-Item Env:TEST_POSTGRES_DB
+```

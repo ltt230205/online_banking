@@ -25,7 +25,7 @@ Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP 
 | Phút 3 đến 7 | Tạo chuyển khoản, OTP, khóa và commit | `transfer_service.py`, `account_repository.py` |
 | Phút 7 đến 9 | Demo chuyển tiền và kiểm tra số dư | Swagger |
 | Phút 9 đến 10 | Thanh toán hóa đơn và chống trả hai lần | `payment_service.py` |
-| Phút 10 đến 11 | Kiểm thử cạnh tranh dữ liệu | `tests/test_api_contract.py` |
+| Phút 10 đến 11 | Kiểm thử cạnh tranh dữ liệu | `tests/integration/test_api_contract.py` |
 | Phút 11 đến 12 | Hạn chế và hướng phát triển | Mục 15 của hướng dẫn |
 
 Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và rút ngắn phần liệt kê module.
@@ -348,7 +348,7 @@ Không có handler tổng quát chuyển mọi exception thành AppError. Lỗi 
 
 ## 14 Kiểm thử và triển khai
 
-[tests/conftest.py](../tests/conftest.py) chọn database tên bắt đầu bằng online_banking_test, tạo database nếu thiếu, chạy migration, rồi TRUNCATE và seed trước mỗi case. Cấu hình database test được đặt trước khi import app để engine sử dụng đúng database.
+[tests/integration/conftest.py](../tests/integration/conftest.py) chọn database tên bắt đầu bằng online_banking_test, tạo database nếu thiếu, chạy migration, rồi TRUNCATE và seed trước mỗi case. Cấu hình database test được đặt trước khi import app để engine sử dụng đúng database.
 
 | File | Số hàm test | Nội dung |
 |---|---:|---|
@@ -359,7 +359,7 @@ Không có handler tổng quát chuyển mọi exception thành AppError. Lỗi 
 | `test_api_contract.py` | 4 | Chuỗi API, chuyển khoản cạnh tranh, thanh toán cạnh tranh, version và whitelist |
 | `test_schema_migration.py` | 2 | Migration giữ dữ liệu tài chính; audit giữ actor và thời gian xóa payee |
 
-Tổng cộng 18 test; kết quả kiểm tra backend hiện tại đạt 18/18. Test cạnh tranh dùng ThreadPoolExecutor gửi hai request xác nhận cùng lúc. Trường hợp hai chuyển khoản 15 triệu từ số dư 20 triệu kỳ vọng một HTTP 200, một HTTP 409 và chỉ trừ 15 triệu. Trường hợp hai payment của một invoice cũng kỳ vọng một thành công và một conflict.
+Ngoài 18 test tích hợp ban đầu còn có test thông báo, logging và `tests/unit/` (service với repository giả); số liệu mới nhất ở [PROGRESS.md](PROGRESS.md). Test cạnh tranh dùng ThreadPoolExecutor gửi hai request xác nhận cùng lúc. Trường hợp hai chuyển khoản 15 triệu từ số dư 20 triệu kỳ vọng một HTTP 200, một HTTP 409 và chỉ trừ 15 triệu. Trường hợp hai payment của một invoice cũng kỳ vọng một thành công và một conflict.
 
 Các test này chứng minh các kịch bản đã kiểm tra, chưa thay thế kiểm thử tải, kiểm toán bảo mật và xác minh mọi trạng thái lỗi.
 
@@ -401,7 +401,7 @@ Refresh, Celery và idempotency chưa triển khai; schema gọn đã bỏ các 
 
 Demo này có tạo giao dịch và thay đổi số dư trên database local. Ghi lại số dư thực tế trước khi bắt đầu; không lấy số dư seed làm kết quả bắt buộc. Dùng một khoản nhỏ phù hợp số dư. OTP phải được tạo ngay trước bước xác nhận vì chỉ có hạn năm phút.
 
-**Chuẩn bị trước giờ trình bày.** Mở Swagger, editor ở transfer_service.py và tests/test_api_contract.py. Chạy GET /health để kiểm tra database. Backend hiện chạy ở cổng 8000; không khởi động thêm một backend khác cùng cổng. Nếu phải mở lại local:
+**Chuẩn bị trước giờ trình bày.** Mở Swagger, editor ở transfer_service.py và tests/integration/test_api_contract.py. Chạy GET /health để kiểm tra database. Backend hiện chạy ở cổng 8000; không khởi động thêm một backend khác cùng cổng. Nếu phải mở lại local:
 
 ```powershell
 docker compose up -d db
@@ -561,7 +561,7 @@ ORDER BY i.id, p.id;
 7. Mở account_repository.py: FOR UPDATE, thứ tự ID, set_balance và add_entry.
 8. Mở common/db.py: bind parameters và UPDATE theo version.
 9. Mở models/entities.py: balance CHECK và constraint của entries/payment.
-10. Mở tests/test_api_contract.py: giải thích input, chạy đồng thời, kết quả và số dư sau.
+10. Mở tests/integration/test_api_contract.py: giải thích input, chạy đồng thời, kết quả và số dư sau.
 
 Khi đọc một hàm, trình bày theo năm ý: nhận gì, kiểm tra gì, đọc/ghi gì, commit ở đâu, lỗi nào có thể trả về. Cách này áp dụng được cho mọi service mà không cần học thuộc từng dòng.
 
