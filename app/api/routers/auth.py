@@ -3,13 +3,32 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, get_db
-from app.core.rate_limit import LOGIN_LIMIT, limiter
+from app.config import settings
+from app.core.exceptions import AppError
+from app.core.rate_limit import (
+    CHANGE_PASSWORD_LIMIT, FORGOT_PASSWORD_LIMIT, LOGIN_LIMIT, OTP_VERIFY_LIMIT, RESET_PASSWORD_LIMIT, limiter,
+)
 from app.repositories.rows import UserRow
-from app.schemas.auth import LoginRequest, RegisterRequest, RegisterResponse, SessionUserResponse, TokenResponse
+from app.schemas.auth import (
+    ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, MessageResponse, RegisterRequest, RegisterResponse,
+    ResetPasswordRequest, SessionUserResponse, TokenResponse, TwoFactorLoginRequest, TwoFactorStatus,
+    TwoFactorUpdateRequest,
+)
+from app.services.account_security_service import AccountSecurityService, LoginResult
 from app.services.auth_service import AuthService
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+FORGOT_PASSWORD_MESSAGE = "If the e-mail belongs to an active account, a reset code has been sent"
+
+
+def token_response(result: LoginResult) -> TokenResponse:
+    if result.access_token:
+        return TokenResponse(access_token=result.access_token)
+    return TokenResponse(
+        access_token=None, two_factor_required=True, challenge_id=result.challenge_id,
+        development_otp=result.code if settings.app_env.lower() == "development" else None,
+    )
 
 
 @router.get("/me", response_model=SessionUserResponse)
@@ -35,7 +54,8 @@ login_limit = limiter.shared_limit(LOGIN_LIMIT, scope="login")
 @router.post("/login", response_model=TokenResponse)
 @login_limit
 async def login(request: Request, data: LoginRequest, session: AsyncSession = Depends(get_db)) -> TokenResponse:
-    return TokenResponse(access_token=await AuthService(session).login(data))
+    """Returns a token, or — when the user enabled 2FA — `two_factor_required` with a `challenge_id` (OTP sent)."""
+    return token_response(await AuthService(session).login(data))
 
 
 @router.post("/token", response_model=TokenResponse, include_in_schema=False)
@@ -43,4 +63,49 @@ async def login(request: Request, data: LoginRequest, session: AsyncSession = De
 async def oauth2_token(
     request: Request, form: OAuth2PasswordRequestForm = Depends(), session: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
-    return TokenResponse(access_token=await AuthService(session).login(LoginRequest(username=form.username, password=form.password)))
+    result = await AuthService(session).login(LoginRequest(username=form.username, password=form.password))
+    if not result.access_token:
+        raise AppError("TWO_FACTOR_REQUIRED", "This account uses 2FA; sign in with POST /api/v1/auth/login", 401)
+    return token_response(result)
+
+
+@router.post("/login/2fa", response_model=TokenResponse)
+@limiter.limit(OTP_VERIFY_LIMIT)
+async def login_second_factor(request: Request, data: TwoFactorLoginRequest,
+                              session: AsyncSession = Depends(get_db)) -> TokenResponse:
+    """Exchange the LOGIN_2FA challenge and its 6-digit OTP for an access token."""
+    return TokenResponse(access_token=await AccountSecurityService(session).complete_two_factor(data.challenge_id, data.otp))
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+@limiter.limit(FORGOT_PASSWORD_LIMIT)
+async def forgot_password(request: Request, data: ForgotPasswordRequest,
+                          session: AsyncSession = Depends(get_db)) -> MessageResponse:
+    """Always 200 with the same message, whether or not the e-mail exists."""
+    await AccountSecurityService(session).forgot_password(data.email)
+    return MessageResponse(message=FORGOT_PASSWORD_MESSAGE)
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+@limiter.limit(RESET_PASSWORD_LIMIT)
+async def reset_password(request: Request, data: ResetPasswordRequest,
+                         session: AsyncSession = Depends(get_db)) -> MessageResponse:
+    """Set a new password with the e-mailed token (15 minutes, single use). Existing tokens are revoked."""
+    await AccountSecurityService(session).reset_password(data.token, data.new_password)
+    return MessageResponse(message="Password has been reset; sign in with the new password")
+
+
+@router.post("/change-password", response_model=TokenResponse)
+@limiter.limit(CHANGE_PASSWORD_LIMIT)
+async def change_password(request: Request, data: ChangePasswordRequest, user: UserRow = Depends(get_current_user),
+                          session: AsyncSession = Depends(get_db)) -> TokenResponse:
+    """Change the password; other sessions are revoked and a fresh token is returned."""
+    token = await AccountSecurityService(session).change_password(user, data.current_password, data.new_password)
+    return TokenResponse(access_token=token)
+
+
+@router.put("/2fa", response_model=TwoFactorStatus)
+async def update_two_factor(data: TwoFactorUpdateRequest, user: UserRow = Depends(get_current_user),
+                            session: AsyncSession = Depends(get_db)) -> TwoFactorStatus:
+    """Turn the login OTP on or off for the current user (password required)."""
+    return TwoFactorStatus(two_factor_enabled=await AccountSecurityService(session).set_two_factor(user, data.enabled, data.password))

@@ -146,7 +146,7 @@ async def test_login_unknown_user_has_no_actor(auth):
 
 
 async def test_login_issues_jwt_with_role(auth):
-    token = await auth.login(LoginRequest(username="customer1", password="Customer@123"))
+    token = (await auth.login(LoginRequest(username="customer1", password="Customer@123"))).access_token
     claims = decode_access_token(token)
     assert claims["sub"] == "10" and claims["role"] == "CUSTOMER" and claims["exp"] > claims["iat"]
     assert auth.audit.await_args.kwargs["action"] == "LOGIN_SUCCESS"

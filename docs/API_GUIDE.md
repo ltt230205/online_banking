@@ -1,6 +1,6 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 36 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 41 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn; Đợt 4 thêm quên/đặt lại/đổi mật khẩu và 2FA). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
@@ -12,7 +12,7 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 36 endpoint
+## Danh mục 41 endpoint
 
 ### Hệ thống và xác thực (6)
 
@@ -21,9 +21,15 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 | 1 | `GET /` | Công khai | Giới thiệu ứng dụng, trả `message`, đường dẫn `docs` và `openapi`. |
 | 2 | `GET /health` | Công khai | Kiểm tra kết nối DB; trả `status: ok`, `database: connected`, hoặc lỗi `503`. |
 | 3 | `POST /api/v1/auth/register` | Công khai | Đăng ký khách hàng. Body: `username`, `password`, `email`, `phone`, `full_name`, `date_of_birth`, `identity_number`, `address?`. Trả `user_id`, `customer_id`, `username`, `kyc_status`. |
-| 4 | `POST /api/v1/auth/login` | Công khai | Đăng nhập bằng JSON `{username, password}`; trả `access_token`, `token_type: bearer`. |
+| 4 | `POST /api/v1/auth/login` | Công khai, 10 lần/phút/IP | Đăng nhập bằng JSON `{username, password}`; trả `access_token`, `token_type: bearer`. Nếu user đã bật 2FA: `access_token: null`, `two_factor_required: true`, `challenge_id` và OTP được gửi qua kênh `OTP_CHANNEL` (development có thêm `development_otp`); gọi tiếp #41. |
 | 5 | `POST /api/v1/auth/token` | Công khai | Đăng nhập bằng form `username`, `password` cho nút **Authorize** của Swagger; kết quả giống `/auth/login`. Endpoint này có trong code nhưng **ẩn khỏi OpenAPI/Swagger**. |
 | 31 | `GET /api/v1/auth/me` | Đã đăng nhập | Trả `id`, `username`, `email`, `status`, `role_name` từ database hiện tại; không trả hash mật khẩu. Số 31 giữ nguyên thứ tự đánh số các API đã có trong tài liệu. |
+
+| 37 | `POST /api/v1/auth/forgot-password` | Công khai, 3 lần/phút/IP | Body `{email}`. **Luôn trả 200 cùng một thông điệp** dù email có tồn tại hay không. Nếu là tài khoản ACTIVE: thu hồi token reset cũ, tạo token mới (lưu HMAC trong `otp_codes`, purpose `PASSWORD_RESET`, 15 phút, dùng một lần) và gửi qua email. |
+| 38 | `POST /api/v1/auth/reset-password` | Công khai, 5 lần/phút/IP | Body `{token, new_password}` (chính sách mật khẩu như đăng ký). Token sai/đã dùng `400 INVALID_RESET_TOKEN`, hết hạn `400 RESET_TOKEN_EXPIRED`. Thành công: đặt `password_changed_at`, **mọi JWT cũ bị từ chối** (`401 TOKEN_REVOKED`), gửi email thông báo. |
+| 39 | `POST /api/v1/auth/change-password` | Đã đăng nhập, 5 lần/phút/IP | Body `{current_password, new_password}`. Sai mật khẩu hiện tại `401`, trùng mật khẩu cũ `422 PASSWORD_UNCHANGED`. Trả **token mới**; token cũ và các phiên khác bị thu hồi. |
+| 40 | `PUT /api/v1/auth/2fa` | Đã đăng nhập | Body `{enabled, password}`; trả `{two_factor_enabled}`. Gửi email thông báo. |
+| 41 | `POST /api/v1/auth/login/2fa` | Công khai, 10 lần/phút/IP | Body `{challenge_id, otp}` lấy từ response đăng nhập; đúng OTP thì trả `access_token`. Mã dùng một lần, tối đa 5 lần sai. |
 
 Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường và chữ số. `username` dài 3–50 ký tự (chữ, số, `_`, `.`, `-`). Email phải hợp lệ. Tài khoản đăng ký cần được `ADMIN` hoặc `EMPLOYEE` duyệt KYC trước khi giao dịch.
 

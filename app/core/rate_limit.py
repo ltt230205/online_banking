@@ -15,7 +15,9 @@ from app.config import settings
 
 LOGIN_LIMIT = "10/minute"          # shared by /auth/login and /auth/token
 OTP_VERIFY_LIMIT = "10/minute"     # per verify-otp endpoint
-FORGOT_PASSWORD_LIMIT = "3/minute"  # applied in Part 8
+FORGOT_PASSWORD_LIMIT = "3/minute"
+RESET_PASSWORD_LIMIT = "5/minute"
+CHANGE_PASSWORD_LIMIT = "5/minute"
 
 limiter = Limiter(
     key_func=get_remote_address,

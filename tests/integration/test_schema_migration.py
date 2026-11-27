@@ -53,3 +53,20 @@ def test_deleted_payee_keeps_actor_in_audit(client, customer_headers):
         ), {"id": str(payee["id"])}).one()
         assert event.username == "customer1"
         assert event.created_at is not None
+
+
+def test_password_security_migration_round_trip():
+    config = Config("alembic.ini")
+    with engine.connect() as connection:
+        users_before = connection.execute(text("SELECT id, username, password_hash FROM users ORDER BY id")).all()
+    try:
+        command.downgrade(config, "20261126_0002")
+        columns = {column["name"] for column in inspect(engine).get_columns("users")}
+        assert {"two_factor_enabled", "password_changed_at"}.isdisjoint(columns)
+    finally:
+        command.upgrade(config, "head")
+    columns = {column["name"]: column for column in inspect(engine).get_columns("users")}
+    assert columns["two_factor_enabled"]["nullable"] is False and columns["password_changed_at"]["nullable"] is True
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id, username, password_hash FROM users ORDER BY id")).all() == users_before
+        assert connection.execute(text("SELECT count(*) FROM users WHERE two_factor_enabled")).scalar_one() == 0

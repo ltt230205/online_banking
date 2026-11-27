@@ -1,11 +1,11 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T20:41:01.050737+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:00:30.674976+07:00.
 
-- Request: 83/83 đạt.
-- Endpoint: 36/36 đạt.
-- Assertion: 175/175 đạt.
-- Schema: 13 bảng, 124 cột, 21 khóa ngoại.
+- Request: 96/96 đạt.
+- Endpoint: 41/41 đạt.
+- Assertion: 201/201 đạt.
+- Schema: 13 bảng, 126 cột, 21 khóa ngoại.
 
 Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu token, OTP, mật khẩu hoặc body đăng nhập.
 
@@ -94,3 +94,16 @@ Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu
 | 81 Employee creates invoice | 201 | 201 | PASS |
 | 82 Duplicate invoice code | 409 | 409 | PASS |
 | 83 Import sample file (dry run) | 200 | 200 | PASS |
+| 84 Forgot password unknown e-mail | 200 | 200 | PASS |
+| 85 Forgot password registered user | 200 | 200 | PASS |
+| 86 Find reset e-mail in Mailpit | 200 | 200 | PASS |
+| 87 Read reset token from e-mail | 200 | 200 | PASS |
+| 88 Reset with invalid token | 400 | 400 | PASS |
+| 89 Reset password with e-mailed token | 200 | 200 | PASS |
+| 90 Old token revoked after reset | 401 | 401 | PASS |
+| 91 Login with new password | 200 | 200 | PASS |
+| 92 Change password | 200 | 200 | PASS |
+| 93 Enable 2FA | 200 | 200 | PASS |
+| 94 Login asks for second factor | 200 | 200 | PASS |
+| 95 Verify login OTP | 200 | 200 | PASS |
+| 96 Disable 2FA | 200 | 200 | PASS |

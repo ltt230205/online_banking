@@ -29,11 +29,15 @@ async def get_current_user(token: str = Depends(oauth2_scheme), session: AsyncSe
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
+        issued_at = int(payload["iat"])
     except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
         raise AppError("INVALID_TOKEN", "Authentication token is invalid or expired", 401) from exc
     user = await UserRepository(session).get(user_id)
     if user is None or user.status != "ACTIVE":
         raise AppError("INVALID_TOKEN", "User is unavailable", 401)
+    # Tokens issued before the last password reset/change are revoked (iat has 1-second precision).
+    if user.password_changed_at is not None and issued_at < int(user.password_changed_at.timestamp()):
+        raise AppError("TOKEN_REVOKED", "Token was issued before the password changed; sign in again", 401)
     set_current_user_id(user.id)
     return user
 

@@ -20,7 +20,7 @@ def build() -> dict:
     def add(items, name, method, path, status=200, *, token="customer_token", body=None, form=None, checks="", error=None, pre="",
             binary=None, upload=None):
         request = {
-            "method": method, "url": "{{base_url}}" + path,
+            "method": method, "url": path if path.startswith("{{mailpit_url}}") else "{{base_url}}" + path,
             "header": [{"key": "Accept", "value": "application/json"}],
             "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{" + token + "}}", "type": "string"}]} if token else {"type": "noauth"},
         }
@@ -238,6 +238,40 @@ pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(p
         upload=("file", "docs/templates/invoice_import_sample.csv"),
         checks='pm.test("Rows validated, nothing saved",()=>{pm.expect(data.dry_run).to.eql(true);pm.expect(data.total_rows).to.eql(4);pm.expect(data.created).to.eql(0);pm.expect(data.rows.length).to.eql(4);});')
 
+    # Uses the customer registered in folder 03 so seed passwords never change.
+    security = folder("11 Password reset, change and 2FA")
+    neutral = 'pm.test("Neutral message",()=>pm.expect(data.message).to.include("If the e-mail"));'
+    add(security, "84 Forgot password unknown e-mail", "POST", "/api/v1/auth/forgot-password", token=None,
+        body={"email": "nobody_{{run_id}}@example.com"}, checks=neutral)
+    add(security, "85 Forgot password registered user", "POST", "/api/v1/auth/forgot-password", token=None,
+        body={"email": "pm_{{run_id}}@example.com"}, checks=neutral)
+    # Read the real e-mail from Mailpit (local SMTP sink); wait briefly in case delivery is queued.
+    wait = "setTimeout(() => {}, 1500);"
+    add(security, "86 Find reset e-mail in Mailpit", "GET", "{{mailpit_url}}/api/v1/search?query=to:pm_{{run_id}}@example.com", token=None,
+        pre=wait, checks='pm.test("Reset e-mail delivered",()=>pm.expect(data.messages.length).to.be.above(0));if(data.messages.length){pm.variables.set("mail_id",data.messages[0].ID);}')
+    add(security, "87 Read reset token from e-mail", "GET", "{{mailpit_url}}/api/v1/message/{{mail_id}}", token=None,
+        checks='''const m=(data.Text||"").match(/\\n\\n(\\S{40,})\\n\\n/);pm.test("Token in e-mail",()=>pm.expect(m).to.not.eql(null));if(m){pm.variables.set("reset_token",m[1]);}''')
+    add(security, "88 Reset with invalid token", "POST", "/api/v1/auth/reset-password", 400, token=None,
+        body={"token": "invalid-token-invalid-token-{{run_id}}", "new_password": "Reset@1234"}, error="INVALID_RESET_TOKEN")
+    add(security, "89 Reset password with e-mailed token", "POST", "/api/v1/auth/reset-password", token=None,
+        body={"token": "{{reset_token}}", "new_password": "Reset@1234"}, pre=wait,
+        checks='pm.test("Password reset",()=>pm.expect(data.message).to.include("reset"));pm.variables.set("registered_password","Reset@1234");')
+    add(security, "90 Old token revoked after reset", "GET", "/api/v1/auth/me", 401, token="pending_token", error="TOKEN_REVOKED")
+    login(security, "91 Login with new password", "registered_username", "registered_password", "pending_token")
+    add(security, "92 Change password", "POST", "/api/v1/auth/change-password", token="pending_token",
+        body={"current_password": "Reset@1234", "new_password": "Changed@1234"}, pre=wait,
+        checks='pm.test("Fresh token",()=>pm.expect(data.access_token).to.be.a("string"));pm.variables.set("pending_token",data.access_token);pm.variables.set("registered_password","Changed@1234");')
+    add(security, "93 Enable 2FA", "PUT", "/api/v1/auth/2fa", token="pending_token", body={"enabled": True, "password": "Changed@1234"},
+        checks='pm.test("2FA on",()=>pm.expect(data.two_factor_enabled).to.eql(true));')
+    add(security, "94 Login asks for second factor", "POST", "/api/v1/auth/login", token=None,
+        body={"username": "{{registered_username}}", "password": "{{registered_password}}"},
+        checks='pm.test("Challenge issued",()=>{pm.expect(data.access_token).to.eql(null);pm.expect(data.two_factor_required).to.eql(true);});pm.variables.set("challenge_id",data.challenge_id);pm.variables.set("login_otp",data.development_otp);')
+    add(security, "95 Verify login OTP", "POST", "/api/v1/auth/login/2fa", token=None,
+        body={"challenge_id": "{{challenge_id}}", "otp": "{{login_otp}}"},
+        checks='pm.test("Token after 2FA",()=>pm.expect(data.access_token).to.be.a("string"));pm.variables.set("pending_token",data.access_token);')
+    add(security, "96 Disable 2FA", "PUT", "/api/v1/auth/2fa", token="pending_token", body={"enabled": False, "password": "Changed@1234"},
+        checks='pm.test("2FA off",()=>pm.expect(data.two_factor_enabled).to.eql(false));')
+
     collection = {
         "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
                  "description": "Run folders in order. Covers every implemented operation plus negative cases and exact balance checks. Creates demo users, employee, transfers and invoice payment. Use scripts/run_postman_tests.py to prepare a fresh invoice and local environment. Tokens/OTP use run-local variables."},
@@ -249,6 +283,7 @@ pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(p
             "base_url": "http://127.0.0.1:8000", "admin_username": "admin", "admin_password": "Admin@123",
             "employee_username": "employee", "employee_password": "Employee@123", "customer_username": "customer1", "customer_password": "Customer@123",
             "source_account_number": "1000000001", "destination_account_number": "1000000002", "invoice_code": "",
+            "mailpit_url": "http://127.0.0.1:8025",
         }.items()
     ], "_postman_variable_scope": "environment"}
     OUTPUT.mkdir(exist_ok=True)

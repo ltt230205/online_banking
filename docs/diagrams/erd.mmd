@@ -13,6 +13,8 @@ erDiagram
         timestamptz last_login_at
         boolean is_deleted
         timestamptz created_at
+        boolean two_factor_enabled
+        timestamptz password_changed_at
     }
     customers {
         bigint id PK

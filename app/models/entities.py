@@ -60,6 +60,9 @@ class User(CreatedAtMixin, SoftDeleteMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), server_default="PENDING")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    two_factor_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Access tokens issued before this instant are rejected (password reset/change).
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     role: Mapped[Role] = relationship()
 
@@ -273,6 +276,10 @@ class OtpCode(Base):
         CheckConstraint("expires_at > created_at", name="valid_expiry"),
         CheckConstraint("num_nonnulls(transaction_id, payment_id) <= 1", name="single_business_target"),
         Index("ix_otp_codes_user_purpose_created", "user_id", "purpose", "created_at"),
+        Index(
+            "ix_otp_codes_active_password_reset", "code_hash",
+            postgresql_where=text("purpose = 'PASSWORD_RESET' AND consumed_at IS NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)

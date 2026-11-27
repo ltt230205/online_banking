@@ -44,9 +44,9 @@ Tài liệu chi tiết:
 - [Business Flows](docs/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
 - [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
 - [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
-- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 36 endpoint, kịch bản sử dụng và request mẫu
+- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 41 endpoint, kịch bản sử dụng và request mẫu
 - [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
-- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 83 request, bao phủ 36 endpoint và kiểm tra số dư thực tế
+- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 96 request, bao phủ 41 endpoint và kiểm tra số dư thực tế
 - [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker

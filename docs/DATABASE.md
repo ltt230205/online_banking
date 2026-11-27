@@ -164,6 +164,8 @@ Tài khoản đăng nhập; password_hash là mật khẩu đã băm.
 | `last_login_at` | `TIMESTAMP` | Có |  |
 | `is_deleted` | `BOOLEAN` | Không |  |
 | `created_at` | `TIMESTAMP` | Không |  |
+| `two_factor_enabled` | `BOOLEAN` | Không | DEFAULT false. Bật OTP `LOGIN_2FA` khi đăng nhập (migration `20261127_0003`) |
+| `password_changed_at` | `TIMESTAMPTZ` | Có | Lần đặt lại/đổi mật khẩu gần nhất; JWT có `iat` trước mốc này bị từ chối (`TOKEN_REVOKED`) |
 
 CHECK: `status::text = ANY (ARRAY['PENDING'::character varying, 'ACTIVE'::character varying, 'LOCKED'::character varying, 'DISABLED'::character varying]::text[])`.
 
@@ -348,6 +350,8 @@ OTP chỉ lưu hash; transaction_id và payment_id không được đồng thờ
 | `created_at` | `TIMESTAMP` | Không |  |
 
 CHECK: `max_attempts > 0`; `num_nonnulls(transaction_id, payment_id) <= 1`; `failed_attempts >= 0 AND failed_attempts <= max_attempts`; `expires_at > created_at`; `purpose::text = ANY (ARRAY['LOGIN_2FA'::character varying, 'TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'PASSWORD_RESET'::character varying]::text[])`.
+
+Partial index `ix_otp_codes_active_password_reset (code_hash) WHERE purpose='PASSWORD_RESET' AND consumed_at IS NULL`: tra token đặt lại mật khẩu theo HMAC. Token reset là chuỗi ngẫu nhiên 43 ký tự (`secrets.token_urlsafe(32)`), hạn 15 phút, dùng một lần; mã đăng nhập 2FA là OTP 6 số purpose `LOGIN_2FA`. Không có bảng token riêng.
 
 ### notifications
 

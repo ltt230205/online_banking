@@ -17,7 +17,8 @@ NOW = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
 
 def user(**overrides) -> UserRow:
     values = dict(id=10, role_id=3, username="customer1", email="customer1@bank.local", password_hash="hash",
-                  status="ACTIVE", created_at=NOW, last_login_at=None, role_name="CUSTOMER")
+                  status="ACTIVE", created_at=NOW, last_login_at=None, two_factor_enabled=False,
+                  password_changed_at=None, role_name="CUSTOMER")
     return UserRow(**{**values, **overrides})
 
 

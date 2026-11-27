@@ -35,7 +35,7 @@ class NotificationService:
     # Outbound delivery. Call only AFTER the business transaction has committed:
     # these methods may commit an audit row and they never raise.
 
-    async def send_otp(self, *, user_id: int, email: str, phone: str, purpose: str, code: str, reference: str) -> None:
+    async def send_otp(self, *, user_id: int, email: str, phone: str | None, purpose: str, code: str, reference: str) -> None:
         subject = OTP_SUBJECTS.get(purpose, "Mã OTP")
         body = (
             f"Mã OTP của bạn là {code} cho {reference}. Mã có hiệu lực 5 phút và chỉ dùng một lần.\n"
@@ -43,12 +43,12 @@ class NotificationService:
         )
         summary = f"{subject} cho {reference}"
         channel = settings.otp_channel
-        if channel in ("email", "both"):
+        if channel in ("email", "both") or not phone:
             await self._deliver(
                 message_sender.email_sender(),
                 OutboundMessage(user_id, email, subject, body, f"OTP_{purpose}", summary),
             )
-        if channel in ("sms", "both"):
+        if channel in ("sms", "both") and phone:  # staff accounts have no phone; e-mail still goes out
             await self._deliver(
                 message_sender.sms_sender(self.session),
                 OutboundMessage(user_id, phone, subject, body, f"OTP_{purpose}", summary),

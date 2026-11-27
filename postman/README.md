@@ -1,6 +1,6 @@
 # Kiểm thử Online Banking bằng Postman
 
-Collection gồm **83 request**, bao phủ **36 cặp method/path** của backend hiện tại và **175 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật, file PDF/XLSX/CSV tải về, tìm kiếm/sắp xếp, tạo hóa đơn và nhập file mẫu ở chế độ `dry_run`. Request 81 tạo một hóa đơn thật cho `CUS000020` mỗi lượt chạy. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
+Collection gồm **96 request**, bao phủ **41 cặp method/path** của backend hiện tại và **201 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật, file PDF/XLSX/CSV tải về, tìm kiếm/sắp xếp, tạo hóa đơn và nhập file mẫu ở chế độ `dry_run`. Request 81 tạo một hóa đơn thật cho `CUS000020` mỗi lượt chạy. Folder 11 cần Mailpit chạy ở `mailpit_url` (mặc định http://127.0.0.1:8025): request 86–87 đọc email đặt lại mật khẩu thật từ API của Mailpit, rồi đặt lại/đổi mật khẩu và bật/tắt 2FA cho **customer vừa đăng ký trong lượt chạy**, không đổi mật khẩu tài khoản seed. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
 
 ## Chạy tự động
 

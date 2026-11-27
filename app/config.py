@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     smtp_from: str = "Online Banking <no-reply@onlinebanking.local>"
     smtp_timeout_seconds: float = Field(default=10, gt=0, le=60)
     otp_channel: Literal["email", "sms", "both"] = "email"
+    password_reset_ttl_minutes: int = Field(default=15, ge=5, le=60)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     redis_url: str = "redis://127.0.0.1:6379/0"
     # Comma-separated browser origins allowed by CORS. "*" is rejected when APP_ENV=production.

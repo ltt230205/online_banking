@@ -26,6 +26,8 @@ Table users {
   last_login_at "timestamp with time zone" [null]
   is_deleted boolean [not null, default: `false`]
   created_at "timestamp with time zone" [not null, default: `now()`]
+  two_factor_enabled boolean [not null, default: `false`]
+  password_changed_at "timestamp with time zone" [null]
   indexes {
     (id) [pk, name: 'users_pkey']
     (email) [name: 'uq_users_email', unique]
@@ -214,7 +216,7 @@ Table otp_codes {
     (id) [pk, name: 'otp_codes_pkey']
     (user_id, purpose, created_at) [name: 'ix_otp_codes_user_purpose_created']
   }
-  Note: 'OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY[\'LOGIN_2FA\'::character varying, \'TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'PASSWORD_RESET\'::character varying]::text[])'
+  Note: 'OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY[\'LOGIN_2FA\'::character varying, \'TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'PASSWORD_RESET\'::character varying]::text[])\nPARTIAL INDEX ix_otp_codes_active_password_reset (code_hash) WHERE (((purpose)::text = \'PASSWORD_RESET\'::text) AND (consumed_at IS NULL))'
 }
 
 Table notifications {

@@ -4,11 +4,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, conflict
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import hash_password, verify_password
 from app.repositories.customer_repository import CustomerRepository
 from app.repositories.rows import CustomerRow, UserRow
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import EmployeeCreateRequest, LoginRequest, RegisterRequest
+from app.services.account_security_service import AccountSecurityService, LoginResult, issue_token
 from app.services.audit_service import add_audit
 
 
@@ -37,7 +38,7 @@ class AuthService:
             raise conflict("DUPLICATE_DATA", "Email, username, phone or identity number already exists") from exc
         return user, customer
 
-    async def login(self, data: LoginRequest) -> str:
+    async def login(self, data: LoginRequest) -> LoginResult:
         user = await self.users.get_by_username(data.username)
         if user is None or user.status != "ACTIVE" or not verify_password(data.password, user.password_hash):
             await add_audit(
@@ -46,10 +47,12 @@ class AuthService:
             )
             await self.session.commit()
             raise AppError("INVALID_CREDENTIALS", "Invalid username or password", 401)
+        if user.two_factor_enabled:
+            return await AccountSecurityService(self.session).start_two_factor(user)
         await self.users.set_last_login(user.id, datetime.now(UTC))
         await add_audit(self.session, user_id=user.id, action="LOGIN_SUCCESS", resource_type="users", resource_id=user.id)
         await self.session.commit()
-        return create_access_token(user_id=user.id, username=user.username, role=user.role_name)
+        return LoginResult(access_token=issue_token(user))
 
     async def create_employee(self, data: EmployeeCreateRequest, actor_id: int) -> UserRow:
         if await self.users.find_duplicate(data.username, data.email):

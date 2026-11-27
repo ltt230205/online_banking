@@ -21,6 +21,8 @@ class UserCoreRow:
     status: str
     created_at: datetime
     last_login_at: datetime | None
+    two_factor_enabled: bool
+    password_changed_at: datetime | None
 
 
 @dataclass(frozen=True)

@@ -13,9 +13,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | `98704cc` | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
 | 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | `db9bfe8` | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
 | 3 | 6 | Template sao kê và PDF | Xong | `79c5a48` | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
-| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | (commit Phần 7) | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
-| 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Chưa làm | | |
-| 4 | 9 | Thông báo in-app và hàng đợi | Chưa làm | | |
+| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
+| 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | (commit Phần 8) | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
+| 4 | 9 | Thông báo in-app và hàng đợi | Đang làm | | |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
 | 5 | 11 | Dashboard tài chính | Chưa làm | | |
 | 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
@@ -44,6 +44,12 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Endpoint | `GET /api/v1/payments/{id}/receipt` | 6 | Đề Phần 6 chỉ định (biên lai PDF). Duyệt 27/11/2026 | Đã tạo |
 | Tham số | `format=json\|pdf\|csv\|xlsx` trên `GET /admin/reports/transactions` | 6, 7 | Xuất báo cáo admin bằng endpoint có sẵn, không tạo endpoint mới | Đã tạo |
 | Endpoint | `POST /api/v1/admin/invoices`, `POST /api/v1/admin/invoices/import` | 7 | Đề Phần 7 chỉ định; ADMIN + EMPLOYEE; import lưu dòng hợp lệ, có `dry_run`. Duyệt 27/11/2026 | Đã tạo |
+| Cột | `users.two_factor_enabled BOOLEAN NOT NULL DEFAULT false` | 8 | Bật/tắt 2FA theo user; không có chỗ khác để lưu. Migration `20261127_0003`. Duyệt 27/11/2026 | Đã tạo |
+| Cột | `users.password_changed_at TIMESTAMPTZ NULL` | 8 | Thu hồi JWT phát hành trước lần đặt lại/đổi mật khẩu (`TOKEN_REVOKED`). Duyệt 27/11/2026 (câu hỏi 2) | Đã tạo |
+| Index | `ix_otp_codes_active_password_reset` (partial) | 8 | Tra token reset theo HMAC; tái sử dụng `otp_codes`, không tạo bảng token | Đã tạo |
+| Endpoint | `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`, `PUT /auth/2fa`, `POST /auth/login/2fa` | 8 | Đề Phần 8 chỉ định 3 endpoint mật khẩu; 2 endpoint 2FA cho bật/tắt và bước xác nhận OTP đăng nhập. Duyệt 27/11/2026 | Đã tạo |
+| Cột | `notifications.read_at TIMESTAMPTZ NULL` (không thêm `is_read`, API tính `is_read = read_at IS NOT NULL`) | 9 | Đề yêu cầu trạng thái đã đọc; 1 cột thay 2 để tránh lệch dữ liệu. Duyệt 27/11/2026 | Kế hoạch |
+| Endpoint | `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /jobs`, `GET /jobs/{id}` | 9 | Đề Phần 9 chỉ định | Kế hoạch |
 
 ## Nhật ký
 
@@ -84,3 +90,11 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Lỗi phát hiện trong lúc làm: `DocumentService.customers` (hàm xuất) trùng tên thuộc tính repository `self.customers` → đổi thành `export_customers`/`export_transactions`. Postman `pm.response.text()` bỏ BOM → test BOM đọc byte thô.
 - Newman Đợt 3 chạy 2 lượt trên DB demo (lượt 1 dừng ở request 78 sau khi đã qua các bước tài chính), mỗi lượt trừ 425.000 VND; lượt 2 tạo thêm 1 hóa đơn UNPAID `INV-PM-NEW-*` cho `CUS000020`. Docker image build lại được và render PDF tiếng Việt trong container.
 - Hạn chế: coverage chỉ tính unit test giảm còn 32,2% (code mới chủ yếu có integration test); `/admin/audit-logs` và `/payees` vẫn trả mảng (ngoài phạm vi 5 danh sách được yêu cầu); tìm kiếm khách hàng không gồm CCCD/SĐT (Phần 10 sẽ mã hóa hai cột này).
+
+### 27/11/2026, Đợt 4
+
+- Được duyệt: chỉ thêm `notifications.read_at` (không `is_read`); thêm `users.password_changed_at` để thu hồi JWT; 2FA kiểu `two_factor_required` + `challenge_id`, `/auth/token` trả 401 khi user bật 2FA; email OTP cũng qua hàng đợi khi có worker, không có thì gửi trực tiếp. Tách thành 2 migration (`0003` cho Phần 8, `0004` cho Phần 9) để mỗi phần commit riêng.
+- Phần 8 xong. Migration `20261127_0003` (2 cột `users` + partial index `otp_codes`), đã chạy trên DB demo, `alembic check` sạch; test hạ về `0002` rồi nâng lại giữ nguyên dữ liệu `users`. `OtpService` thêm `create_challenge`, `create_reset_token` (`secrets.token_urlsafe(32)`, thu hồi token cũ), `verify_challenge`, `consume_reset_token`; `OtpRepository.create` trả id. `AccountSecurityService` (quên/đặt lại/đổi mật khẩu, bật/tắt 2FA, bước 2 đăng nhập). `get_current_user` từ chối JWT có `iat` < `password_changed_at` (`TOKEN_REVOKED`). Rate limit: forgot 3/phút, reset 5/phút, change 5/phút, login/2fa 10/phút. `ForgotPasswordRequest.email` là chuỗi có kiểm tra `@` (không `EmailStr`) vì email seed dùng `.local`. Biến `PASSWORD_RESET_TTL_MINUTES` (mặc định 15).
+- Giữ nguyên contract `/auth/me`: lần đầu thêm `two_factor_enabled` vào response làm test cũ `test_current_session_uses_database_role_without_secrets` fail (so khớp chính xác) → bỏ trường đó khỏi `/auth/me`; trạng thái 2FA trả trong `PUT /auth/2fa`.
+- Kiểm thử: 5 test integration mới + 1 test migration; pytest 116/116. Postman thêm folder 11 (84–96), đọc email đặt lại mật khẩu thật từ API Mailpit; Newman 96/96 request, 41/41 endpoint, 201/201 assertion (lượt này trừ thêm 425.000 VND trên DB demo). Xuất lại DBML/ChartDB: 13 bảng, 126 cột, 21 FK.
+- Hạn chế: thu hồi JWT theo giây (token phát hành trong cùng giây với lần đổi mật khẩu vẫn hợp lệ); quên mật khẩu có chênh lệch thời gian phản hồi giữa email tồn tại/không tồn tại (gửi email) cho tới khi email đi qua hàng đợi ở Phần 9; các con số "124 cột" trong README/SRS/ARCHITECTURE/DATABASE/BAO_VE sẽ cập nhật một lượt ở cuối Phần 9.

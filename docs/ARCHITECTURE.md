@@ -10,7 +10,7 @@ Runtime trả dataclass bất biến từ repositories/rows.py. SQLAlchemy model
 
 ## Xác thực
 
-Password dùng Argon2; JWT có chữ ký và thời hạn. Dependency đọc lại user ACTIVE và role hiện tại từ database. Role ADMIN, EMPLOYEE, CUSTOMER nằm ở roles; require_roles kiểm tra vai trò, service kiểm tra ownership. Không có bảng quyền chi tiết trong schema gọn.
+Password dùng Argon2; JWT có chữ ký và thời hạn. Dependency đọc lại user ACTIVE và role hiện tại từ database, và từ chối JWT có `iat` trước `users.password_changed_at` (`TOKEN_REVOKED`), nên đặt lại/đổi mật khẩu đăng xuất mọi phiên cũ. `AccountSecurityService` lo quên/đặt lại/đổi mật khẩu và 2FA tùy chọn: token đặt lại và mã 2FA nằm trong `otp_codes` (purpose `PASSWORD_RESET`, `LOGIN_2FA`), chỉ lưu HMAC. Role ADMIN, EMPLOYEE, CUSTOMER nằm ở roles; require_roles kiểm tra vai trò, service kiểm tra ownership. Không có bảng quyền chi tiết trong schema gọn.
 
 ## Transaction tài chính
 

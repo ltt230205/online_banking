@@ -52,3 +52,15 @@ class UserRepository:
         rows = await query(self.session, USER_SQL + filters + order + " OFFSET :offset LIMIT :limit",
                            {**params, "offset": offset, "limit": limit}, UserRow)
         return rows, total
+
+    async def get_by_email(self, email: str) -> UserRow | None:
+        return await query_one(self.session, USER_SQL + " WHERE lower(u.email)=lower(:email) AND u.is_deleted=false",
+                               {"email": email}, UserRow)
+
+    async def set_password(self, user_id: int, password_hash: str, changed_at: datetime) -> None:
+        await execute(self.session, "UPDATE users SET password_hash=:hash, password_changed_at=:at WHERE id=:id",
+                      {"id": user_id, "hash": password_hash, "at": changed_at})
+
+    async def set_two_factor(self, user_id: int, enabled: bool) -> None:
+        await execute(self.session, "UPDATE users SET two_factor_enabled=:enabled WHERE id=:id",
+                      {"id": user_id, "enabled": enabled})
