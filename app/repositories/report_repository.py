@@ -1,7 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.db import query, query_one
-from app.repositories.rows import AdminTransactionReportRow, CategoryExpenseRow, MonthlyExpenseRow, SummaryRow
+from app.repositories.rows import (
+    AdminBreakdownRow, AdminMonthlyRow, AdminTransactionReportRow, CategoryExpenseRow, MonthlyExpenseRow, SummaryRow,
+)
 
 
 class ReportRepository:
@@ -48,4 +50,22 @@ class ReportRepository:
             "COALESCE(SUM(amount) FILTER (WHERE status='SUCCESS' AND transaction_type IN "
             "('INTERNAL_TRANSFER','INTERBANK_TRANSFER')),0) AS total_transfer_amount FROM transactions",
             {}, AdminTransactionReportRow,
+        )
+
+    async def admin_breakdown(self) -> list[AdminBreakdownRow]:
+        return await query(
+            self.session,
+            "SELECT transaction_type, status, COUNT(*) AS transaction_count, COALESCE(SUM(amount),0) AS total_amount "
+            "FROM transactions GROUP BY transaction_type, status ORDER BY transaction_type, status",
+            {}, AdminBreakdownRow,
+        )
+
+    async def admin_monthly(self, months: int = 12) -> list[AdminMonthlyRow]:
+        return await query(
+            self.session,
+            "SELECT to_char(date_trunc('month', created_at), 'YYYY-MM') AS month, COUNT(*) AS transaction_count, "
+            "COALESCE(SUM(amount),0) AS total_amount FROM transactions WHERE status='SUCCESS' "
+            "AND created_at >= date_trunc('month', now()) - make_interval(months => :months - 1) "
+            "GROUP BY 1 ORDER BY 1",
+            {"months": months}, AdminMonthlyRow,
         )

@@ -11,9 +11,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 1 | 2 | Logging có cấu trúc | Xong | `b0c3a5b` | Chỉ dùng stdlib; không thêm thư viện |
 | 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | `1077674` | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | `98704cc` | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
-| 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | (commit Phần 5) | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
-| 3 | 6 | Template sao kê và PDF | Chưa làm | | |
-| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Chưa làm | | |
+| 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | `db9bfe8` | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
+| 3 | 6 | Template sao kê và PDF | Xong | (commit Phần 6) | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
+| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Đang làm | | |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Chưa làm | | |
 | 4 | 9 | Thông báo in-app và hàng đợi | Chưa làm | | |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
@@ -41,6 +41,10 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Loại | Tên | Phần | Lý do | Trạng thái |
 |---|---|---|---|---|
 | Endpoint | `GET /api/v1/catalogs` | 5 | Yêu cầu cache "danh mục" nhưng repo chưa có endpoint danh mục. Trả mã ngân hàng, nhà cung cấp/loại hóa đơn, loại/trạng thái giao dịch; Phần 7 (validate import) và Phần 11 (bộ lọc dashboard) dùng lại. Được duyệt 27/11/2026 | Đã tạo |
+| Endpoint | `GET /api/v1/accounts/{id}/statement/export` | 6 | Đề Phần 6 chỉ định; tách khỏi `/statement` vì chỉ CUSTOMER chủ tài khoản được xuất, còn `/statement` cho cả nhân viên xem. `format=html\|pdf\|csv\|xlsx`. Duyệt 27/11/2026 | Đã tạo |
+| Endpoint | `GET /api/v1/payments/{id}/receipt` | 6 | Đề Phần 6 chỉ định (biên lai PDF). Duyệt 27/11/2026 | Đã tạo |
+| Tham số | `format=json\|pdf\|csv\|xlsx` trên `GET /admin/reports/transactions` | 6, 7 | Xuất báo cáo admin bằng endpoint có sẵn, không tạo endpoint mới | Đã tạo |
+| Endpoint | `POST /api/v1/admin/invoices`, `POST /api/v1/admin/invoices/import` | 7 | Đề Phần 7 chỉ định; ADMIN + EMPLOYEE; import lưu dòng hợp lệ, có `dry_run`. Duyệt 27/11/2026 | Kế hoạch |
 
 ## Nhật ký
 
@@ -71,3 +75,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Kiểm tra trên server thật: đăng nhập thứ 11 trong 1 phút → 429 (bộ đếm trên Redis); dừng Redis → login, `/reports/me/summary`, `/catalogs` vẫn 200 (request đầu 0,2 s do timeout, sau đó ~10 ms), log `Redis unavailable, cache bypassed`.
 - Sự cố trong phiên: lượt Newman đầu của Phần 5 trả 404 cho `/catalogs` vì server uvicorn của Phần 3 (reloader + worker) vẫn chạy ngầm và cùng giữ cổng 8000 trên Windows; tôi chỉ dừng được tiến trình cha lúc đó. Đã dừng các tiến trình mồ côi do chính phiên này tạo (gồm một tiến trình từ lần thử cổng 8013), từ nay dừng bằng `taskkill /T`. Tổng cộng Phần 5 chạy Newman 3 lượt trên DB demo (1 lượt lỗi 404 vẫn trừ tiền các bước trước đó), mỗi lượt đạt trừ 425.000 VND.
 - Lưu ý: unit-only coverage 40,1%, sát ngưỡng 40%; CI áp ngưỡng cho lượt chạy toàn bộ (89,5%) nên không fail, nhưng `pytest tests/unit --cov-fail-under=40` riêng lẻ sẽ dễ fail khi thêm code.
+
+### 27/11/2026, Đợt 3
+
+- Được duyệt: 4 danh sách (`/admin/customers`, `/admin/users`, `/admin/accounts`, `/invoices`) đổi sang `{items, page, page_size, total}` (sửa dòng đọc response trong 4 file test cũ + Postman); import hóa đơn lưu dòng hợp lệ, có `dry_run`; ADMIN + EMPLOYEE tạo/nhập hóa đơn; che CCCD và số điện thoại trong JSON `/admin/customers` và file xuất ngay từ Đợt 3.
+- Phần 6 xong. `app/common/exporters.py` (CSV BOM, XLSX openpyxl, PDF ReportLab, HTML Jinja2 autoescape), `app/services/document_service.py`, `app/templates/statement.html` + `app/static/statement.css` (mount `/static`), font `app/static/fonts/DejaVuSans*.ttf` + `DejaVu-LICENSE.txt` (tải từ release chính thức dejavu-fonts 2.37, sha256 zip `7576310b…0b`). `PaymentRow` thêm `payment_code`; `ReportRepository` thêm thống kê theo loại/trạng thái và 12 tháng. Thư viện: jinja2 3.1.6, reportlab 5.1.2, openpyxl 3.1.5. 6 test mới (100/100 đạt). Đã render PDF sao kê và báo cáo ra ảnh để kiểm tra bằng mắt: tiếng Việt hiển thị đúng. Postman thêm 4 request (72–75).
+- Hạn chế: seed bulk sinh giờ 7–22 theo UTC nên hiển thị 14–05 giờ Việt Nam (một số giao dịch lúc 3 giờ sáng); không sửa để khỏi lệch dữ liệu demo đã seed. Xuất HTML cần Bearer token nên mở trực tiếp trên trình duyệt không được; dashboard (Phần 11) sẽ gọi bằng fetch.

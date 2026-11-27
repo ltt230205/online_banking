@@ -51,7 +51,7 @@ def invoice(**overrides) -> InvoiceRow:
 
 def payment(**overrides) -> PaymentRow:
     values = dict(id=5, invoice_id=7, account_id=1, transaction_id=100, amount=Decimal("300000"), fee=Decimal("0"),
-                  status="PENDING", created_at=NOW, completed_at=None)
+                  status="PENDING", created_at=NOW, completed_at=None, payment_code="PAY-TEST")
     return PaymentRow(**{**values, **overrides})
 
 

@@ -136,6 +136,7 @@ class PaymentRow:
     status: str
     created_at: datetime
     completed_at: datetime | None
+    payment_code: str
 
 
 @dataclass(frozen=True)
@@ -195,3 +196,18 @@ class InvoiceProviderRow:
     provider_code: str
     service_type: str
     invoice_count: int
+
+
+@dataclass(frozen=True)
+class AdminBreakdownRow:
+    transaction_type: str
+    status: str
+    transaction_count: int
+    total_amount: Decimal
+
+
+@dataclass(frozen=True)
+class AdminMonthlyRow:
+    month: str
+    transaction_count: int
+    total_amount: Decimal

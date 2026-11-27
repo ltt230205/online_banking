@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Query
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, require_roles
@@ -13,6 +15,7 @@ from app.schemas.customer import CustomerResponse, KycUpdateRequest
 from app.schemas.report import AdminTransactionReport
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
+from app.services.document_service import DocumentService
 from app.services.report_service import ReportService
 
 
@@ -69,10 +72,15 @@ async def create_employee(
     return await AuthService(session).create_employee(data, user.id)
 
 
-@router.get("/reports/transactions", response_model=AdminTransactionReport)
+@router.get("/reports/transactions", response_model=AdminTransactionReport,
+            responses={200: {"content": {"application/json": {}, "application/pdf": {}, "text/csv": {},
+                                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}}}})
 async def transaction_report(
-    _: UserRow = Depends(require_roles("ADMIN")), session: AsyncSession = Depends(get_db)
-) -> AdminTransactionReport:
+    format: Literal["json", "pdf", "csv", "xlsx"] = Query("json", description="json (default) or a downloadable file"),
+    _: UserRow = Depends(require_roles("ADMIN")), session: AsyncSession = Depends(get_db),
+):
+    if format != "json":
+        return (await DocumentService(session).admin_report(format)).response()
     return await ReportService(session).admin_transactions()
 
 

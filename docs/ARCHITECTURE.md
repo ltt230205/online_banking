@@ -30,6 +30,10 @@ Compose chạy PostgreSQL 17, Redis 8, Mailpit, backend và ChartDB. Backend ch�
 
 Redis **không bắt buộc cho luồng tiền**: `app/common/cache.py` cache báo cáo (60 s khách, 30 s admin) và danh mục `GET /catalogs` (1 giờ), xóa cache báo cáo sau commit giao dịch SUCCESS; `app/core/rate_limit.py` (slowapi) giới hạn đăng nhập và xác nhận OTP theo IP. Redis lỗi thì cache bị bỏ qua 30 s và rate limit dùng bộ đếm trong bộ nhớ. `SecurityHeadersMiddleware` thêm `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP cho HTML và `Cache-Control: no-store` cho `/api/`; `CORSMiddleware` chỉ cho origin trong `CORS_ORIGINS`.
 
+## Tài liệu tải về
+
+`app/services/document_service.py` lấy số liệu từ service có sẵn (`AccountService.statement`, `ReportService`, repository báo cáo) rồi giao cho `app/common/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
+
 ## Logging và truy vết request
 
 Log ghi ra stdout dạng JSON một dòng (`app/core/logging.py`): `time` (UTC), `level`, `logger`, `message`, `request_id`, `user_id` và các trường bổ sung. `RequestContextMiddleware` (`app/core/middleware.py`) nhận `X-Request-ID` hợp lệ từ client hoặc sinh mới, trả lại trong response header và ghi một dòng access log gồm `method`, `path` (không có query string), `status`, `duration_ms`. `user_id` được gắn khi `get_current_user` xác thực xong. Mức log chỉnh bằng `LOG_LEVEL`.

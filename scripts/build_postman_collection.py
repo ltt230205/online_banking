@@ -17,7 +17,8 @@ def build() -> dict:
         folders.append(result)
         return result["item"]
 
-    def add(items, name, method, path, status=200, *, token="customer_token", body=None, form=None, checks="", error=None, pre=""):
+    def add(items, name, method, path, status=200, *, token="customer_token", body=None, form=None, checks="", error=None, pre="",
+            binary=None):
         request = {
             "method": method, "url": "{{base_url}}" + path,
             "header": [{"key": "Accept", "value": "application/json"}],
@@ -32,7 +33,11 @@ def build() -> dict:
         if form:
             request["body"] = {"mode": "urlencoded", "urlencoded": [{"key": k, "value": v, "type": "text"} for k, v in form.items()]}
         script = f'pm.test("HTTP {status}", () => pm.response.to.have.status({status}));\n'
-        if status != 204:
+        if binary:  # downloadable file: check type and attachment header, no JSON parsing
+            script += (f'pm.test("Content-Type {binary}", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("{binary}"));\n'
+                       'pm.test("Attachment download", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("filename"));\n'
+                       + checks)
+        elif status != 204:
             script += f"if (pm.response.code === {status}) {{\nconst data = pm.response.json();\n"
             if error:
                 script += f'pm.test("Error {error}", () => pm.expect(data.error.code).to.eql("{error}"));\n'
@@ -198,6 +203,15 @@ pm.expect(data.transaction_types).to.include("BILL_PAYMENT");});
 pm.test("Security headers and request id",()=>{pm.expect(pm.response.headers.get("X-Content-Type-Options")).to.eql("nosniff");
 pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(pm.response.headers.get("X-Request-ID")).to.be.a("string").and.not.empty;});''')
     add(reference, "71 Catalogs require login", "GET", "/api/v1/catalogs", 401, token=None, error="AUTHENTICATION_REQUIRED")
+
+    documents = folder("09 Documents and exports")
+    add(documents, "72 Statement PDF export", "GET", "/api/v1/accounts/{{source_account_id}}/statement/export?format=pdf", binary="application/pdf",
+        checks='pm.test("PDF signature",()=>pm.expect(pm.response.text().startsWith("%PDF")).to.eql(true));')
+    add(documents, "73 Payment receipt PDF", "GET", "/api/v1/payments/{{payment_id}}/receipt", binary="application/pdf")
+    add(documents, "74 Admin report XLSX", "GET", "/api/v1/admin/reports/transactions?format=xlsx", token="admin_token",
+        binary="spreadsheetml.sheet")
+    add(documents, "75 Statement export forbidden for staff", "GET", "/api/v1/accounts/{{source_account_id}}/statement/export?format=pdf", 403,
+        token="employee_token", error="PERMISSION_DENIED")
 
     collection = {
         "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",

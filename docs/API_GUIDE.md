@@ -1,6 +1,6 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 32 (thêm `GET /api/v1/catalogs` ở Đợt 2). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 34 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê và biên lai). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
@@ -11,7 +11,7 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 32 endpoint
+## Danh mục 34 endpoint
 
 ### Hệ thống và xác thực (6)
 
@@ -87,6 +87,14 @@ Các API trả mảng ở nhóm quản trị dùng `page` và `page_size` nhưng
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
 | 32 | `GET /api/v1/catalogs` | Đã đăng nhập | Dữ liệu tham chiếu cho bộ lọc và validate: `banks` (mã nội bộ `OUR_BANK`/`LOCAL`, mã liên ngân hàng mock), `invoice_providers` (nhà cung cấp + loại dịch vụ đang có hóa đơn), `service_types`, `invoice_statuses`, `transaction_types`, `transaction_statuses`, `account_types`, `kyc_statuses`. Cache Redis 1 giờ. |
+
+### Tài liệu tải về (2 endpoint mới + 1 tham số)
+
+| # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
+|---:|---|---|---|
+| 33 | `GET /api/v1/accounts/{account_id}/statement/export` | `CUSTOMER` chủ tài khoản | Tham số `from_date`, `to_date` (như `/statement`) và `format=pdf` (mặc định) `|html|csv|xlsx`. Dùng lại số liệu của `/statement`: tên ngân hàng, chủ tài khoản, CCCD đã che, số tài khoản, kỳ, số dư đầu kỳ, bảng giao dịch (ngày, mã, nội dung, ghi nợ, ghi có, số dư), tổng, số dư cuối kỳ, thời điểm xuất. PDF dùng font DejaVu Sans (tiếng Việt); CSV có BOM UTF-8; HTML từ template Jinja2 autoescape. Nhân viên nhận 403. |
+| 34 | `GET /api/v1/payments/{payment_id}/receipt` | `CUSTOMER` chủ payment | Biên lai PDF: mã thanh toán, mã giao dịch, thời điểm, tài khoản trích nợ, hóa đơn, số tiền, phí. Payment chưa SUCCESS trả `409 PAYMENT_NOT_COMPLETED`. |
+| 29 | `GET /api/v1/admin/reports/transactions?format=pdf\|xlsx\|csv` | `ADMIN` | Không có `format` (hoặc `json`) trả JSON như cũ. File gồm tổng quan, thống kê theo loại + trạng thái và 12 tháng gần nhất. |
 
 ## Ví dụ luồng sử dụng
 
@@ -234,7 +242,7 @@ Response của hai API khởi tạo có `status: PENDING` và ID tương ứng (
 - Chỉ giao dịch `SUCCESS` có bút toán trong sao kê và báo cáo thu/chi. Khởi tạo `PENDING` không thay đổi số dư.
 - `/reports/me/summary.transaction_count` đếm **bút toán giao dịch** trên tài khoản khách hàng, nên không nhất thiết bằng số giao dịch trong `/transactions`.
 - `DELETE /payees/{id}` là xóa mềm: bản ghi vẫn có trong database để phục vụ lịch sử, nhưng không còn trong danh sách người thụ hưởng.
-- Thứ tự kiểm thử đầy đủ 32 endpoint, ca âm và đối chiếu số dư trước/sau có trong [collection Postman](../postman/README.md).
+- Thứ tự kiểm thử đầy đủ các endpoint, ca âm và đối chiếu số dư trước/sau có trong [collection Postman](../postman/README.md).
 
 ## Đối chiếu kết quả sau kịch bản B và C
 

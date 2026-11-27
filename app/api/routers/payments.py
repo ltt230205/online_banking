@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, require_roles
@@ -6,6 +6,7 @@ from app.core.rate_limit import OTP_VERIFY_LIMIT, limiter
 from app.repositories.rows import UserRow
 from app.schemas.payment import PaymentRequest, PaymentResult
 from app.schemas.transaction import OtpVerifyRequest, PendingActionResponse
+from app.services.document_service import DocumentService
 from app.services.payment_service import PaymentService
 
 
@@ -44,3 +45,14 @@ async def verify_payment(
         status=payment.status,
         amount=payment.amount,
     )
+
+
+@router.get("/{payment_id}/receipt", response_class=Response,
+            responses={200: {"content": {"application/pdf": {}}, "description": "PDF receipt"}})
+async def payment_receipt(
+    payment_id: int,
+    user: UserRow = Depends(require_roles("CUSTOMER")),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    """PDF receipt for the caller's own successful bill payment."""
+    return (await DocumentService(session).receipt(user, payment_id)).response()

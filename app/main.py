@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,6 +55,8 @@ app.add_middleware(
     max_age=600,
 )
 app.add_middleware(RequestContextMiddleware)
+
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 api_prefix = "/api/v1"
 for router in (

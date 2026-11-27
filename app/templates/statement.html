@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sao kê {{ statement.account_number }} — {{ bank_name }}</title>
+<link rel="stylesheet" href="/static/statement.css">
+</head>
+<body>
+<main class="statement">
+  <header>
+    <p class="bank">{{ bank_name }}</p>
+    <h1>Sao kê tài khoản</h1>
+  </header>
+
+  <dl class="meta">
+    <dt>Chủ tài khoản</dt><dd>{{ statement.customer_name }}</dd>
+    <dt>Số CCCD</dt><dd>{{ masked_identity }}</dd>
+    <dt>Số tài khoản</dt><dd>{{ statement.account_number }} ({{ currency }})</dd>
+    <dt>Kỳ sao kê</dt><dd>{{ statement.from_date | date_vn }} – {{ statement.to_date | date_vn }}</dd>
+    <dt>Số dư đầu kỳ</dt><dd class="num">{{ statement.opening_balance | money }}</dd>
+  </dl>
+
+  <table>
+    <thead>
+      <tr><th>Ngày</th><th>Mã giao dịch</th><th>Nội dung</th><th class="num">Ghi nợ</th><th class="num">Ghi có</th><th class="num">Số dư</th></tr>
+    </thead>
+    <tbody>
+    {% for row in statement.transactions %}
+      <tr>
+        <td>{{ row.date | datetime_vn }}</td>
+        <td class="code">{{ row.transaction_code }}</td>
+        <td>{{ row.description or "" }}</td>
+        <td class="num">{{ row.debit | money if row.debit else "" }}</td>
+        <td class="num">{{ row.credit | money if row.credit else "" }}</td>
+        <td class="num">{{ row.balance | money }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">Không có giao dịch trong kỳ.</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><th colspan="3">Tổng phát sinh ({{ statement.transactions | length }} giao dịch)</th>
+          <th class="num">{{ total_debit | money }}</th><th class="num">{{ total_credit | money }}</th><th></th></tr>
+      <tr><th colspan="5">Số dư cuối kỳ</th><th class="num">{{ statement.closing_balance | money }}</th></tr>
+    </tfoot>
+  </table>
+
+  <footer>Xuất lúc {{ generated_at | datetime_vn }} (giờ Việt Nam). Tài liệu được tạo tự động từ sổ phát sinh của hệ thống.</footer>
+</main>
+</body>
+</html>

@@ -3098,6 +3098,159 @@
           ]
         }
       ]
+    },
+    {
+      "name": "09 Documents and exports",
+      "item": [
+        {
+          "name": "72 Statement PDF export",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/statement/export?format=pdf",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type application/pdf\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+                  "pm.test(\"Attachment download\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename\"));",
+                  "pm.test(\"PDF signature\",()=>pm.expect(pm.response.text().startsWith(\"%PDF\")).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "73 Payment receipt PDF",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/payments/{{payment_id}}/receipt",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type application/pdf\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+                  "pm.test(\"Attachment download\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "74 Admin report XLSX",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/reports/transactions?format=xlsx",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type spreadsheetml.sheet\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"spreadsheetml.sheet\"));",
+                  "pm.test(\"Attachment download\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "75 Statement export forbidden for staff",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/accounts/{{source_account_id}}/statement/export?format=pdf",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
