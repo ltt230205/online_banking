@@ -5,14 +5,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.application.use_cases.auth.dang_ky import DangKy
-from app.application.use_cases.auth.dang_nhap import DangNhap
-from app.application.use_cases.customers.duyet_kyc import DuyetKyc
-from app.application.use_cases.users.tao_nhan_vien import TaoNhanVien
-from app.domain.loi import AppError, LoiTrungDuLieu
-from app.infrastructure.security import bao_mat
-from app.infrastructure.security.bao_mat import decode_access_token, hash_password
-from app.application.schemas.xac_thuc import EmployeeCreateRequest, LoginRequest, RegisterRequest
+from app.application.use_cases.auth.register import DangKy
+from app.application.use_cases.auth.login import DangNhap
+from app.application.use_cases.customers.review_kyc import DuyetKyc
+from app.application.use_cases.users.create_staff import TaoNhanVien
+from app.domain.errors import AppError, LoiTrungDuLieu
+from app.infrastructure.security import credentials
+from app.infrastructure.security.credentials import decode_access_token, hash_password
+from app.application.schemas.auth import EmployeeCreateRequest, LoginRequest, RegisterRequest
 from unit_builders import FakeNotificationService, customer, fake_session, role, user
 
 
@@ -96,9 +96,9 @@ def auth():
                           create=AsyncMock(return_value=customer(id=99, user_id=50)))
     return SimpleNamespace(
         session=session, users=users, customers=customers, audit=audit,
-        register=DangKy(session, users, customers, bao_mat, nhat_ky).thuc_hien,
-        login=DangNhap(session, users, bao_mat, bao_mat, nhat_ky, MagicMock(), MagicMock(), MagicMock()).thuc_hien,
-        create_employee=TaoNhanVien(session, users, bao_mat, nhat_ky).thuc_hien,
+        register=DangKy(session, users, customers, credentials, nhat_ky).thuc_hien,
+        login=DangNhap(session, users, credentials, credentials, nhat_ky, MagicMock(), MagicMock(), MagicMock()).thuc_hien,
+        create_employee=TaoNhanVien(session, users, credentials, nhat_ky).thuc_hien,
     )
 
 

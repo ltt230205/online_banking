@@ -190,3 +190,8 @@ Kết quả triển khai khớp kế hoạch: **13 bảng / 129 cột / 21 FK / 
 - OpenAPI trước và sau giống nhau; không đổi schema (`alembic check` sạch). Pytest 142/142, coverage 89,65%. Build image và chạy thử API + worker với 3 loại job xuất file đều hoàn tất.
 - Cần build lại cả `backend` và `worker` cùng lúc: `docker compose up --build -d`.
 
+
+### 27/11/2026, đổi tên file sang tiếng Anh
+
+- Tên file/module trong `app/` chuyển từ tiếng Việt không dấu sang tiếng Anh; `docs/BAO_VE_BACKEND.md` đổi thành `docs/BACKEND_DEFENSE.md`. Tên class, hàm, biến và API giữ nguyên. Các mục phía trên ghi tên file tại thời điểm đó.
+- Cần build lại cả `backend` và `worker` cùng lúc: `docker compose up --build -d`.

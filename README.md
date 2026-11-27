@@ -34,14 +34,14 @@ app/
 │   ├── models/        # giá trị nghiệp vụ bất biến
 │   ├── policies/      # quy tắc thuần
 │   ├── ports/         # giao diện phụ thuộc
-│   └── loi.py
+│   └── errors.py
 ├── infrastructure/
 │   ├── http/          # routes, dependency, middleware, xử lý lỗi
 │   ├── db/            # session, SQL, entities, repositories
 │   ├── security/      # mật khẩu, JWT, OTP, mã hóa
 │   ├── messaging/     # SMTP, SMS mô phỏng
 │   └── gateway/       # liên ngân hàng giả lập
-├── di/                # lắp ráp: ung_dung.py, ket_noi.py, xuat_file_nen.py
+├── di/                # lắp ráp: application.py, wiring.py, background_export.py
 ├── worker/tasks.py    # hàm RQ
 ├── static/
 └── templates/
@@ -58,7 +58,7 @@ Tài liệu chi tiết:
 - [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 48 endpoint, kịch bản sử dụng và request mẫu
 - [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
 - [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 109 request, bao phủ 48 endpoint và kiểm tra số dư thực tế
-- [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
+- [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BACKEND_DEFENSE.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker
 

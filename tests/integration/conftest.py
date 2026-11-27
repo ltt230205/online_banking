@@ -74,8 +74,8 @@ def customer_headers(client: TestClient) -> dict[str, str]:
 
 @pytest.fixture(autouse=True)
 def outbox(monkeypatch) -> list:
-    from app.infrastructure.messaging import tin_nhan
+    from app.infrastructure.messaging import senders
 
     messages: list = []
-    monkeypatch.setattr(tin_nhan, "email_sender", lambda: RecordingEmailSender(messages))
+    monkeypatch.setattr(senders, "email_sender", lambda: RecordingEmailSender(messages))
     return messages

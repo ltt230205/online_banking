@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.application.services.otp import DichVuOtp
-from app.domain.loi import AppError
-from app.infrastructure.security import bao_mat
-from app.infrastructure.security.bao_mat import hash_otp
+from app.domain.errors import AppError
+from app.infrastructure.security import credentials
+from app.infrastructure.security.credentials import hash_otp
 from unit_builders import fake_session, otp
 
 
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.anyio
 @pytest.fixture
 def service():
     otps = MagicMock(create=AsyncMock(), latest_unconsumed=AsyncMock(), increment_failed=AsyncMock(), consume=AsyncMock())
-    svc = DichVuOtp(fake_session(), otps, bao_mat)
+    svc = DichVuOtp(fake_session(), otps, credentials)
     return svc
 
 

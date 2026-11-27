@@ -27,8 +27,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from app.domain.models.tai_lieu import ExportFile, PdfSection
-from app.domain.policies.dinh_dang import fmt_date, fmt_datetime, fmt_money
+from app.domain.models.document import ExportFile, PdfSection
+from app.domain.policies.formatting import fmt_date, fmt_datetime, fmt_money
 
 
 APP_DIR = Path(__file__).resolve().parents[1]

@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.loi import LoiTrungDuLieu, QueryParameterError
+from app.domain.errors import LoiTrungDuLieu, QueryParameterError
 
 
 T = TypeVar("T")

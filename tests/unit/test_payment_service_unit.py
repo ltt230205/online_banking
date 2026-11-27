@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.application.services.khach_hang_hien_tai import HoSoKhachHang
-from app.application.use_cases.payments.tao_thanh_toan import TaoThanhToan
-from app.application.use_cases.payments.xac_nhan_thanh_toan import XacNhanThanhToan
-from app.domain.loi import AppError
+from app.application.services.current_customer import HoSoKhachHang
+from app.application.use_cases.payments.create_payment import TaoThanhToan
+from app.application.use_cases.payments.confirm_payment import XacNhanThanhToan
+from app.domain.errors import AppError
 from unit_builders import (
     FakeNotificationService, account, customer, fake_session, invoice, payment, transaction, user, with_balance,
 )

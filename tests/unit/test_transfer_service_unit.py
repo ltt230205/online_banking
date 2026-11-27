@@ -4,13 +4,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.application.schemas.giao_dich import TransferRequest
-from app.application.services.khach_hang_hien_tai import HoSoKhachHang
+from app.application.schemas.transaction import TransferRequest
+from app.application.services.current_customer import HoSoKhachHang
 from app.application.services.otp import otp_cho_moi_truong_phat_trien
-from app.application.use_cases.transfers.tao_chuyen_tien import TaoChuyenTien
-from app.application.use_cases.transfers.xac_nhan_chuyen_tien import XacNhanChuyenTien
-from app.domain.loi import AppError
-from app.infrastructure.gateway.lien_ngan_hang import InterbankGateway
+from app.application.use_cases.transfers.create_transfer import TaoChuyenTien
+from app.application.use_cases.transfers.confirm_transfer import XacNhanChuyenTien
+from app.domain.errors import AppError
+from app.infrastructure.gateway.interbank import InterbankGateway
 from unit_builders import FakeNotificationService, account, customer, fake_session, transaction, user, with_balance
 
 

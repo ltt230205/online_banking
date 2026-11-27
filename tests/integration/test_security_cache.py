@@ -12,7 +12,7 @@ from app.infrastructure.cache import cache
 from app.config import Settings, settings
 from app.infrastructure.http.rate_limit import limiter
 from app.infrastructure.db.session import engine
-from app.domain.policies import danh_muc
+from app.domain.policies import catalog
 from test_transfers import create_transfer
 
 
@@ -152,12 +152,12 @@ def test_catalog_requires_login_and_lists_reference_data(client, customer_header
 
 
 @pytest.mark.parametrize(("constraint", "values"), [
-    ("ck_transactions_valid_type", danh_muc.TRANSACTION_TYPES),
-    ("ck_transactions_valid_status", danh_muc.TRANSACTION_STATUSES),
-    ("ck_invoices_valid_service_type", danh_muc.SERVICE_TYPES),
-    ("ck_invoices_valid_status", danh_muc.INVOICE_STATUSES),
-    ("ck_accounts_valid_type", danh_muc.ACCOUNT_TYPES),
-    ("ck_customers_valid_kyc_status", danh_muc.KYC_STATUSES),
+    ("ck_transactions_valid_type", catalog.TRANSACTION_TYPES),
+    ("ck_transactions_valid_status", catalog.TRANSACTION_STATUSES),
+    ("ck_invoices_valid_service_type", catalog.SERVICE_TYPES),
+    ("ck_invoices_valid_status", catalog.INVOICE_STATUSES),
+    ("ck_accounts_valid_type", catalog.ACCOUNT_TYPES),
+    ("ck_customers_valid_kyc_status", catalog.KYC_STATUSES),
 ])
 def test_catalog_values_match_check_constraints(constraint, values):
     with engine.connect() as connection:

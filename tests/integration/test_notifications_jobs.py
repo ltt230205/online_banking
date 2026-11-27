@@ -89,8 +89,8 @@ def test_otp_email_goes_through_the_queue(client, customer_headers, outbox, job_
 
 
 def test_queued_email_retries_then_audits(client, customer_headers, outbox, job_queue, monkeypatch):
-    from app.infrastructure.messaging import tin_nhan
-    monkeypatch.setattr(tin_nhan, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
+    from app.infrastructure.messaging import senders
+    monkeypatch.setattr(senders, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
     monkeypatch.setattr(queue, "EMAIL_RETRY", Retry(max=2))  # no interval: retried within one burst
     assert create_transfer(client, customer_headers).status_code == 201
     job_queue()

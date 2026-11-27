@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.config import settings
 from app.infrastructure.db.session import SessionLocal
 from app.infrastructure.db.entities import AuditLog, Notification, Transaction
-from app.infrastructure.messaging import tin_nhan
+from app.infrastructure.messaging import senders
 from fakes import RecordingEmailSender
 from test_transfers import create_transfer
 
@@ -72,7 +72,7 @@ def test_both_channels(client, customer_headers, outbox, monkeypatch):
 
 
 def test_delivery_failure_keeps_transaction_and_is_audited(client, customer_headers, outbox, monkeypatch):
-    monkeypatch.setattr(tin_nhan, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
+    monkeypatch.setattr(senders, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
     pending = create_transfer(client, customer_headers)
     assert pending.status_code == 201
     transaction_id = pending.json()["transaction_id"]

@@ -15,8 +15,8 @@ import logging
 from rq import get_current_job
 from sqlalchemy import text
 
-from app.domain.models.tin_nhan import OutboundMessage
-from app.infrastructure.messaging import tin_nhan
+from app.domain.models.message import OutboundMessage
+from app.infrastructure.messaging import senders
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 def send_email_task(payload: dict) -> None:
     message = OutboundMessage(**payload)
     try:
-        tin_nhan.email_sender().send_sync(message)
+        senders.email_sender().send_sync(message)
     except Exception as exc:
         job = get_current_job()
         final_attempt = job is None or not getattr(job, "retries_left", None)
@@ -50,6 +50,6 @@ def audit_delivery_failure(message: OutboundMessage, exc: Exception) -> None:
 
 
 def run_export_job(kind: str, fmt: str, filters: dict, user_id: int) -> dict:
-    from app.di.xuat_file_nen import build_export  # lazy: avoid importing the API stack at worker start
+    from app.di.background_export import build_export  # lazy: avoid importing the API stack at worker start
 
     return asyncio.run(build_export(kind, fmt, filters, user_id))

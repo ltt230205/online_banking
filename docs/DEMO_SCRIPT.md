@@ -7,7 +7,7 @@ Demo local; ngân hàng ngoài và SMS là mô phỏng. Không mở `.env`, khó
 1. Có Python 3.12 và `.venv` đã cài `requirements.txt`. Cài mới thì chép `.env.example` thành `.env` một lần, chạy `python -m scripts.generate_local_keys`. Không chép đè `.env` hoặc thay khóa của DB đã mã hóa.
 2. `docker compose up -d db redis mailpit`; `python -m alembic upgrade head`; `docker compose up -d --build worker`. Nếu DB trống mới chạy `python -m scripts.seed_data --customers 100 --months 12`.
 3. Chạy `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`; không chạy backend Docker cùng cổng. Dùng Python trong `.venv`. Kiểm `/health` báo connected.
-4. Mở `http://127.0.0.1:8000/dashboard`, Swagger `/docs`, Mailpit `http://127.0.0.1:8025`, báo cáo `postman/results/latest.html`, editor ở `app/application/use_cases/transfers/xac_nhan_chuyen_tien.py`.
+4. Mở `http://127.0.0.1:8000/dashboard`, Swagger `/docs`, Mailpit `http://127.0.0.1:8025`, báo cáo `postman/results/latest.html`, editor ở `app/application/use_cases/transfers/confirm_transfer.py`.
 5. Demo: `kh0001/Customer@123` có lịch sử 12 tháng; `customer1/Customer@123`, `admin/Admin@123`, `employee/Employee@123`. Nếu đã đổi credential seed, dùng cấu hình local. Khách mới đăng ký/KYC không tự có account.
 
 ## Các cảnh quay
@@ -23,7 +23,7 @@ Demo local; ngân hàng ngoài và SMS là mô phỏng. Không mở `.env`, khó
 | 05:05–05:50 | Dashboard EMPLOYEE xem KYC chờ và biểu đồ; Swagger gọi `/api/v1/admin/users` bị 403. ADMIN xem thống kê và audit | “Nhân viên được xem dashboard tổng hợp và duyệt KYC; báo cáo admin cũ, user và audit vẫn có quyền riêng. Backend kiểm tra quyền.” |
 | 05:50–06:35 | CUSTOMER bật `PUT /api/v1/auth/2fa` với mật khẩu. Đăng xuất dashboard, đăng nhập, nhập OTP từ Mailpit. Tắt lại sau demo qua Swagger | “Khi bật 2FA, mật khẩu đúng chỉ nhận challenge, chưa có JWT. OTP đúng, một lần và còn hạn mới cấp token. Reload dashboard phải đăng nhập lại.” |
 | 06:35–07:15 | `POST /api/v1/jobs` với `{"kind":"transactions_export","format":"csv"}`; poll `GET /api/v1/jobs/{job_id}` rồi `?download=true`. Xem `/api/v1/notifications/me` và đánh dấu đã đọc | “File và trạng thái trong Redis có TTL một giờ, chỉ chủ job hoặc ADMIN đọc. Không tạo bảng jobs. Thiếu worker trả 503; có thể xuất đồng bộ bằng format=.” |
-| 07:15–08:00 | Mở `app/infrastructure/security/ma_hoa.py`, migration 0005, `DEPLOYMENT.md`; không hiển thị bản rõ/khóa | “CCCD và điện thoại mã hóa Fernet. Blind index HMAC có khóa riêng giữ UNIQUE và tra cứu. Mật khẩu băm Argon2. OTP mới có khóa riêng, không dùng JWT secret.” |
+| 07:15–08:00 | Mở `app/infrastructure/security/encryption.py`, migration 0005, `DEPLOYMENT.md`; không hiển thị bản rõ/khóa | “CCCD và điện thoại mã hóa Fernet. Blind index HMAC có khóa riêng giữ UNIQUE và tra cứu. Mật khẩu băm Argon2. OTP mới có khóa riêng, không dùng JWT secret.” |
 | 08:00–08:40 | Mở báo cáo Newman và `docs/PROGRESS.md`, chỉ kết quả; nêu giới hạn | “138 pytest đạt: 52 unit và 86 integration, coverage 88,37%. Newman 109 request, 48 endpoint, 229 assertion đạt. GitHub Actions chưa chạy vì chưa push. Liên ngân hàng/SMS là mock, chưa refresh token, idempotency hay tự xoay khóa.” |
 
 API nghiệp vụ luôn có tiền tố `/api/v1`. Chọn OTP đúng user/purpose/ID; mã giao dịch chỉ hạn 5 phút. Nếu bật 2FA, Swagger OAuth2 Authorize trả `TWO_FACTOR_REQUIRED`: dùng login JSON rồi login/2fa, hoặc tắt 2FA trước phần Swagger. Không lưu mã/token vào video bàn giao.

@@ -6,10 +6,10 @@
 
 | Lớp | Nội dung | Được import |
 |---|---|---|
-| `app/domain` | `models` (dataclass bất biến), `policies` (quy tắc thuần), `ports` (giao diện), `loi.py` | chỉ `domain` |
+| `app/domain` | `models` (dataclass bất biến), `policies` (quy tắc thuần), `ports` (giao diện), `errors.py` | chỉ `domain` |
 | `app/application` | `use_cases` (mỗi file một use case), `services` (dùng chung), `schemas` (Pydantic) | `domain`, `application` |
 | `app/infrastructure` | HTTP, CSDL, bảo mật, cache, hàng đợi, gửi tin, cổng liên ngân hàng, xuất/đọc file | `domain`; riêng `http` dùng thêm `application` và `di` |
-| `app/di` | `ket_noi.py` ghép use case với triển khai; `ung_dung.py` tạo FastAPI; `xuat_file_nen.py` cho worker | mọi lớp |
+| `app/di` | `wiring.py` ghép use case với triển khai; `application.py` tạo FastAPI; `background_export.py` cho worker | mọi lớp |
 
 Route xử lý HTTP, schema, xác thực/role và response, rồi gọi use case. Use case kiểm tra ownership, KYC, số dư và trạng thái, điều phối repository dùng cùng session rồi commit. Repository chứa SQL tham số hóa, row lock, lọc và phân trang; không commit. Repository trả dataclass trong `app/domain/models`. SQLAlchemy model chỉ mô tả schema, cung cấp metadata cho Alembic và được dùng trong một phần test.
 
@@ -27,7 +27,7 @@ OTP sai commit failed_attempts trước khi trả lỗi. OTP đúng consume tron
 
 Auth, Customer/KYC, Account, Transfer, Invoice/Payment, Payee, Transaction, OTP, Report, Notification, Audit và System. KYC giữ lịch sử review trong kyc_requests. Notification chỉ lưu sự kiện nội bộ; audit giữ actor, thời gian và snapshot.
 
-InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua giao diện `MessageSender`, triển khai tại (`app/infrastructure/messaging/tin_nhan.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Reset mật khẩu/2FA tái sử dụng `otp_codes`; RQ chạy email và job xuất file, không tạo bảng job. Refresh token và idempotency tạo yêu cầu chưa triển khai.
+InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua giao diện `MessageSender`, triển khai tại (`app/infrastructure/messaging/senders.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Reset mật khẩu/2FA tái sử dụng `otp_codes`; RQ chạy email và job xuất file, không tạo bảng job. Refresh token và idempotency tạo yêu cầu chưa triển khai.
 
 ## Triển khai
 
@@ -37,7 +37,7 @@ Redis **không bắt buộc cho luồng tiền**: `app/infrastructure/cache.py` 
 
 ## Tài liệu tải về
 
-Các use case xuất file (`xuat_sao_ke.py`, `xuat_bien_lai.py`, `xuat_bao_cao_giao_dich.py`) lấy số liệu từ dịch vụ dùng chung (`LapSaoKe`, `ThongKeGiaoDich`, repository báo cáo) rồi giao cho `app/infrastructure/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
+Các use case xuất file (`export_statement.py`, `export_receipt.py`, `export_transaction_report.py`) lấy số liệu từ dịch vụ dùng chung (`LapSaoKe`, `ThongKeGiaoDich`, repository báo cáo) rồi giao cho `app/infrastructure/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
 
 ## Hàng đợi và job nền
 
@@ -55,7 +55,7 @@ Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện tho�
 
 ### Mã hóa hồ sơ
 
-`app/infrastructure/security/ma_hoa.py` dùng Fernet cho CCCD/SĐT và HMAC-SHA256 có phân biệt tên trường cho hai blind index UNIQUE. `CustomerRepository` mã hóa khi ghi, giải mã khi dựng immutable `CustomerRow`; hash không được đưa vào row/API. Use case và các exporter vẫn dùng cùng dữ liệu nghiệp vụ; route che CCCD và use case che CCCD/SĐT cho staff. Seed nhỏ/lớn dùng cùng crypto helper. Các khóa độc lập đọc từ môi trường, không có fallback bản rõ. Chi tiết migration/rollback và HTTPS xem [DEPLOYMENT.md](DEPLOYMENT.md).
+`app/infrastructure/security/encryption.py` dùng Fernet cho CCCD/SĐT và HMAC-SHA256 có phân biệt tên trường cho hai blind index UNIQUE. `CustomerRepository` mã hóa khi ghi, giải mã khi dựng immutable `CustomerRow`; hash không được đưa vào row/API. Use case và các exporter vẫn dùng cùng dữ liệu nghiệp vụ; route che CCCD và use case che CCCD/SĐT cho staff. Seed nhỏ/lớn dùng cùng crypto helper. Các khóa độc lập đọc từ môi trường, không có fallback bản rõ. Chi tiết migration/rollback và HTTPS xem [DEPLOYMENT.md](DEPLOYMENT.md).
 
 Ứng dụng vẫn dùng SQLAlchemy để tạo `AsyncEngine`/`AsyncSession` và thực thi câu SQL, nhưng **không dùng ORM model để CRUD**. Alembic và các SQLAlchemy Declarative model trong `app/infrastructure/db/entities.py` được giữ để mô tả/kiểm tra schema hiện hữu; runtime API không trả ORM object từ repository.
 
@@ -63,7 +63,7 @@ Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện tho�
 
 `Route → Use case → Repository → app/infrastructure/db/sql.py → PostgreSQL`
 
-- `app/infrastructure/http/phu_thuoc.py` cấp một `AsyncSession` cho request và rollback khi có lỗi.
+- `app/infrastructure/http/dependencies.py` cấp một `AsyncSession` cho request và rollback khi có lỗi.
 - `app/application/use_cases/` kiểm tra nghiệp vụ, phối hợp nhiều repository và quyết định thời điểm `commit`.
 - `app/infrastructure/db/repositories/` chứa SQL thuần (`SELECT`, `INSERT`, `UPDATE`) cùng tham số bind `:name`; kết quả được ánh xạ sang các `@dataclass(frozen=True)` trong `app/domain/models`. Repository không commit.
 - `app/infrastructure/db/sql.py` tập trung `query`, `query_one`, `scalar`, `execute`, `where` và `update_versioned`, và đổi lỗi ràng buộc thành `LoiTrungDuLieu`.
@@ -89,7 +89,7 @@ python -m pytest -q
 
 `tests/integration/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. `tests/unit/` kiểm tra quy tắc của chuyển tiền, thanh toán, OTP, duyệt KYC, đăng ký/đăng nhập với repository giả. Số test và coverage mới nhất ghi trong [PROGRESS.md](PROGRESS.md).
 
-Chi tiết: [database](DATABASE.md), [luồng nghiệp vụ](FLOWS.md), [hướng dẫn bảo vệ](BAO_VE_BACKEND.md). Sơ đồ: [architecture.mmd](diagrams/architecture.mmd).
+Chi tiết: [database](DATABASE.md), [luồng nghiệp vụ](FLOWS.md), [hướng dẫn bảo vệ](BACKEND_DEFENSE.md). Sơ đồ: [architecture.mmd](diagrams/architecture.mmd).
 
 ## Dashboard
 

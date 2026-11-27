@@ -1,11 +1,11 @@
 from datetime import UTC, datetime, timedelta
 import secrets
 
-from app.domain.loi import AppError
+from app.domain.errors import AppError
 from app.domain.models.otp import OtpRow
-from app.domain.ports.bao_mat import MaOtp
-from app.domain.ports.chung import PhienGiaoDich
-from app.domain.ports.kho_du_lieu import KhoOtp
+from app.domain.ports.security import MaOtp
+from app.domain.ports.common import PhienGiaoDich
+from app.domain.ports.repositories import KhoOtp
 
 
 OTP_TTL = timedelta(minutes=5)

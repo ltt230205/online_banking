@@ -7,12 +7,12 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
-from app.domain.models.giao_dich import TransactionRow
-from app.domain.models.hoa_don import InvoiceRow, PaymentRow
-from app.domain.models.khach_hang import CustomerRow
-from app.domain.models.nguoi_dung import RoleRow, UserRow
+from app.domain.models.transaction import TransactionRow
+from app.domain.models.invoice import InvoiceRow, PaymentRow
+from app.domain.models.customer import CustomerRow
+from app.domain.models.user import RoleRow, UserRow
 from app.domain.models.otp import OtpRow
-from app.domain.models.tai_khoan import AccountRow
+from app.domain.models.account import AccountRow
 
 
 NOW = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)

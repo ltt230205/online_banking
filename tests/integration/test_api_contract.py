@@ -8,7 +8,7 @@ import pytest
 
 from app.infrastructure.db.sql import update_versioned, where
 from app.infrastructure.db.session import AsyncSessionLocal
-from app.infrastructure.db.repositories.kho_khach_hang import CustomerRepository
+from app.infrastructure.db.repositories.customer_repository import CustomerRepository
 
 
 def checked(response, status=200):
