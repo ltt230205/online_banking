@@ -15,6 +15,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/backend
     services:
       postgres:
         image: postgres:17-alpine
@@ -41,11 +44,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: src/backend/requirements.txt
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Create CI configuration from the example
         run: |
-          cp .env.example .env
+          cp ../../.env.example ../../.env
           python -m scripts.generate_local_keys
       - name: Migrate
         run: |
@@ -60,7 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-xml
-          path: coverage.xml
+          path: src/backend/coverage.xml
           if-no-files-found: ignore
 
   docker:
@@ -91,7 +95,7 @@ jobs:
       - name: Build (and push on main)
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./src/backend
           push: ${{ env.PUBLISH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

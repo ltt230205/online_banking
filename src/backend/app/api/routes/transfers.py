@@ -1,0 +1,40 @@
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.di.wiring import KetNoi
+from app.api.dependencies import get_db, require_roles
+from app.application.common.otp import otp_cho_moi_truong_phat_trien
+from app.core.config import settings
+from app.api.middleware.rate_limit import OTP_VERIFY_LIMIT, limiter
+from app.domain.models.user import UserRow
+from app.application.schemas.transaction import OtpVerifyRequest, PendingActionResponse, TransactionResponse, TransferRequest
+
+
+router = APIRouter(prefix="/transfers", tags=["Transfers"])
+
+
+@router.post("", response_model=PendingActionResponse, status_code=201)
+async def create_transfer(
+    data: TransferRequest,
+    user: UserRow = Depends(require_roles("CUSTOMER")),
+    session: AsyncSession = Depends(get_db),
+) -> PendingActionResponse:
+    transaction, code = await KetNoi(session).tao_chuyen_tien().thuc_hien(user, data)
+    return PendingActionResponse(
+        transaction_id=transaction.id,
+        status=transaction.status,
+        message="OTP has been sent",
+        development_otp=otp_cho_moi_truong_phat_trien(code, settings.app_env),
+    )
+
+
+@router.post("/{transaction_id}/verify-otp", response_model=TransactionResponse)
+@limiter.limit(OTP_VERIFY_LIMIT)
+async def verify_transfer(
+    request: Request,
+    transaction_id: int,
+    data: OtpVerifyRequest,
+    user: UserRow = Depends(require_roles("CUSTOMER")),
+    session: AsyncSession = Depends(get_db),
+) -> TransactionResponse:
+    return await KetNoi(session).xac_nhan_chuyen_tien().thuc_hien(user, transaction_id, data.otp)

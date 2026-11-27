@@ -6,69 +6,76 @@ Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm h�
 
 - Python 3.12, FastAPI, Pydantic v2
 - SQLAlchemy 2.x (`AsyncSession` + SQL thuần), PostgreSQL 17, Alembic
-- Data Access Layer kiểu micro-ORM: SQL tham số hóa + immutable dataclass; xem [kiến trúc và DAL](docs/ARCHITECTURE.md#data-access-layer-kiểu-micro-orm)
+- Data Access Layer kiểu micro-ORM: SQL tham số hóa + immutable dataclass; xem [kiến trúc và DAL](docs/architecture/ARCHITECTURE.md#data-access-layer-kiểu-micro-orm)
 - PyJWT, OAuth2PasswordBearer, Argon2 password hashing
 - pytest và FastAPI TestClient
 - Docker Compose
 
-Database hiện tại có **13 bảng nghiệp vụ, 129 cột và 21 khóa ngoại** (migration head `20261127_0005`), khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng; `20261127_0003` thêm 2FA/thu hồi token cho `users`, `20261127_0004` thêm trạng thái đã đọc cho `notifications`; `20261127_0005` mã hóa CCCD/SĐT và thêm hai blind index UNIQUE. Xem [tài liệu database](docs/DATABASE.md).
+Database hiện tại có **13 bảng nghiệp vụ, 129 cột và 21 khóa ngoại** (migration head `20261127_0005`), khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng; `20261127_0003` thêm 2FA/thu hồi token cho `users`, `20261127_0004` thêm trạng thái đã đọc cho `notifications`; `20261127_0005` mã hóa CCCD/SĐT và thêm hai blind index UNIQUE. Xem [tài liệu database](docs/database/DATABASE.md).
 
 ## Kiến trúc
 
 ```text
-Client → Route (infrastructure/http) → Use case (application) → Port (domain) ← Repository/adapter (infrastructure) → PostgreSQL
+Client → Route (api) → Use case (application) → Port (domain) ← Repository/adapter (infrastructure) → PostgreSQL
 ```
 
 Route nhận request, kiểm tra dữ liệu và quyền rồi gọi một use case. Use case điều phối nghiệp vụ và quyết định thời điểm commit, chỉ biết giao diện trong `app/domain/ports`. `app/di` ghép use case với triển khai cụ thể. `domain` không import lớp nào khác; `application` chỉ import `domain` và chính nó.
 
 ```text
-app/
-├── main.py            # gọi tao_ung_dung()
-├── config.py
-├── seed.py
-├── application/
-│   ├── use_cases/     # mỗi file một use case, nhóm theo nghiệp vụ
-│   ├── services/      # logic nhiều use case dùng chung
-│   └── schemas/       # Pydantic request/response
-├── domain/
-│   ├── models/        # giá trị nghiệp vụ bất biến
-│   ├── policies/      # quy tắc thuần
-│   ├── ports/         # giao diện phụ thuộc
-│   └── errors.py
-├── infrastructure/
-│   ├── http/          # routes, dependency, middleware, xử lý lỗi
-│   ├── db/            # session, SQL, entities, repositories
-│   ├── security/      # mật khẩu, JWT, OTP, mã hóa
-│   ├── messaging/     # SMTP, SMS mô phỏng
-│   └── gateway/       # liên ngân hàng giả lập
-├── di/                # lắp ráp: application.py, wiring.py, background_export.py
-├── worker/tasks.py    # hàm RQ
-├── static/
-└── templates/
+.
+├── src/backend/
+│   ├── app/
+│   │   ├── main.py                 # tạo FastAPI, đăng ký middleware và router
+│   │   ├── api/                    # routes, dependencies, middleware, errors
+│   │   ├── core/                   # config, logging
+│   │   ├── application/            # use case theo nghiệp vụ (auth, accounts, transfers, ...)
+│   │   │   ├── common/             # logic nhiều use case dùng chung
+│   │   │   └── schemas/            # Pydantic request/response
+│   │   ├── domain/                 # models, policies, ports, errors
+│   │   ├── infrastructure/
+│   │   │   ├── persistence/        # database, base, models, repositories, sql
+│   │   │   ├── security/           # mật khẩu, JWT, OTP, mã hóa
+│   │   │   ├── messaging/          # SMTP, SMS mô phỏng
+│   │   │   └── gateway/            # liên ngân hàng giả lập
+│   │   ├── di/                     # wiring.py, background_export.py
+│   │   ├── worker/tasks.py         # hàm RQ
+│   │   ├── static/
+│   │   └── templates/
+│   ├── migrations/                 # Alembic
+│   ├── scripts/                    # seed, đối soát, khóa local, Postman, sơ đồ DB
+│   ├── tests/
+│   └── Dockerfile, alembic.ini, pytest.ini, requirements.txt
+├── docs/                           # xem docs/README.md
+├── scripts/                        # script hạ tầng cho Docker Compose
+├── docker-compose.yml
+└── .env.example
 ```
+
+Các đường dẫn `app/`, `tests/`, `scripts.*` trong tài liệu được tính từ `src/backend/`. Lệnh Python chạy trong `src/backend/`; `.venv` và `.env` nằm ở thư mục gốc repo.
 
 Tài liệu chi tiết:
 
-- [Kịch bản demo 5–10 phút](docs/DEMO_SCRIPT.md) — thao tác, URL và lời thoại
-- [SRS](docs/SRS.md) — yêu cầu và phạm vi
-- [Use Cases](docs/USE_CASES.md)
-- [Business Flows](docs/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
-- [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
-- [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
-- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 48 endpoint, kịch bản sử dụng và request mẫu
-- [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
-- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 109 request, bao phủ 48 endpoint và kiểm tra số dư thực tế
-- [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BACKEND_DEFENSE.md) — giải thích code, demo Swagger và câu hỏi phản biện
+- [Kịch bản demo 5–10 phút](docs/flows/DEMO_SCRIPT.md) — thao tác, URL và lời thoại
+- [SRS](docs/business-analysis/SRS.md) — yêu cầu và phạm vi
+- [Use Cases](docs/business-analysis/USE_CASES.md)
+- [Business Flows](docs/flows/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
+- [Architecture](docs/architecture/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
+- [Database](docs/database/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
+- [Hướng dẫn API](docs/api/API_GUIDE.md) — danh mục 48 endpoint, kịch bản sử dụng và request mẫu
+- [Triển khai và CI/CD](docs/deployment/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
+- [Collection Postman và báo cáo kiểm thử API](docs/postman/README.md) — 109 request, bao phủ 48 endpoint và kiểm tra số dư thực tế
+- [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/architecture/BACKEND_DEFENSE.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker
 
 Các bước cấu hình dưới đây dành cho cài mới. Nếu `.env` đã có, giữ nguyên file và khóa của DB đang dùng; chỉ chạy lệnh tạo khóa để bổ sung giá trị còn thiếu.
 
 ```powershell
-Copy-Item .env.example .env
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m scripts.generate_local_keys
+Copy-Item .env.example .env
+cd src/backend
+..\..\.venv\Scripts\python.exe -m pip install -r requirements.txt
+..\..\.venv\Scripts\python.exe -m scripts.generate_local_keys
 docker compose up --build -d
 docker compose ps
 ```
@@ -92,13 +99,14 @@ Dockerfile đóng gói backend Python. Nếu database chưa có dữ liệu mẫ
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m scripts.generate_local_keys
+cd src/backend
+..\..\.venv\Scripts\python.exe -m pip install -r requirements.txt
+..\..\.venv\Scripts\python.exe -m scripts.generate_local_keys
 docker compose up -d db
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m app.seed
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+..\..\.venv\Scripts\python.exe -m alembic upgrade head
+..\..\.venv\Scripts\python.exe -m app.seed
+..\..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
 Không chạy đồng thời backend Docker và Uvicorn local trên cùng port 8000.
@@ -106,9 +114,10 @@ Không chạy đồng thời backend Docker và Uvicorn local trên cùng port 8
 ## Migration
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m alembic current
-.\.venv\Scripts\python.exe -m alembic check
+cd src/backend
+..\..\.venv\Scripts\python.exe -m alembic upgrade head
+..\..\.venv\Scripts\python.exe -m alembic current
+..\..\.venv\Scripts\python.exe -m alembic check
 ```
 
 Không dùng `Base.metadata.create_all()` cho production schema.
@@ -116,7 +125,8 @@ Không dùng `Base.metadata.create_all()` cho production schema.
 ## Seed data
 
 ```powershell
-.\.venv\Scripts\python.exe -m app.seed
+cd src/backend
+..\..\.venv\Scripts\python.exe -m app.seed
 ```
 
 Seed idempotent tạo 20 customer/accounts/payees/invoices/notifications cùng giao dịch ledger mẫu.
@@ -124,8 +134,9 @@ Seed idempotent tạo 20 customer/accounts/payees/invoices/notifications cùng g
 Dữ liệu lớn (khách `kh0001`…, cùng mật khẩu customer, tài khoản `20000000xx`), chạy lại không nhân đôi:
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.seed_data --customers 100 --months 12   # ~23.000 bản ghi, ~7.800 giao dịch
-.\.venv\Scripts\python.exe -m scripts.reconcile_balances                      # đối soát số dư với sổ phát sinh
+cd src/backend
+..\..\.venv\Scripts\python.exe -m scripts.seed_data --customers 100 --months 12   # ~23.000 bản ghi, ~7.800 giao dịch
+..\..\.venv\Scripts\python.exe -m scripts.reconcile_balances                      # đối soát số dư với sổ phát sinh
 ```
 
 Credential mặc định local:
@@ -229,15 +240,16 @@ Các lỗi domain gồm `ACCOUNT_NOT_FOUND`, `ACCOUNT_LOCKED`, `INSUFFICIENT_BAL
 ## Test
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/unit                     # unit, không cần database
-.\.venv\Scripts\python.exe -m pytest                                # unit + integration
-.\.venv\Scripts\python.exe -m pytest --cov --cov-fail-under=40      # kèm coverage cho app/
+cd src/backend
+..\..\.venv\Scripts\python.exe -m pytest tests/unit                     # unit, không cần database
+..\..\.venv\Scripts\python.exe -m pytest                                # unit + integration
+..\..\.venv\Scripts\python.exe -m pytest --cov --cov-fail-under=40      # kèm coverage cho app/
 ```
 
 - `tests/unit/` (marker `unit`): service chạy với repository giả, không cần database hay mạng.
 - `tests/integration/` (marker `integration`): tự tạo database riêng `online_banking_test*`, chạy Alembic và reset/seed trước từng case, gọi API qua TestClient; database demo không bị thay đổi. SMTP được thay bằng sender giả.
 
-CI trên GitHub Actions chạy cùng các lệnh này và build Docker image; xem [triển khai và CI/CD](docs/DEPLOYMENT.md).
+CI trên GitHub Actions chạy cùng các lệnh này và build Docker image; xem [triển khai và CI/CD](docs/deployment/DEPLOYMENT.md).
 
 ## Dừng hệ thống
 
@@ -251,4 +263,4 @@ Volume PostgreSQL vẫn được giữ. `docker compose down -v` sẽ xóa toàn
 
 `/dashboard` là HTML tĩnh do FastAPI phục vụ, không React/Node/build. CUSTOMER xem báo cáo cá nhân, tài khoản, lịch sử và tải sao kê; ADMIN/EMPLOYEE xem biểu đồ tổng hợp và số khách chờ KYC. Token chỉ trong bộ nhớ trang; hỗ trợ OTP 2FA, tải lại trang cần đăng nhập lại. Chart.js 4.5.1 dùng CDN cố định và SRI, nếu CDN lỗi vẫn hiện số liệu. Đăng xuất dashboard xóa phiên trên trang, không thu hồi JWT phía server.
 
-CCCD/SĐT trong PostgreSQL được mã hóa Fernet; hai blind index HMAC giữ UNIQUE. `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY` là khóa riêng, bắt buộc từ môi trường. Lệnh tạo khóa chỉ bổ sung giá trị thiếu, không thay khóa đã có. Giữ bản sao khóa trước migration; không ghi khóa thật vào Git. Xem [quản lý khóa, downgrade và HTTPS](docs/DEPLOYMENT.md#mã-hóa-khi-lưu-và-quản-lý-khóa).
+CCCD/SĐT trong PostgreSQL được mã hóa Fernet; hai blind index HMAC giữ UNIQUE. `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY` là khóa riêng, bắt buộc từ môi trường. Lệnh tạo khóa chỉ bổ sung giá trị thiếu, không thay khóa đã có. Giữ bản sao khóa trước migration; không ghi khóa thật vào Git. Xem [quản lý khóa, downgrade và HTTPS](docs/deployment/DEPLOYMENT.md#mã-hóa-khi-lưu-và-quản-lý-khóa).
