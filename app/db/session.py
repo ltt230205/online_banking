@@ -13,10 +13,13 @@ if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
-engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+# hide_parameters keeps bound values (phone, identity number, hashes) out of error messages and logs.
+engine = create_engine(settings.database_url, pool_pre_ping=True, hide_parameters=True, connect_args={"connect_timeout": 5})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 # The synchronous engine remains for Alembic/seed/test setup. API requests use
 # one AsyncSession each, backed by psycopg's asyncio dialect.
-async_engine = create_async_engine(settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+async_engine = create_async_engine(
+    settings.database_url, pool_pre_ping=True, hide_parameters=True, connect_args={"connect_timeout": 5},
+)
 AsyncSessionLocal = async_sessionmaker(bind=async_engine, autoflush=False, expire_on_commit=False)

@@ -5,9 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.routers import accounts, admin, auth, customers, invoices, payees, payments, reports, transactions, transfers
 from app.config import settings
 from app.core.exceptions import AppError, register_exception_handlers
+from app.core.logging import configure_logging
+from app.core.middleware import RequestContextMiddleware
 from app.api.dependencies import get_db
 from app.services.system_service import SystemService
 
+
+configure_logging(settings.log_level)
 
 app = FastAPI(
     title=settings.app_name,
@@ -28,6 +32,7 @@ app = FastAPI(
     ],
 )
 register_exception_handlers(app)
+app.add_middleware(RequestContextMiddleware)
 
 api_prefix = "/api/v1"
 for router in (

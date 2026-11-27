@@ -6,6 +6,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, forbidden
+from app.core.logging import set_current_user_id
 from app.core.security import decode_access_token
 from app.db.session import AsyncSessionLocal
 from app.repositories.rows import UserRow
@@ -33,6 +34,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme), session: AsyncSe
     user = await UserRepository(session).get(user_id)
     if user is None or user.status != "ACTIVE":
         raise AppError("INVALID_TOKEN", "User is unavailable", 401)
+    set_current_user_id(user.id)
     return user
 
 

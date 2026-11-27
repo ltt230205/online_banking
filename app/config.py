@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     smtp_from: str = "Online Banking <no-reply@onlinebanking.local>"
     smtp_timeout_seconds: float = Field(default=10, gt=0, le=60)
     otp_channel: Literal["email", "sms", "both"] = "email"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     @property
     def database_url(self) -> str:

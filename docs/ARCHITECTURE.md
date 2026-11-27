@@ -28,6 +28,12 @@ InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết q
 
 Compose chạy PostgreSQL 17, backend và ChartDB. Backend chạy Alembic trước Uvicorn. ChartDB phục vụ sơ đồ, không xử lý tiền. .env chứa cấu hình local; PostgreSQL dùng volume. Runtime hiện không có Redis/Celery.
 
+## Logging và truy vết request
+
+Log ghi ra stdout dạng JSON một dòng (`app/core/logging.py`): `time` (UTC), `level`, `logger`, `message`, `request_id`, `user_id` và các trường bổ sung. `RequestContextMiddleware` (`app/core/middleware.py`) nhận `X-Request-ID` hợp lệ từ client hoặc sinh mới, trả lại trong response header và ghi một dòng access log gồm `method`, `path` (không có query string), `status`, `duration_ms`. `user_id` được gắn khi `get_current_user` xác thực xong. Mức log chỉnh bằng `LOG_LEVEL`.
+
+Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện thoại đầy đủ vào logger. Lớp bảo vệ thứ hai che các khóa nhạy cảm trong `extra`, chuỗi `Bearer`/JWT, `password=`/`otp=` và dãy từ 9 chữ số trở lên (chỉ giữ 4 số cuối). Engine SQLAlchemy bật `hide_parameters=True` để lỗi SQL không lộ giá trị bind.
+
 ## Data Access Layer kiểu micro-ORM
 
 Ứng dụng vẫn dùng SQLAlchemy để tạo `AsyncEngine`/`AsyncSession` và thực thi câu SQL, nhưng **không dùng ORM model để CRUD**. Alembic và các SQLAlchemy Declarative model trong `app/models/` được giữ để mô tả/kiểm tra schema hiện hữu; runtime API không trả ORM object từ repository.

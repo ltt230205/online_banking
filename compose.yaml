@@ -66,6 +66,7 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
       SMTP_FROM: ${SMTP_FROM:-Online Banking <no-reply@onlinebanking.local>}
       OTP_CHANNEL: ${OTP_CHANNEL:-email}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:

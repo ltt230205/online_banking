@@ -7,9 +7,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Đợt | Phần | Nội dung | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|---|
 | 1 | 0 | Dọn tài liệu và file thừa | Xong | `a3954eb` | Xóa 4 file thừa + drawio; gộp thành `API_GUIDE.md`, `DATABASE.md`; DAL vào `ARCHITECTURE.md`; 0 link chết |
-| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | (commit Phần 1) | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
-| 1 | 2 | Logging có cấu trúc | Đang làm | | |
-| 1 | 3 | Unit test, coverage, CI/CD | Chưa làm | | |
+| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | `fd9d1bd` | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
+| 1 | 2 | Logging có cấu trúc | Xong | (commit Phần 2) | Chỉ dùng stdlib; không thêm thư viện |
+| 1 | 3 | Unit test, coverage, CI/CD | Đang làm | | |
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Chưa làm | | |
 | 2 | 5 | CORS, rate limit, cache, header bảo mật | Chưa làm | | |
 | 3 | 6 | Template sao kê và PDF | Chưa làm | | |
@@ -53,3 +53,5 @@ Chưa có.
 - Phần 0 xong. Xóa: `requirement.txt`, `docs/API_TEST_RESULT_2026-09-26.md`, `scripts/test_all_api_demo.py`, `docs/API_TEST_SCENARIO.md`, `docs/diagrams/online_banking_erd.drawio`. Gộp `API_REFERENCE` + `API_USAGE_GUIDE` (+ phần Swagger/đối chiếu của `API_TEST_SCENARIO`) → `docs/API_GUIDE.md`; `DATABASE_DESIGN` + `ERD` + `DATABASE_DIAGRAM` + `DATABASE_DICTIONARY` → `docs/DATABASE.md`; `DATA_ACCESS_LAYER` → `docs/ARCHITECTURE.md`. Sửa 3 sequence diagram cho đúng từng luồng; đánh dấu `reset-password-flow`, `background-job-flow` chưa triển khai; link 8 sơ đồ luồng từ `FLOWS.md`. Script kiểm link: 12 file `.md`, 0 link chết. pytest 18/18.
 - Phần 1 xong. Thêm `app/services/message_sender.py` (`MessageSender`, `SmtpEmailSender` dùng `smtplib` qua `asyncio.to_thread`, `MockSmsSender`), `app/core/masking.py`; `NotificationService.send_otp/send_email` gửi sau commit, lỗi gửi → log + audit `NOTIFICATION_DELIVERY_FAILED`. Gỡ log OTP rõ. Email: OTP transfer/payment, transfer/payment thành công, KYC duyệt/từ chối. Mailpit `axllent/mailpit:v1.34.0` trong compose. Không migration (`notifications.event_type` không có CHECK). pytest 25/25 (18 cũ + 7 mới). Đã gửi thử 1 email thật tới Mailpit local, tiếng Việt hiển thị đúng; không chạm DB demo.
 - Hạn chế Phần 1: gửi SMTP chạy trong request (tối đa `SMTP_TIMEOUT_SECONDS`=10s nếu SMTP treo); SMS chỉ mô phỏng; email thành công chỉ gửi người chuyển, không gửi người nhận.
+- Phần 2 xong. `app/core/logging.py` (JsonFormatter, LogRecordFactory gắn `request_id`/`user_id`, che khóa nhạy cảm và mẫu Bearer/JWT/`password=`/dãy ≥9 chữ số), `app/core/middleware.py` (ASGI thuần, `X-Request-ID`, access log). Tắt `uvicorn.access`, Dockerfile thêm `--no-access-log`. SQLAlchemy `hide_parameters=True`. `alembic/env.py` dùng `disable_existing_loggers=False` (trước đó Alembic chạy trong pytest tắt logger của app). pytest 30/30 (18 cũ + 7 Phần 1 + 5 Phần 2). Chạy thử uvicorn thật: log JSON đúng định dạng.
+- Phát hiện có sẵn từ baseline `dev` (đã kiểm chứng bằng worktree, chưa sửa): chạy `uvicorn app.main:app` trên Windows KHÔNG có `--reload` thì `/health` trả 503 (psycopg async không chạy trên Proactor loop mà uvicorn tạo). Có `--reload` thì chạy được nhưng request đầu mất ~5,1 s; nghi do `POSTGRES_HOST=localhost` thử IPv6 trước, chưa kiểm chứng. Docker (Linux) không bị.
