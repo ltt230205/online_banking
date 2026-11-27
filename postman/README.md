@@ -26,12 +26,14 @@ Chuẩn bị hóa đơn và environment mới trước mỗi lần chạy:
 
 Trong Postman, chọn **Import** rồi nhập hai file:
 
-1. [online_banking.postman_collection.json](online_banking.postman_collection.json).
+1. `.venv/postman.local.collection.json` tại repo root, là collection Desktop vừa được chuẩn bị. Bản này có cùng 109 request/assertion và nhúng CSV mẫu trong body multipart của request 83 để không phụ thuộc đường dẫn file hoặc quyền đọc file ngoài working directory của Postman.
 2. `.venv/postman.local.environment.json` tại repo root, là environment vừa được script chuẩn bị.
 
 Chọn environment **Online Banking local**, mở collection **Online Banking — API regression**, bấm **Run** và chạy toàn bộ folder theo thứ tự. Không chạy song song hoặc đảo thứ tự vì ID, token và OTP được lấy từ response trước đó. Tài khoản/OTP dùng biến cục bộ của lượt chạy, không ghi vào báo cáo.
 
 File [environment mẫu](online_banking.local.postman_environment.json) chỉ có credential demo mặc định. Environment thực tế nằm trong `.venv` để giữ các giá trị cấu hình local ngoài Git. Muốn chạy lại sau khi đã trả hóa đơn, chạy `--prepare-only` và nhập/cập nhật environment mới.
+
+[Collection public](online_banking.postman_collection.json) tiếp tục dùng cho Newman và làm bản nguồn; nếu import trực tiếp bản public vào Desktop, request 83 cần chọn lại file [invoice_import_sample.csv](../docs/templates/invoice_import_sample.csv) từ máy của bạn. Dùng bản Desktop đã chuẩn bị ở trên để chạy toàn bộ collection mà không phải chọn file.
 
 ## Báo cáo
 

@@ -5,6 +5,7 @@ Use --prepare-only to create a fresh environment for the Postman desktop Runner.
 """
 
 import argparse
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -24,7 +25,37 @@ from scripts.build_postman_collection import build, normalize
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".venv"
 ENVIRONMENT = LOCAL / "postman.local.environment.json"
+DESKTOP_COLLECTION = LOCAL / "postman.local.collection.json"
 METADATA = LOCAL / "postman.run.metadata.json"
+
+
+def desktop_collection(collection: dict) -> dict:
+    """Bundle the public sample CSV as multipart text so Desktop needs no local file permissions.
+
+    Keep the public/Newman collection unchanged; only the generated local copy uses
+    an inline multipart body instead of a machine-dependent file path.
+    """
+    result = deepcopy(collection)
+    sample = ROOT / "docs/templates/invoice_import_sample.csv"
+    for group in result["item"]:
+        for item in group["item"]:
+            request = item["request"]
+            body = request.get("body", {})
+            if body.get("mode") != "formdata":
+                continue
+            parts = body.get("formdata", [])
+            if len(parts) != 1 or parts[0].get("type") != "file" or (ROOT / parts[0]["src"]).resolve() != sample.resolve():
+                raise ValueError("Desktop bundling supports only the repository's public CSV sample")
+            boundary = "OnlineBankingSample" + secrets.token_hex(12)
+            request["header"] = [h for h in request["header"] if h["key"].lower() != "content-type"]
+            request["header"].append({"key": "Content-Type", "value": "multipart/form-data; boundary=" + boundary})
+            request["body"] = {"mode": "raw", "raw": (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="file"; filename="invoice_import_sample.csv"\r\n'
+                "Content-Type: text/csv\r\n\r\n" + sample.read_text(encoding="utf-8")
+                + f"\r\n--{boundary}--\r\n"
+            )}
+    return result
 
 
 def prepare() -> None:
@@ -53,8 +84,8 @@ def prepare() -> None:
             "AND status='ACTIVE' AND NOT is_deleted)"
         )).scalar_one():
             raise SystemExit("Missing seeded destination account 1000000002.")
-        # The backend has no invoice creation API. Prepare a dedicated bill for
-        # this test run rather than reusing/altering an already-paid invoice.
+        # Prepare a dedicated bill before the collection starts, without reusing
+        # or altering an already-paid invoice. API invoice creation is tested later.
         connection.execute(text(
             "INSERT INTO invoices(customer_id, invoice_code, provider_code, service_type, "
             "customer_reference, billing_period, amount, currency, due_date, status) "
@@ -74,6 +105,7 @@ def prepare() -> None:
         if value["key"] in local_values:
             value["value"] = local_values[value["key"]]
     ENVIRONMENT.write_text(json.dumps(environment, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    DESKTOP_COLLECTION.write_text(json.dumps(desktop_collection(collection), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     operations = {(method.upper(), normalize(path)) for path, methods in app.openapi()["paths"].items()
                   for method in methods if method in {"get", "post", "put", "delete", "patch"}}
     operations.add(("POST", "/api/v1/auth/token"))
@@ -91,6 +123,7 @@ def prepare() -> None:
     }, indent=2) + "\n", encoding="utf-8")
     print(f"Prepared fresh invoice {invoice_code}; {len(operations)} API operations.", flush=True)
     print(f"Postman environment: {ENVIRONMENT}", flush=True)
+    print(f"Postman Desktop collection: {DESKTOP_COLLECTION}", flush=True)
 
 
 def main() -> int:

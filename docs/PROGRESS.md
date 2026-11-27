@@ -18,7 +18,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c`, `8657dd9` | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Xong | `229cf9c` | Migration `20261127_0005`; Fernet + 2 blind index; OTP key riêng, tương thích mã cũ còn hạn; pytest 135/135 |
 | 5 | 11 | Dashboard tài chính | Xong | `128ba12` | HTML tĩnh, Chart.js CDN có SRI; 2 endpoint đã duyệt; pytest 137/137; Chromium 3 vai trò/2FA/PDF/mobile/XSS/CDN lỗi đạt |
-| 5 | 12 | Tài liệu, Postman, kịch bản demo | Xong | commit Phần 12 | Tài liệu/ERD/ChartDB và kịch bản 8–9 phút; pytest 137/137, Newman 109/109 request, 48/48 endpoint, 229/229 assertion |
+| 5 | 12 | Tài liệu, Postman, kịch bản demo | Xong | `fc07f8b` | Tài liệu/ERD/ChartDB và kịch bản 8–9 phút; pytest cuối đợt 137/137, Newman 109/109 request, 48/48 endpoint, 229/229 assertion |
 
 ## Số liệu mới nhất
 
@@ -26,7 +26,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 137/137 đạt: 52 unit + 85 integration (18 test cũ đạt) | Cuối Phần 12; lượt cuối 118,50 s, không skip; 52 unit chạy riêng không DB cũng đạt |
+| pytest | 138/138 đạt: 52 unit + 86 integration (18 test cũ đạt) | Sau chuẩn bị Postman Desktop; 115,58 s, không skip; thêm test multipart CSV không cần file cục bộ |
 | Coverage `app/` | 88,37% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
 | Postman/Newman | 109/109 request, 48/48 endpoint, 229/229 assertion | Cuối Đợt 5 (`postman/results/latest.md`), backend local + worker RQ trong Docker |
 | Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
@@ -169,8 +169,17 @@ Kết quả triển khai khớp kế hoạch: **13 bảng / 129 cột / 21 FK / 
 ## Bàn giao sau Đợt 5
 
 - Code hoàn thành Phần 0–12; những mục Xong có hạn chế ở các đợt cũ vẫn giữ ghi chú, không tự tuyên bố CI đã chạy trên GitHub.
-- Commit theo phần: `229cf9c` (mã hóa), `128ba12` (dashboard), commit tài liệu của Phần 12. Nhánh `feature/missing-requirements`, **không push**.
+- Commit theo phần: `229cf9c` (mã hóa), `128ba12` (dashboard), `fc07f8b` (tài liệu Phần 12). Nhánh `feature/missing-requirements`, **không push**.
 - Migration: `python -m alembic upgrade head`; hạ mã hóa bằng `python -m alembic downgrade 20261127_0004` với đúng khóa, dừng app/worker và backup trước. Hạ cấp trả CCCD/SĐT về bản rõ và thu hồi OTP v2 chưa dùng. Schema và các cột mới đã được duyệt trước migration.
 - Biến mới: `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY`. Lệnh `python -m scripts.generate_local_keys` đã chạy local; chỉ điền khóa thiếu, không in/đổi khóa cũ. Khi cài mới sau pip install, copy mẫu .env một lần rồi chạy lệnh này; khi DB đã mã hóa không tạo lại hoặc chép đè khóa. Khóa thật không nằm trong Git.
 - Demo: mở `/dashboard`, dùng kh0001 để thấy biểu đồ 12 tháng, dùng admin/employee để xem báo cáo/KYC chờ; hướng dẫn đầy đủ ở `DEMO_SCRIPT.md`. API export và các luồng reset/2FA/job còn dùng Swagger/Postman theo API_GUIDE, không mở rộng dashboard thành app giao dịch.
 - Giới hạn: CI GitHub chưa chạy vì chưa push; liên ngân hàng/SMS là mock; chưa có xoay khóa tự động; Chart.js cần CDN để vẽ (mất CDN vẫn có số liệu); JWT thu hồi theo giây; worker chết có độ trễ heartbeat, log RQ còn văn bản; chưa refresh token, idempotency hoặc tự dọn PENDING. Đây là các giới hạn có ghi rõ, không phải hạng mục Đợt 5 bị bỏ dở.
+
+### 27/11/2026, chuẩn bị Postman Desktop và dọn repo
+
+- Người dùng yêu cầu test trên Postman đang mở và dọn phần thừa. Xác nhận process Postman đang chạy, API health kết nối DB, Redis/Mailpit/worker hoạt động. Phiên này không có `node_repl` mà skill computer-use yêu cầu; tìm tích hợp Postman không có kết quả. Không thao tác hoặc tự nhận đã chạy Postman GUI.
+- `scripts.run_postman_tests --prepare-only` tạo thêm `.venv/postman.local.collection.json` cho Desktop: cùng 109 request/assertion, request 83 nhúng CSV mẫu trong multipart raw để không phụ thuộc đường dẫn hoặc quyền đọc file của Postman. Collection public và Newman vẫn giữ cách upload file gốc. Sửa comment cũ nói chưa có API tạo invoice. Hướng dẫn Import trong `postman/README.md` đã cập nhật.
+- Test mới gửi đúng body multipart Desktop qua FastAPI: 4 dòng hợp lệ, dry_run, không tạo hóa đơn. Toàn bộ pytest **138/138**, 52 unit + 86 integration, coverage **88,37%**. Smoke bằng Newman engine chỉ đăng nhập admin + import dry_run: **2 request / 4 assertion đạt**, không chạy thêm bộ chuyển tiền/thanh toán. Báo cáo 109/109 và 229/229 trong `postman/results` vẫn là lượt toàn bộ Đợt 5, không thay bằng lượt smoke này.
+- Chuẩn bị mới hóa đơn `INV-PM-B1F1BF8BE47A` và environment/collection local để người dùng Run trong Desktop. Chưa trừ tiền khi prepare; Run cả bộ sẽ thực hiện giao dịch tổng giảm nguồn 425.000 VND như README. Không reset số dư hoặc dữ liệu hiện tại.
+- Dọn ra ngoài repo **33 mục cũ**: 2 file bàn giao chưa track (nội dung trạng thái cũ đã bị PROGRESS thay thế), bản sao source trước compact, profile Chromium kiểm thử, helper/bundle ChartDB tải tạm, log/PID cũ, ảnh/PDF/QA script và dump DB dự phòng. Chuyển thêm **18 thư mục cache** cùng file coverage và log test cuối; **53 mục** có manifest, kiểm tra tất cả đường dẫn dự phòng tồn tại.
+- Bản dự phòng nằm tại `D:\PTPMHDV\online_banking_backups\cleanup-20261127-215959` (ngoài repo), file `manifest.json` lưu đường dẫn gốc/đích để phục hồi. Giữ nguyên source app/test/migration, tài liệu còn đúng, ChartDB, Postman/results, `.env`, các khóa, database, dependency `.venv`, Newman runner và log/PID của server đang chạy. Hai module export lại import nhỏ trong app được giữ theo ràng buộc không xóa code app và tránh phá import tương thích.
