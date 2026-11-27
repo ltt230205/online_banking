@@ -1,6 +1,6 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 31. Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 32 (thêm `GET /api/v1/catalogs` ở Đợt 2). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
@@ -11,7 +11,7 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 31 endpoint
+## Danh mục 32 endpoint
 
 ### Hệ thống và xác thực (6)
 
@@ -82,6 +82,12 @@ Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường v�
 
 Các API trả mảng ở nhóm quản trị dùng `page` và `page_size` nhưng **không kèm `total`**; khác với `GET /transactions`.
 
+### Danh mục (1)
+
+| # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
+|---:|---|---|---|
+| 32 | `GET /api/v1/catalogs` | Đã đăng nhập | Dữ liệu tham chiếu cho bộ lọc và validate: `banks` (mã nội bộ `OUR_BANK`/`LOCAL`, mã liên ngân hàng mock), `invoice_providers` (nhà cung cấp + loại dịch vụ đang có hóa đơn), `service_types`, `invoice_statuses`, `transaction_types`, `transaction_statuses`, `account_types`, `kyc_statuses`. Cache Redis 1 giờ. |
+
 ## Ví dụ luồng sử dụng
 
 1. `POST /auth/register` → nhân viên/quản trị viên `PUT /admin/customers/{id}/kyc` với `VERIFIED` → `POST /auth/login` lấy token.
@@ -108,7 +114,7 @@ Lỗi do ứng dụng trả về theo dạng:
 {"success": false, "error": {"code": "INSUFFICIENT_BALANCE", "message": "Account balance is insufficient"}}
 ```
 
-Thông thường: `401` thiếu/token sai hoặc hết hạn; `403` sai role, truy cập tài nguyên không được phép hoặc KYC chưa được duyệt; `404` không tìm thấy hồ sơ/tài nguyên; `409` xung đột nghiệp vụ như hóa đơn đã trả, số dư không đủ hay version thay đổi; `422` dữ liệu không hợp lệ (có thêm `error.details` đối với lỗi kiểm tra request); `503` DB không khả dụng tại `/health`. Mã lỗi cụ thể phụ thuộc điều kiện bị vi phạm.
+Thông thường: `401` thiếu/token sai hoặc hết hạn; `403` sai role, truy cập tài nguyên không được phép hoặc KYC chưa được duyệt; `404` không tìm thấy hồ sơ/tài nguyên; `409` xung đột nghiệp vụ như hóa đơn đã trả, số dư không đủ hay version thay đổi; `422` dữ liệu không hợp lệ (có thêm `error.details` đối với lỗi kiểm tra request); `429` vượt rate limit (`RATE_LIMITED`, xem header `Retry-After`; đăng nhập 10 lần/phút/IP, mỗi `verify-otp` 10 lần/phút/IP); `503` DB không khả dụng tại `/health`. Mã lỗi cụ thể phụ thuộc điều kiện bị vi phạm.
 
 ## Gọi API trong Swagger và PowerShell
 
@@ -228,7 +234,7 @@ Response của hai API khởi tạo có `status: PENDING` và ID tương ứng (
 - Chỉ giao dịch `SUCCESS` có bút toán trong sao kê và báo cáo thu/chi. Khởi tạo `PENDING` không thay đổi số dư.
 - `/reports/me/summary.transaction_count` đếm **bút toán giao dịch** trên tài khoản khách hàng, nên không nhất thiết bằng số giao dịch trong `/transactions`.
 - `DELETE /payees/{id}` là xóa mềm: bản ghi vẫn có trong database để phục vụ lịch sử, nhưng không còn trong danh sách người thụ hưởng.
-- Thứ tự kiểm thử đầy đủ 31 endpoint, ca âm và đối chiếu số dư trước/sau có trong [collection Postman](../postman/README.md).
+- Thứ tự kiểm thử đầy đủ 32 endpoint, ca âm và đối chiếu số dư trước/sau có trong [collection Postman](../postman/README.md).
 
 ## Đối chiếu kết quả sau kịch bản B và C
 

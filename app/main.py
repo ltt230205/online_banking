@@ -1,12 +1,17 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.routers import accounts, admin, auth, customers, invoices, payees, payments, reports, transactions, transfers
+from app.api.routers import (
+    accounts, admin, auth, catalogs, customers, invoices, payees, payments, reports, transactions, transfers,
+)
 from app.config import settings
 from app.core.exceptions import AppError, register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.core.rate_limit import limiter, rate_limit_exceeded_handler
 from app.api.dependencies import get_db
 from app.services.system_service import SystemService
 
@@ -28,10 +33,24 @@ app = FastAPI(
         {"name": "Payments"},
         {"name": "Reports"},
         {"name": "Admin"},
+        {"name": "Catalogs"},
         {"name": "System"},
     ],
 )
 register_exception_handlers(app)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+# Starlette runs the last added middleware first: request context → CORS → security headers → app.
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=False,  # Bearer tokens in the Authorization header; no cookies
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "Retry-After"],
+    max_age=600,
+)
 app.add_middleware(RequestContextMiddleware)
 
 api_prefix = "/api/v1"
@@ -46,6 +65,7 @@ for router in (
     payments.router,
     reports.router,
     admin.router,
+    catalogs.router,
 ):
     app.include_router(router, prefix=api_prefix)
 

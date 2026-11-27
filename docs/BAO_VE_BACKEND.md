@@ -342,9 +342,22 @@ Repository không commit; phần lớn commit nằm ở service. OtpService có 
 | 404 | Không tìm thấy tài nguyên | ACCOUNT_NOT_FOUND |
 | 409 | Xung đột trạng thái/điều kiện | INSUFFICIENT_BALANCE, VERSION_CONFLICT |
 | 422 | Dữ liệu đầu vào không hợp lệ | Số tiền âm, OTP sai định dạng |
+| 429 | Vượt rate limit | RATE_LIMITED |
 | 503 | Database không sẵn sàng ở health | DATABASE_UNAVAILABLE |
 
 Không có handler tổng quát chuyển mọi exception thành AppError. Lỗi bất ngờ vẫn có thể thành HTTP 500. Dependency database vẫn rollback transaction đang mở khi exception đi qua.
+
+### Các lớp bảo vệ HTTP: SQL injection, XSS, CSRF, CORS, rate limit
+
+**SQL injection.** Mọi giá trị do client gửi đi vào SQL dưới dạng bind parameter (`:name`); psycopg gửi giá trị tách khỏi câu lệnh nên giá trị không bao giờ được hiểu là cú pháp SQL. Phần không thể bind (tên bảng, tên cột, chiều sắp xếp) chỉ lấy từ whitelist trong code: `where()` từ chối khóa lọc ngoài danh sách, `update_versioned()` chỉ nhận bảng/cột trong `VERSIONED_COLUMNS`. Pydantic ép kiểu ID là số nguyên và validate body trước khi tới repository. Engine bật `hide_parameters=True` để lỗi SQL không lộ giá trị.
+
+**XSS.** API trả JSON với `Content-Type: application/json` và header `X-Content-Type-Options: nosniff`, nên trình duyệt không đoán lại kiểu nội dung thành HTML. Trang HTML do backend phục vụ (template sao kê ở Phần 6, dashboard ở Phần 11) dùng Jinja2 autoescape và CSP `default-src 'self'`: script lạ hoặc inline script bị trình duyệt chặn. Riêng `/docs`, `/redoc` được nới cho bundle Swagger/ReDoc từ jsDelivr và inline script khởi tạo của FastAPI. `X-Frame-Options: DENY` và `frame-ancestors 'none'` chống clickjacking; `Referrer-Policy: no-referrer` không gửi URL ra ngoài.
+
+**CSRF.** CSRF lợi dụng việc trình duyệt **tự gửi cookie** kèm request do trang khác tạo ra. Backend không dùng cookie phiên: JWT đi trong header `Authorization: Bearer`, trang khác không thể tự gắn header này. CORS chỉ cho các origin trong `CORS_ORIGINS`, `allow_credentials=False`; production từ chối `*` ngay khi khởi động. Vì vậy không cần CSRF token. Nếu sau này lưu token trong cookie thì phải thêm `SameSite`, CSRF token và kiểm tra `Origin`.
+
+**Rate limit.** slowapi đếm theo IP trên Redis: đăng nhập JSON và form OAuth2 dùng chung 10 lần/phút, mỗi endpoint `verify-otp` 10 lần/phút (mỗi OTP còn giới hạn 5 lần sai riêng). Vượt ngưỡng trả HTTP 429, `RATE_LIMITED`, header `Retry-After`. Redis lỗi thì slowapi chuyển sang bộ đếm trong bộ nhớ của tiến trình. Sau reverse proxy cần truyền IP thật của client, nếu không mọi client sẽ chung một IP.
+
+**Cache.** Báo cáo cá nhân cache 60 s, báo cáo admin 30 s, danh mục 1 giờ trên Redis. Sau commit một giao dịch SUCCESS, service xóa cache báo cáo của khách ở cả hai đầu và báo cáo admin. Mọi lệnh Redis có timeout 200 ms; lỗi thì bỏ qua Redis 30 s và đọc thẳng PostgreSQL, nên Redis chết không làm hỏng API. Xử lý chuyển tiền không bao giờ đọc số dư từ cache.
 
 ## 14 Kiểm thử và triển khai
 
@@ -395,7 +408,7 @@ Alembic là quản lý phiên bản schema, seed là tạo/cập nhật dữ li�
 
 Cách diễn đạt: “Trong phạm vi hiện tại, em đã làm X bằng đoạn code Y. Để đáp ứng trường hợp Z, cần bổ sung A và B.” Trả lời theo hành vi thực tế, không xem sự tồn tại của bảng hoặc sơ đồ là bằng chứng chức năng đã chạy.
 
-Refresh, Celery và idempotency chưa triển khai; schema gọn đã bỏ các bảng dự phòng của thiết kế cũ. Code chuyển tiền/thanh toán hiện chủ yếu tạo PENDING rồi chuyển SUCCESS; không tự đi qua mọi trạng thái có trong CHECK constraint. Tài liệu cũ liệt kê 30 endpoint; hiện có thêm GET auth/me, nên tổng là 31 cặp method/path do ứng dụng định nghĩa, gồm một endpoint token ẩn và hai endpoint hệ thống. Không tính route tài liệu tự sinh trong số này.
+Refresh và idempotency chưa triển khai; schema gọn đã bỏ các bảng dự phòng của thiết kế cũ. Code chuyển tiền/thanh toán hiện chủ yếu tạo PENDING rồi chuyển SUCCESS; không tự đi qua mọi trạng thái có trong CHECK constraint. Tài liệu cũ liệt kê 30 endpoint; sau đó có thêm GET auth/me (31) và GET catalogs, tổng 32 cặp method/path do ứng dụng định nghĩa, gồm một endpoint token ẩn và hai endpoint hệ thống. Không tính route tài liệu tự sinh trong số này.
 
 ## 16 Kịch bản demo Swagger trong khoảng 6 phút
 

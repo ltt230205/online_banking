@@ -4,6 +4,7 @@ import secrets
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.cache import invalidate_reports
 from app.config import settings
 from app.core.exceptions import AppError, forbidden, not_found
 from app.repositories.account_repository import AccountRepository
@@ -105,6 +106,7 @@ class PaymentService:
             user.id, "PAYMENT_SUCCESS", "Thanh toán thành công", f"Hóa đơn {locked_invoice.invoice_code} đã được thanh toán.",
         )
         await self.session.commit()
+        await invalidate_reports(locked_account.customer_id)
         await notifications.send_email(
             user_id=user.id, email=user.email, subject="Thanh toán hóa đơn thành công", event_type="PAYMENT_SUCCESS",
             body=(

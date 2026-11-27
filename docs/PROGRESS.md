@@ -10,8 +10,8 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | `fd9d1bd`, `9ddeb9e` | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
 | 1 | 2 | Logging có cấu trúc | Xong | `b0c3a5b` | Chỉ dùng stdlib; không thêm thư viện |
 | 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | `1077674` | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
-| 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | (commit Phần 4) | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
-| 2 | 5 | CORS, rate limit, cache, header bảo mật | Đang làm | | |
+| 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | `98704cc` | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
+| 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | (commit Phần 5) | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
 | 3 | 6 | Template sao kê và PDF | Chưa làm | | |
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Chưa làm | | |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Chưa làm | | |
@@ -22,24 +22,25 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026, cuối Đợt 1 (sau commit Phần 3).
+Đo ngày 27/11/2026, cuối Đợt 2 (sau commit Phần 5).
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 77/77 đạt: 47 unit + 30 integration (18 test cũ đạt đủ) | `TEST_POSTGRES_DB=online_banking_test_claude` |
-| Coverage `app/` | 89,2% (toàn bộ), 42,2% (chỉ unit) | `pytest --cov`, ngưỡng CI 40% |
-| Postman/Newman | 69/69 request, 31/31 endpoint, 138/138 assertion | Lượt 27/11/2026 19:52 (`postman/results/latest.md`), backend local `--reload`, DB demo |
-| Bảng | 13 (không tính `alembic_version`) | Không đổi trong Đợt 1 |
+| pytest | 94/94 đạt: 47 unit + 47 integration (18 test cũ đạt đủ) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| Coverage `app/` | 89,5% (toàn bộ), 40,1% (chỉ unit) | `pytest --cov`, ngưỡng CI 40% áp cho lượt toàn bộ |
+| Postman/Newman | 71/71 request, 32/32 endpoint, 143/143 assertion | Lượt 27/11/2026 20:1x (`postman/results/latest.md`), backend local `--reload`, rate limit bật trên Redis |
+| Bảng | 13 (không tính `alembic_version`) | Không đổi |
 | Cột | 124 | Không đổi |
 | Khóa ngoại | 21 | Không đổi |
-| Endpoint | 31 | Không đổi |
+| Endpoint | 32 | 31 trong OpenAPI + `/auth/token` ẩn; mới: `GET /api/v1/catalogs` |
 | Migration head | `20261126_0002` | Không đổi |
+| Dữ liệu demo | 23.566 bản ghi (13 bảng), 7.830 giao dịch | Sau seed bulk 100 × 12 |
 
 ## Bảng, cột, endpoint mới và lý do
 
 | Loại | Tên | Phần | Lý do | Trạng thái |
 |---|---|---|---|---|
-| Endpoint | `GET /api/v1/catalogs` | 5 | Yêu cầu cache "danh mục" nhưng repo chưa có endpoint danh mục. Trả mã ngân hàng, nhà cung cấp/loại hóa đơn, loại/trạng thái giao dịch; Phần 7 (validate import) và Phần 11 (bộ lọc dashboard) dùng lại. Được duyệt 27/11/2026 | Kế hoạch |
+| Endpoint | `GET /api/v1/catalogs` | 5 | Yêu cầu cache "danh mục" nhưng repo chưa có endpoint danh mục. Trả mã ngân hàng, nhà cung cấp/loại hóa đơn, loại/trạng thái giao dịch; Phần 7 (validate import) và Phần 11 (bộ lọc dashboard) dùng lại. Được duyệt 27/11/2026 | Đã tạo |
 
 ## Nhật ký
 
@@ -66,3 +67,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 - Được duyệt: khách bulk riêng `kh0001…`; thêm `GET /api/v1/catalogs`; rate limit 10/phút/IP cho login+token và verify-otp, 3/phút cho forgot-password; image `redis:8-alpine`.
 - Phần 4 xong. `scripts/seed_bulk.py` (kế hoạch tất định + mô phỏng sổ phát sinh theo thời gian), `scripts/seed_data.py` nhận `--customers/--months/--seed`, `scripts/reconcile_balances.py`. Test bắt được lỗi trùng `transaction_code` khi chạy thêm khách → mã gồm chỉ số khách đầu lô. 3 test mới; pytest 80/80. Đã dump DB demo vào scratchpad trước khi chạy (không commit), rồi seed DB demo 100 × 12: +23.200 bản ghi (users 100, customers 100, kyc_requests 100, accounts 96, payees 192, transactions 7.813, entries 10.026, invoices 2.304, payments 2.077, notifications 196, audit 196), chạy trong ~4 s. Đối soát 116 tài khoản / 10.050 bút toán: khớp; cảnh báo chỉ ở 18 tài khoản demo cũ không có bút toán mở đầu.
+- Phần 5 xong. `app/common/cache.py` (Redis asyncio, timeout 200 ms, bỏ qua Redis 30 s khi lỗi, client theo event loop, dựng lại Decimal/date từ type hint), `ReportService` cache 60 s/30 s, xóa cache sau commit SUCCESS ở transfer (cả hai đầu) và payment. `app/core/rate_limit.py` (slowapi, Redis, in-memory fallback, `swallow_errors`), login + `/auth/token` chung 10/phút, mỗi verify-otp 10/phút, handler 429 `RATE_LIMITED` + `Retry-After`. `SecurityHeadersMiddleware` (nosniff, DENY, no-referrer, CSP cho HTML; CSP nới cho `/docs`), `CORSMiddleware` theo `CORS_ORIGINS`, production cấm `*`. Endpoint `GET /api/v1/catalogs` (router/service/repository/schema), cache 1 giờ; test so giá trị với CHECK constraint qua `pg_constraint`. Redis trong compose (healthcheck, volume) và CI. Postman thêm 2 request (70, 71); sửa `postman/run_collection.cjs` đang cố định 69 request. Mục SQLi/XSS/CSRF/CORS/rate limit/cache trong `BAO_VE_BACKEND.md`. 14 test mới; pytest 94/94.
+- Kiểm tra trên server thật: đăng nhập thứ 11 trong 1 phút → 429 (bộ đếm trên Redis); dừng Redis → login, `/reports/me/summary`, `/catalogs` vẫn 200 (request đầu 0,2 s do timeout, sau đó ~10 ms), log `Redis unavailable, cache bypassed`.
+- Sự cố trong phiên: lượt Newman đầu của Phần 5 trả 404 cho `/catalogs` vì server uvicorn của Phần 3 (reloader + worker) vẫn chạy ngầm và cùng giữ cổng 8000 trên Windows; tôi chỉ dừng được tiến trình cha lúc đó. Đã dừng các tiến trình mồ côi do chính phiên này tạo (gồm một tiến trình từ lần thử cổng 8013), từ nay dừng bằng `taskkill /T`. Tổng cộng Phần 5 chạy Newman 3 lượt trên DB demo (1 lượt lỗi 404 vẫn trừ tiền các bước trước đó), mỗi lượt đạt trừ 425.000 VND.
+- Lưu ý: unit-only coverage 40,1%, sát ngưỡng 40%; CI áp ngưỡng cho lượt chạy toàn bộ (89,5%) nên không fail, nhưng `pytest tests/unit --cov-fail-under=40` riêng lẻ sẽ dễ fail khi thêm code.

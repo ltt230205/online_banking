@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, require_roles
+from app.core.rate_limit import OTP_VERIFY_LIMIT, limiter
 from app.repositories.rows import UserRow
 from app.schemas.transaction import OtpVerifyRequest, PendingActionResponse, TransactionResponse, TransferRequest
 from app.services.transfer_service import TransferService
@@ -27,7 +28,9 @@ async def create_transfer(
 
 
 @router.post("/{transaction_id}/verify-otp", response_model=TransactionResponse)
+@limiter.limit(OTP_VERIFY_LIMIT)
 async def verify_transfer(
+    request: Request,
     transaction_id: int,
     data: OtpVerifyRequest,
     user: UserRow = Depends(require_roles("CUSTOMER")),

@@ -1,10 +1,10 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T19:52:11.722233+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T20:15:01.906772+07:00.
 
-- Request: 69/69 đạt.
-- Endpoint: 31/31 đạt.
-- Assertion: 138/138 đạt.
+- Request: 71/71 đạt.
+- Endpoint: 32/32 đạt.
+- Assertion: 143/143 đạt.
 - Schema: 13 bảng, 124 cột, 21 khóa ngoại.
 
 Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu token, OTP, mật khẩu hoặc body đăng nhập.
@@ -80,3 +80,5 @@ Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu
 | 67 Delete payee again | 404 | 404 | PASS |
 | 68 Admin transaction report | 200 | 200 | PASS |
 | 69 Audit events | 200 | 200 | PASS |
+| 70 Catalogs | 200 | 200 | PASS |
+| 71 Catalogs require login | 401 | 401 | PASS |

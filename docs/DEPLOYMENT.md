@@ -8,6 +8,7 @@ Tài liệu mô tả cách chạy backend ở máy local, trên một server b�
 |---|---|---|---|
 | `db` | `postgres:17-alpine` | `5433` → 5432 | Dữ liệu nghiệp vụ, volume `postgres_data` |
 | `backend` | build từ `Dockerfile` hoặc `ghcr.io/<owner>/online_banking` | `8000` | FastAPI; container chạy `alembic upgrade head` rồi Uvicorn |
+| `redis` | `redis:8.12-alpine` | `6379` | Cache báo cáo/danh mục, bộ đếm rate limit; volume `redis_data`. API vẫn chạy nếu Redis dừng |
 | `mailpit` | `axllent/mailpit:v1.34.0` | `1025` SMTP, `8025` web | Hộp thư nhận OTP và thông báo khi dev/demo |
 | `chartdb` | `ghcr.io/chartdb/chartdb:1.20.1` | `8080` | Xem sơ đồ database, không xử lý tiền |
 
@@ -26,6 +27,9 @@ Sao chép `.env.example` thành `.env` rồi sửa. **Không commit `.env`.** Do
 | `SMTP_HOST_DOCKER`, `SMTP_PORT_DOCKER` | `mailpit`, `1025` | SMTP mà container backend dùng |
 | `OTP_CHANNEL` | `email` | `email`, `sms` (mô phỏng) hoặc `both` |
 | `LOG_LEVEL` | `INFO` | Log JSON ra stdout |
+| `REDIS_URL` / `REDIS_URL_DOCKER` | `redis://127.0.0.1:6379/0` / `redis://redis:6379/0` | Host / container |
+| `CORS_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Danh sách origin, phân tách dấu phẩy; production không chấp nhận `*` |
+| `RATE_LIMIT_ENABLED`, `CACHE_ENABLED` | `true` | Tắt khi cần debug; pytest tắt mặc định |
 | `SEED_*_PASSWORD` | mật khẩu demo | Chỉ cho database demo |
 
 Tạo secret ngẫu nhiên:
@@ -40,7 +44,7 @@ Gửi email thật qua Gmail miễn phí: bật xác minh 2 bước, tạo **App
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up -d db mailpit
+docker compose up -d db redis mailpit
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.seed
@@ -77,7 +81,7 @@ bank.example.com {
 }
 ```
 
-Nginx với Certbot cũng tương tự. Proxy nên chuyển tiếp `X-Request-ID` nếu có; backend chấp nhận ID gồm chữ, số, `.`, `_`, `-`, tối đa 64 ký tự, ngoài ra sẽ sinh ID mới. Không mở cổng PostgreSQL, Mailpit hay ChartDB ra ngoài.
+Nginx với Certbot cũng tương tự. Proxy nên chuyển tiếp `X-Request-ID` nếu có; backend chấp nhận ID gồm chữ, số, `.`, `_`, `-`, tối đa 64 ký tự, ngoài ra sẽ sinh ID mới. Không mở cổng PostgreSQL, Redis, Mailpit hay ChartDB ra ngoài. Rate limit tính theo IP client: cấu hình proxy gửi IP thật và chạy Uvicorn với `--proxy-headers --forwarded-allow-ips=<IP proxy>`, nếu không mọi request trông như đến từ proxy.
 
 ## 6 CI/CD với GitHub Actions
 
@@ -86,7 +90,7 @@ File `.github/workflows/ci.yml` chạy khi push vào `main`, `dev`, `feature/**`
 1. **test**: service PostgreSQL 17, `pip install -r requirements.txt`, tạo `.env` từ `.env.example`, `alembic upgrade head` và `alembic check`, chạy unit test (không cần DB), rồi chạy toàn bộ pytest với coverage. Job fail nếu coverage dưới 40% (`--cov-fail-under=40`). Báo cáo `coverage.xml` được tải lên làm artifact.
 2. **docker**: build image bằng Buildx. Chỉ khi **push vào `main`** mới đăng nhập `ghcr.io` bằng `GITHUB_TOKEN` có sẵn và push tag `latest` cùng `sha-<commit>`. Pull request và nhánh khác chỉ build để kiểm tra.
 
-GitHub Actions và GHCR miễn phí cho repo public. Repo private có hạn mức phút miễn phí. Không cần secret nào ngoài `GITHUB_TOKEN`. Redis sẽ được thêm vào job test khi Phần 5 đưa Redis vào hệ thống.
+GitHub Actions và GHCR miễn phí cho repo public. Repo private có hạn mức phút miễn phí. Không cần secret nào ngoài `GITHUB_TOKEN`. Job test có thêm service Redis 8 để chạy test cache với Redis thật.
 
 Chạy giống CI ở máy local:
 

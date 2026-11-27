@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -32,6 +32,24 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: float = Field(default=10, gt=0, le=60)
     otp_channel: Literal["email", "sms", "both"] = "email"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    # Comma-separated browser origins allowed by CORS. "*" is rejected when APP_ENV=production.
+    cors_origins: str = "http://127.0.0.1:8000,http://localhost:8000"
+    rate_limit_enabled: bool = True
+    # Empty means "use REDIS_URL"; tests use memory://.
+    rate_limit_storage_uri: str = ""
+    cache_enabled: bool = True
+    cache_prefix: str = "ob"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def _no_wildcard_cors_in_production(self) -> "Settings":
+        if self.app_env.lower() == "production" and "*" in self.cors_origin_list:
+            raise ValueError("CORS_ORIGINS must list explicit origins when APP_ENV=production")
+        return self
 
     @property
     def database_url(self) -> str:

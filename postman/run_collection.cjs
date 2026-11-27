@@ -10,10 +10,12 @@ const resultDir = path.join(__dirname, 'results');
 fs.mkdirSync(resultDir, { recursive: true });
 const normalize = value => new URL(value).pathname.replace(/\/\d+(?=\/|$)/g, '/{id}');
 const safeError = error => String(error || '').replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[TOKEN]');
+const collectionPath = path.join(__dirname, 'online_banking.postman_collection.json');
+const expectedRequests = JSON.parse(fs.readFileSync(collectionPath, 'utf8')).item.reduce((n, folder) => n + folder.item.length, 0);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 newman.run({
-    collection: path.join(__dirname, 'online_banking.postman_collection.json'),
+    collection: collectionPath,
     environment, reporters: ['cli'], bail: true, timeoutRequest: 20000,
     reporter: { cli: { noBanner: true } },
 }, (error, summary) => {
@@ -50,7 +52,7 @@ newman.run({
     const report = {
         ...metadata, runner: `Newman ${require('../.venv/postman-runner/node_modules/newman/package.json').version}`,
         finished_at: new Date().toLocaleString('sv-SE', {timeZone: 'Asia/Bangkok'}).replace(' ', 'T') + '+07:00',
-        passed: failures.length === 0 && missing.length === 0 && executions.length === 69 && executions.every(e => e.passed),
+        passed: failures.length === 0 && missing.length === 0 && executions.length === expectedRequests && executions.every(e => e.passed),
         requests: { total: executions.length, passed: executions.filter(e => e.passed).length },
         assertions: { total: summary.run.stats.assertions.total, failed: summary.run.stats.assertions.failed },
         coverage: { total: metadata.operations.length, passed: metadata.operations.length - missing.length, missing },

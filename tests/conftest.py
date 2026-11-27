@@ -1,8 +1,17 @@
 """Shared pytest configuration. Database fixtures live in tests/integration/conftest.py."""
 
+import os
 from pathlib import Path
 
 import pytest
+
+
+# Tests must not depend on (or pollute) a developer's Redis: cache and rate limiting are
+# off by default; dedicated tests switch them on with an isolated key prefix/storage.
+os.environ.setdefault("CACHE_ENABLED", "false")
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
+os.environ.setdefault("RATE_LIMIT_STORAGE_URI", "memory://")
+os.environ.setdefault("CACHE_PREFIX", "ob-test")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

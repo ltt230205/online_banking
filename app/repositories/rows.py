@@ -188,3 +188,10 @@ class AdminTransactionReportRow:
     successful_transactions: int
     failed_transactions: int
     total_transfer_amount: Decimal
+
+
+@dataclass(frozen=True)
+class InvoiceProviderRow:
+    provider_code: str
+    service_type: str
+    invoice_count: int

@@ -4,6 +4,7 @@ import secrets
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.cache import invalidate_reports
 from app.config import settings
 from app.core.exceptions import AppError, forbidden, not_found
 from app.repositories.account_repository import AccountRepository
@@ -128,6 +129,7 @@ class TransferService:
             user.id, "TRANSFER_SUCCESS", "Chuyển khoản thành công", f"Giao dịch {transaction.transaction_code} đã thành công.",
         )
         await self.session.commit()
+        await invalidate_reports(source.customer_id, destination.customer_id if destination else None)
         await notifications.send_email(
             user_id=user.id, email=user.email, subject="Chuyển khoản thành công", event_type="TRANSFER_SUCCESS",
             body=(

@@ -26,7 +26,9 @@ InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết q
 
 ## Triển khai
 
-Compose chạy PostgreSQL 17, backend và ChartDB. Backend chạy Alembic trước Uvicorn. ChartDB phục vụ sơ đồ, không xử lý tiền. .env chứa cấu hình local; PostgreSQL dùng volume. Runtime hiện không có Redis/Celery.
+Compose chạy PostgreSQL 17, Redis 8, Mailpit, backend và ChartDB. Backend chạy Alembic trước Uvicorn. ChartDB phục vụ sơ đồ, không xử lý tiền. .env chứa cấu hình local; PostgreSQL và Redis dùng volume.
+
+Redis **không bắt buộc cho luồng tiền**: `app/common/cache.py` cache báo cáo (60 s khách, 30 s admin) và danh mục `GET /catalogs` (1 giờ), xóa cache báo cáo sau commit giao dịch SUCCESS; `app/core/rate_limit.py` (slowapi) giới hạn đăng nhập và xác nhận OTP theo IP. Redis lỗi thì cache bị bỏ qua 30 s và rate limit dùng bộ đếm trong bộ nhớ. `SecurityHeadersMiddleware` thêm `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP cho HTML và `Cache-Control: no-store` cho `/api/`; `CORSMiddleware` chỉ cho origin trong `CORS_ORIGINS`.
 
 ## Logging và truy vết request
 

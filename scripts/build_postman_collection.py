@@ -191,9 +191,17 @@ for(const [action,key] of [["TRANSFER_SUCCESS","transfer_id"],["PAYMENT_SUCCESS"
 pm.expect(data.some(a=>a.action===action&&String(a.resource_id)===String(pm.variables.get(key)))).to.eql(true,action);}
 });''')
 
+    reference = folder("08 Catalogs and security headers")
+    add(reference, "70 Catalogs", "GET", "/api/v1/catalogs", checks='''pm.test("Reference data",()=>{const ours=data.banks.find(b=>b.code==="OUR_BANK");
+pm.expect(ours.internal).to.eql(true);pm.expect(data.invoice_providers).to.be.an("array").and.not.empty;
+pm.expect(data.transaction_types).to.include("BILL_PAYMENT");});
+pm.test("Security headers and request id",()=>{pm.expect(pm.response.headers.get("X-Content-Type-Options")).to.eql("nosniff");
+pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(pm.response.headers.get("X-Request-ID")).to.be.a("string").and.not.empty;});''')
+    add(reference, "71 Catalogs require login", "GET", "/api/v1/catalogs", 401, token=None, error="AUTHENTICATION_REQUIRED")
+
     collection = {
-        "info": {"name": "Online Banking — 31 API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-                 "description": "Run folders in order. Covers all 31 implemented operations plus negative cases and exact balance checks. Creates demo users, employee, transfers and invoice payment. Use scripts/run_postman_tests.py to prepare a fresh invoice and local environment. Tokens/OTP use run-local variables."},
+        "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+                 "description": "Run folders in order. Covers every implemented operation plus negative cases and exact balance checks. Creates demo users, employee, transfers and invoice payment. Use scripts/run_postman_tests.py to prepare a fresh invoice and local environment. Tokens/OTP use run-local variables."},
         "item": folders,
     }
     environment = {"name": "Online Banking local", "values": [
