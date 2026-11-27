@@ -1,14 +1,14 @@
 sequenceDiagram
     participant C as API client
-    participant S as Service
+    participant S as TransferService
     participant D as PostgreSQL
-    C->>S: Tạo yêu cầu chuyển nội bộ
-    S->>D: Kiểm tra sơ bộ, INSERT PENDING và OTP
-    S->>D: Audit và COMMIT
-    S-->>C: ID và development OTP
-    C->>S: Xác nhận OTP
-    S->>D: Khóa giao dịch và OTP, verify
-    S->>D: Khóa account và invoice nếu payment
-    S->>D: Kiểm tra lại, cập nhật balance và entries
+    C->>S: POST /transfers (bank_code OUR_BANK hoặc LOCAL)
+    S->>D: Kiểm tra KYC, ownership, trạng thái, số dư sơ bộ và tài khoản đích
+    S->>D: INSERT transaction PENDING, OTP hash, audit và COMMIT
+    S-->>C: transaction_id và development_otp (chỉ development)
+    C->>S: POST /transfers/{id}/verify-otp
+    S->>D: SELECT transaction FOR UPDATE, khóa OTP và verify
+    S->>D: SELECT accounts nguồn và đích FOR UPDATE theo ID tăng dần
+    S->>D: Kiểm tra lại, trừ nguồn, cộng đích theo version, ghi DEBIT và CREDIT
     S->>D: SUCCESS, audit, notification và COMMIT
-    S-->>C: Kết quả
+    S-->>C: Chi tiết giao dịch

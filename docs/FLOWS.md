@@ -29,3 +29,15 @@ Mã sáu số, hạn năm phút, tối đa năm lần sai. Sai tăng failed_atte
 ## Truy vết
 
 Audit và notification nội bộ được ghi trong transaction nghiệp vụ. Xóa mềm chỉ đổi is_deleted; actor/thời gian ở audit. Chưa có nhà cung cấp SMS/email thật hoặc worker dọn PENDING.
+
+## Sơ đồ
+
+| Luồng | Flowchart | Sequence |
+|---|---|---|
+| Đăng ký và KYC | [register-kyc-flow.mmd](diagrams/register-kyc-flow.mmd), [kyc-flow.mmd](diagrams/kyc-flow.mmd) | |
+| Đăng nhập | [login-flow.mmd](diagrams/login-flow.mmd) | |
+| Chuyển nội bộ | [transfer-flow.mmd](diagrams/transfer-flow.mmd) | [transfer-sequence.mmd](diagrams/transfer-sequence.mmd) |
+| Chuyển liên ngân hàng mock | [interbank-flow.mmd](diagrams/interbank-flow.mmd) | [interbank-sequence.mmd](diagrams/interbank-sequence.mmd) |
+| Thanh toán hóa đơn | [payment-flow.mmd](diagrams/payment-flow.mmd) | [payment-sequence.mmd](diagrams/payment-sequence.mmd) |
+| Đặt lại mật khẩu (chưa triển khai) | [reset-password-flow.mmd](diagrams/reset-password-flow.mmd) | |
+| Job nền (chưa triển khai) | [background-job-flow.mmd](diagrams/background-job-flow.mmd) | |

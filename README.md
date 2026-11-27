@@ -6,12 +6,12 @@ Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm h�
 
 - Python 3.12, FastAPI, Pydantic v2
 - SQLAlchemy 2.x (`AsyncSession` + SQL thuần), PostgreSQL 17, Alembic
-- Data Access Layer kiểu micro-ORM: SQL tham số hóa + immutable dataclass; xem [hướng dẫn DAL](docs/DATA_ACCESS_LAYER.md)
+- Data Access Layer kiểu micro-ORM: SQL tham số hóa + immutable dataclass; xem [kiến trúc và DAL](docs/ARCHITECTURE.md#data-access-layer-kiểu-micro-orm)
 - PyJWT, OAuth2PasswordBearer, Argon2 password hashing
 - pytest và FastAPI TestClient
 - Docker Compose
 
-Database hiện tại có **13 bảng nghiệp vụ, 124 cột và 21 khóa ngoại**, khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng và các cột theo dõi dư thừa. Xem [thiết kế database](docs/DATABASE_DESIGN.md).
+Database hiện tại có **13 bảng nghiệp vụ, 124 cột và 21 khóa ngoại**, khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng và các cột theo dõi dư thừa. Xem [tài liệu database](docs/DATABASE.md).
 
 ## Kiến trúc
 
@@ -39,16 +39,12 @@ app/
 
 Tài liệu chi tiết:
 
-- [SRS](docs/SRS.md)
+- [SRS](docs/SRS.md) — yêu cầu và phạm vi
 - [Use Cases](docs/USE_CASES.md)
-- [Business Flows](docs/FLOWS.md)
-- [ERD](docs/ERD.md)
-- [Database diagram DBML và ChartDB trên Docker](docs/DATABASE_DIAGRAM.md) — mở tại http://127.0.0.1:8080
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database Design](docs/DATABASE_DESIGN.md)
-- [Database Dictionary](docs/DATABASE_DICTIONARY.md)
-- [Giới thiệu toàn bộ API](docs/API_REFERENCE.md)
-- [Kịch bản kiểm thử toàn bộ API](docs/API_TEST_SCENARIO.md)
+- [Business Flows](docs/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
+- [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
+- [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
+- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 31 endpoint, kịch bản sử dụng và request mẫu
 - [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 69 request, bao phủ 31 endpoint và kiểm tra số dư thực tế
 - [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
@@ -135,7 +131,7 @@ RBAC:
 
 | Nhóm | Endpoint |
 |---|---|
-| Auth | `POST /api/v1/auth/register`, `POST /api/v1/auth/login` |
+| Auth | `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me` |
 | Customer/KYC | `GET /api/v1/customers/me`, `GET /api/v1/admin/customers`, `PUT /api/v1/admin/customers/{id}/kyc` |
 | Account | `GET /api/v1/accounts`, `GET /api/v1/accounts/{id}`, `/balance`, `/statement` |
 | Transfer | `POST /api/v1/transfers`, `POST /api/v1/transfers/{id}/verify-otp` |

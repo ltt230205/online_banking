@@ -26,4 +26,4 @@ Ngân hàng/email/SMS thật, upload giấy tờ KYC, mở/khóa/đóng account,
 
 18 test trên database riêng, bao gồm xác thực, quyền, account, transfer, payment, OTP, cạnh tranh dữ liệu, migration và audit xóa mềm. Test chưa thay thế kiểm thử tải hay kiểm toán cho vận hành ngân hàng thực tế.
 
-Xem [API](API_REFERENCE.md), [use cases](USE_CASES.md), [luồng](FLOWS.md), [database](DATABASE_DESIGN.md).
+Xem [API](API_GUIDE.md), [use cases](USE_CASES.md), [luồng](FLOWS.md), [database](DATABASE.md).

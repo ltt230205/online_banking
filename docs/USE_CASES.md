@@ -19,4 +19,4 @@ Các use case dưới đây tương ứng API đã triển khai, kiểm tra role
 
 Register/review KYC chưa mở account. Code KYC chưa chặn mọi lần xét duyệt lại theo trạng thái; version chỉ phát hiện snapshot cũ. Gửi lại OTP, hủy PENDING, refresh/reset và job export chưa có API.
 
-Xem [API_REFERENCE.md](API_REFERENCE.md) và [kịch bản kiểm thử](API_TEST_SCENARIO.md).
+Sơ đồ: [use-case.mmd](diagrams/use-case.mmd). Xem [hướng dẫn API](API_GUIDE.md) và [collection Postman](../postman/README.md).

@@ -1,14 +1,14 @@
 sequenceDiagram
     participant C as API client
-    participant S as Service
+    participant S as PaymentService
     participant D as PostgreSQL
-    C->>S: Tạo yêu cầu thanh toán
-    S->>D: Kiểm tra sơ bộ, INSERT PENDING và OTP
-    S->>D: Audit và COMMIT
-    S-->>C: ID và development OTP
-    C->>S: Xác nhận OTP
-    S->>D: Khóa giao dịch và OTP, verify
-    S->>D: Khóa account và invoice nếu payment
-    S->>D: Kiểm tra lại, cập nhật balance và entries
-    S->>D: SUCCESS, audit, notification và COMMIT
-    S-->>C: Kết quả
+    C->>S: POST /payments (invoice_id, account_id)
+    S->>D: Kiểm tra KYC, invoice UNPAID của khách, account và số dư sơ bộ
+    S->>D: INSERT transaction và payment PENDING, OTP hash, audit và COMMIT
+    S-->>C: payment_id và development_otp (chỉ development)
+    C->>S: POST /payments/{id}/verify-otp
+    S->>D: SELECT payment FOR UPDATE, khóa OTP và verify
+    S->>D: SELECT account FOR UPDATE, rồi SELECT invoice FOR UPDATE
+    S->>D: Kiểm tra lại, trừ account theo version, ghi DEBIT
+    S->>D: Invoice PAID, payment và transaction SUCCESS, audit, notification và COMMIT
+    S-->>C: payment_id, transaction_id, status, amount

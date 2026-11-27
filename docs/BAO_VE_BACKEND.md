@@ -53,13 +53,14 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 | [alembic/env.py](../alembic/env.py) | Cấu hình migration | Đọc URL database và metadata |
 | [migration schema gọn](../alembic/versions/20261126_0002_compact_backend_schema.py) | Bỏ bảng/cột chưa được API sử dụng | Nâng cấp từ migration ban đầu, giữ dữ liệu tài chính |
 | [scripts/seed_data.py](../scripts/seed_data.py) | Dữ liệu demo | Role, người dùng, 20 khách hàng và dữ liệu tài chính mẫu |
-| [scripts/test_all_api_demo.py](../scripts/test_all_api_demo.py) | Gọi API demo qua HTTP | Có thay đổi dữ liệu; không phải bộ test cô lập của pytest |
+| [scripts/build_postman_collection.py](../scripts/build_postman_collection.py), [scripts/run_postman_tests.py](../scripts/run_postman_tests.py) | Sinh collection Postman và chạy Newman | Có thay đổi dữ liệu demo; không phải bộ test cô lập của pytest |
 | [scripts/export_database_diagram.py](../scripts/export_database_diagram.py) | Xuất cấu trúc database sang DBML và ChartDB | Công cụ tài liệu, đọc metadata database |
 | [tests](../tests) | Kiểm thử tích hợp | Kiểm tra hành vi HTTP và tác động database |
 | [Dockerfile](../Dockerfile), [compose.yaml](../compose.yaml) | Đóng gói và chạy dịch vụ | Backend Python, PostgreSQL, công cụ ChartDB |
-| `.env.example`, `requirements.txt`, `alembic.ini`, `pytest.ini` | Cấu hình mẫu và công cụ | `.env` là cấu hình local; `requirement.txt` chỉ trỏ sang `requirements.txt` |
+| `.env.example`, `requirements.txt`, `alembic.ini`, `pytest.ini` | Cấu hình mẫu và công cụ | `.env` là cấu hình local, không commit |
 | `__init__.py` | Khai báo package và một số import tập trung | Không phải mỗi file đều chứa nghiệp vụ |
-| `docs` | Thiết kế, API, ERD và hướng dẫn | Một số tài liệu mô tả mục tiêu rộng hơn implementation |
+| [postman](../postman/README.md) | Collection 69 request và báo cáo Newman | Bằng chứng kiểm thử HTTP thật |
+| [docs](.) | [SRS](SRS.md), [use case](USE_CASES.md), [luồng](FLOWS.md), [kiến trúc + DAL](ARCHITECTURE.md), [database](DATABASE.md), [API](API_GUIDE.md), [tiến độ](PROGRESS.md) | Sơ đồ Mermaid/DBML/ChartDB trong `docs/diagrams`; `reset-password-flow` và `background-job-flow` ghi rõ chưa triển khai |
 
 ## 4 Kiến trúc và các khái niệm phải hiểu
 

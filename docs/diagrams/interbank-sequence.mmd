@@ -1,14 +1,17 @@
 sequenceDiagram
     participant C as API client
-    participant S as Service
+    participant S as TransferService
+    participant G as InterbankGateway mock
     participant D as PostgreSQL
-    C->>S: Tạo yêu cầu chuyển liên ngân hàng mock
-    S->>D: Kiểm tra sơ bộ, INSERT PENDING và OTP
-    S->>D: Audit và COMMIT
-    S-->>C: ID và development OTP
-    C->>S: Xác nhận OTP
-    S->>D: Khóa giao dịch và OTP, verify
-    S->>D: Khóa account và invoice nếu payment
-    S->>D: Kiểm tra lại, cập nhật balance và entries
+    C->>S: POST /transfers (bank_code ngoài OUR_BANK/LOCAL)
+    S->>D: Kiểm tra KYC, ownership, trạng thái và số dư sơ bộ
+    S->>D: INSERT transaction PENDING (lưu snapshot số tài khoản và bank code), OTP hash, audit và COMMIT
+    S-->>C: transaction_id và development_otp (chỉ development)
+    C->>S: POST /transfers/{id}/verify-otp
+    S->>D: SELECT transaction FOR UPDATE, khóa OTP và verify
+    S->>D: SELECT account nguồn FOR UPDATE và kiểm tra lại
+    S->>G: transfer(...)
+    G-->>S: success (mock luôn thành công)
+    S->>D: Trừ nguồn theo version, ghi DEBIT
     S->>D: SUCCESS, audit, notification và COMMIT
-    S-->>C: Kết quả
+    S-->>C: Chi tiết giao dịch

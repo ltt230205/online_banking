@@ -6,8 +6,8 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 | Đợt | Phần | Nội dung | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|---|
-| 1 | 0 | Dọn tài liệu và file thừa | Chưa làm | | Đã lập bảng rà soát, chờ duyệt trước khi xóa |
-| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Chưa làm | | `development_otp` chỉ trả khi `APP_ENV=development` đã có sẵn |
+| 1 | 0 | Dọn tài liệu và file thừa | Xong | (commit Phần 0) | Xóa 4 file thừa + drawio; gộp thành `API_GUIDE.md`, `DATABASE.md`; DAL vào `ARCHITECTURE.md`; 0 link chết |
+| 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Đang làm | | `development_otp` chỉ trả khi `APP_ENV=development` đã có sẵn |
 | 1 | 2 | Logging có cấu trúc | Chưa làm | | |
 | 1 | 3 | Unit test, coverage, CI/CD | Chưa làm | | |
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Chưa làm | | |
@@ -49,3 +49,5 @@ Chưa có.
 - Mục đã có sẵn trong code: `development_otp` chỉ trả khi `APP_ENV=development` (`TransferService.expose_otp`, `PaymentService.expose_otp`). `NotificationService.send_sms/send_email` có bản mock chỉ ghi log nhưng chưa được gọi.
 - Phát hiện cần sửa: `OtpService.create` log OTP dạng rõ (`app/services/otp_service.py:26`).
 - Đã rà toàn bộ tài liệu cho Phần 0, đang chờ duyệt.
+- Được duyệt toàn bộ đề xuất: xóa `.drawio`; SMS mock không lưu mã OTP; chuyển test cũ vào `tests/integration/`; không commit file handoff.
+- Phần 0 xong. Xóa: `requirement.txt`, `docs/API_TEST_RESULT_2026-09-26.md`, `scripts/test_all_api_demo.py`, `docs/API_TEST_SCENARIO.md`, `docs/diagrams/online_banking_erd.drawio`. Gộp `API_REFERENCE` + `API_USAGE_GUIDE` (+ phần Swagger/đối chiếu của `API_TEST_SCENARIO`) → `docs/API_GUIDE.md`; `DATABASE_DESIGN` + `ERD` + `DATABASE_DIAGRAM` + `DATABASE_DICTIONARY` → `docs/DATABASE.md`; `DATA_ACCESS_LAYER` → `docs/ARCHITECTURE.md`. Sửa 3 sequence diagram cho đúng từng luồng; đánh dấu `reset-password-flow`, `background-job-flow` chưa triển khai; link 8 sơ đồ luồng từ `FLOWS.md`. Script kiểm link: 12 file `.md`, 0 link chết. pytest 18/18.
