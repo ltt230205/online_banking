@@ -8,4 +8,4 @@ class SystemRepository:
         self.session = session
 
     async def database_is_available(self) -> bool:
-        return await scalar(self.session, "SELECT 1") == 1
+        return await scalar(self.session, "SELECT fn_health_check()") == 1

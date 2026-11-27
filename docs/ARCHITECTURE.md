@@ -4,7 +4,7 @@
 
 ## Trách nhiệm các lớp
 
-Router xử lý HTTP, schema Pydantic, xác thực/role và response. Service kiểm tra ownership, KYC, số dư và trạng thái, điều phối repository dùng cùng session rồi commit. Repository chứa SQL tham số hóa, row lock, lọc và phân trang. Các danh sách quản trị đơn giản có thể đọc trực tiếp repository.
+Router xử lý HTTP, schema Pydantic, xác thực/role và response. Service kiểm tra ownership, KYC, số dư và trạng thái, điều phối repository dùng cùng session rồi commit. Repository gọi function/procedure bằng tham số bind; SQL, row lock, lọc và phân trang nằm trong các routine của PostgreSQL (`alembic/sql/`). Các danh sách quản trị đơn giản có thể đọc trực tiếp repository.
 
 Runtime trả dataclass bất biến từ repositories/rows.py. SQLAlchemy model mô tả schema, cung cấp metadata cho Alembic và được dùng trong một phần test.
 

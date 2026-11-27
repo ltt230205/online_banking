@@ -8,7 +8,7 @@ Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP 
 
 > Đề tài của em là backend quản lý ngân hàng trực tuyến, xây dựng bằng FastAPI và PostgreSQL. Hệ thống có ba vai trò: khách hàng, nhân viên và quản trị viên. Khách hàng có thể xem tài khoản, số dư, lịch sử, chuyển tiền và thanh toán hóa đơn. Nhân viên phụ trách tra cứu và duyệt KYC; quản trị viên có thêm chức năng quản lý người dùng và xem nhật ký hệ thống.
 >
-> Kiến trúc triển khai là modular monolith, gồm các lớp Router, Service và Repository. Router xử lý HTTP và xác thực đầu vào; Service kiểm tra nghiệp vụ và điều phối transaction; Repository thực thi SQL có tham số. Các module dùng chung một PostgreSQL.
+> Kiến trúc triển khai là modular monolith, gồm các lớp Router, Service và Repository. Router xử lý HTTP và xác thực đầu vào; Service kiểm tra nghiệp vụ và điều phối transaction; Repository gọi function/procedure của PostgreSQL bằng tham số bind. Các module dùng chung một PostgreSQL.
 >
 > Phần trọng tâm là tính nhất quán khi xử lý tiền. Tạo yêu cầu chuyển khoản chỉ ghi giao dịch chờ và OTP. Khi xác thực OTP, hệ thống khóa giao dịch và các tài khoản, kiểm tra lại số dư, cập nhật số dư, ghi sổ phát sinh, cập nhật trạng thái và commit trong cùng một transaction database. Bộ test có tình huống chuyển tiền và thanh toán đồng thời.
 >
@@ -40,9 +40,9 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 | [app/api/routers](../app/api/routers) | Các nhóm HTTP endpoint | Đầu vào, quyền truy cập, gọi service, response |
 | [app/schemas](../app/schemas) | Các Pydantic model | Hợp đồng request/response và validation |
 | [app/services](../app/services) | Các quy tắc và luồng nghiệp vụ | KYC, ownership, số dư, OTP, commit |
-| [app/repositories](../app/repositories) | SQL truy vấn và cập nhật | Bind parameters, lọc, phân trang, row lock |
+| [app/repositories](../app/repositories) | Gọi function/procedure | Bind parameters, lọc, phân trang, row lock |
 | [app/repositories/rows.py](../app/repositories/rows.py) | Dataclass chứa kết quả SQL | Snapshot dữ liệu bất biến, không tự ghi xuống database |
-| [app/common/db.py](../app/common/db.py) | Hàm thực thi SQL dùng chung | Mapping row, whitelist filter, cập nhật theo version |
+| [app/common/db.py](../app/common/db.py) | Hàm thực thi SQL dùng chung | Mapping row sang dataclass |
 | [app/models/entities.py](../app/models/entities.py) | Mô tả 13 bảng nghiệp vụ | Khóa ngoại, CHECK, UNIQUE, index và kiểu dữ liệu |
 | [app/db/session.py](../app/db/session.py) | Engine và session đồng bộ/bất đồng bộ | API dùng AsyncSession; migration, seed và một phần test dùng đồng bộ |
 | [app/db/base.py](../app/db/base.py) | Base và quy tắc tên constraint | Metadata cho schema và Alembic |
@@ -233,30 +233,29 @@ Giả sử A có 20 triệu, hai yêu cầu cùng muốn chuyển 15 triệu. N�
 
 Khi xác nhận, request thứ nhất lấy khóa account A. Request thứ hai phải chờ. Request thứ nhất chuyển thành công và commit, A còn 5 triệu. Request thứ hai đọc lại account sau khi có khóa, phát hiện không đủ 15 triệu và trả 409. Đây là tình huống được test trực tiếp.
 
-Trong [account_repository.py](../app/repositories/account_repository.py), `lock_accounts()` dùng:
+[account_repository.py](../app/repositories/account_repository.py) gọi `SELECT * FROM fn_account_lock(:ids)`. Function này, trong [file routine](../alembic/sql/20261128_0003_routines.sql), chạy:
 
 ```sql
-SELECT a.*, c.full_name AS customer_name
-FROM accounts a JOIN customers c ON c.id = a.customer_id
-WHERE a.id = ANY(:ids) AND a.is_deleted = false
-ORDER BY a.id FOR UPDATE OF a
+SELECT ... FROM accounts a JOIN customers c ON c.id = a.customer_id
+WHERE a.id = ANY (p_ids) AND a.is_deleted = false
+ORDER BY a.id FOR UPDATE OF a;
 ```
 
-`ANY(:ids)` chọn tập ID; `ORDER BY` giúp các request khóa account theo thứ tự thống nhất; `FOR UPDATE OF a` khóa các dòng account. Ví dụ A chuyển B và B chuyển A đều lấy khóa theo ID nhỏ trước, giúp giảm nguy cơ deadlock do khóa account ngược thứ tự. Cách này không phải bằng chứng rằng toàn hệ thống không bao giờ có deadlock.
+`ANY (p_ids)` chọn tập ID; `ORDER BY` giúp các request khóa account theo thứ tự thống nhất; `FOR UPDATE OF a` khóa các dòng account. Ví dụ A chuyển B và B chuyển A đều lấy khóa theo ID nhỏ trước, giúp giảm nguy cơ deadlock do khóa account ngược thứ tự. Cách này không phải bằng chứng rằng toàn hệ thống không bao giờ có deadlock.
 
 Khóa transaction bảo vệ hai request xác nhận cùng transaction_id. Khóa account bảo vệ nhiều transaction_id khác nhau cùng sử dụng một số dư. Khóa OTP bảo vệ việc kiểm tra/consume cùng mã. Khóa invoice trong thanh toán bảo vệ nhiều payment attempt cùng nhắm một hóa đơn.
 
-Kiểm soát version trong [app/common/db.py](../app/common/db.py) tương đương:
+Kiểm soát version nằm trong function `fn_account_set_balance`:
 
 ```sql
 UPDATE accounts
-SET balance = :new_balance,
+SET balance = p_balance,
     version = version + 1
-WHERE id = :account_id AND version = :expected_version
+WHERE id = p_id AND version = p_expected_version
 RETURNING version;
 ```
 
-Đây là SQL rút gọn minh họa cùng điều kiện với helper. Nếu không cập nhật được dòng nào, snapshot đã cũ và service trả VERSION_CONFLICT. Row lock điều phối quyền cập nhật trong transaction; version phát hiện dùng dữ liệu cũ. Dataclass frozen không tự thay đổi sau câu UPDATE, nên khi giải thích phải phân biệt snapshot Python với dữ liệu trong PostgreSQL.
+Nếu không cập nhật được dòng nào, snapshot đã cũ và service trả VERSION_CONFLICT. Row lock điều phối quyền cập nhật trong transaction; version phát hiện dùng dữ liệu cũ. Dataclass frozen không tự thay đổi sau câu UPDATE, nên khi giải thích phải phân biệt snapshot Python với dữ liệu trong PostgreSQL.
 
 Một transaction đã SUCCESS sẽ bị từ chối khi verify lại. Nhưng gọi API tạo transfer hai lần vẫn tạo hai yêu cầu khác nhau. API chưa có idempotency để gộp yêu cầu tạo bị gửi lặp; schema gọn đã bỏ cột idempotency_key dự phòng.
 
@@ -316,13 +315,13 @@ Repository truyền giá trị bằng bind parameters, ví dụ:
 ```python
 await query_one(
     self.session,
-    "SELECT * FROM accounts WHERE id=:id",
+    "SELECT * FROM fn_account_get(:id)",
     {"id": account_id},
     AccountRow,
 )
 ```
 
-Đây là ví dụ rút gọn minh họa cách gọi helper. Dữ liệu người dùng không được nối thành cú pháp SQL. Tên bảng/cột là thành phần cú pháp nên helper `where()` và `update_versioned()` lấy chúng từ whitelist cố định. Việc dùng f-string trong update helper dựa whitelist khác với nối trực tiếp tên cột do client tự cung cấp.
+Dữ liệu người dùng không được nối thành cú pháp SQL. Function (`fn_*`) trả dòng hoặc giá trị; procedure (`sp_*`) chỉ ghi và được gọi bằng `CALL`. Routine không commit, nên transaction vẫn do service điều phối.
 
 `query()` trả danh sách dataclass; `query_one()` trả một dataclass hoặc None; `scalar()` trả một giá trị; `execute()` thực thi câu SQL. `_map()` lấy các trường tương ứng dataclass từ result mapping.
 
@@ -543,7 +542,7 @@ ORDER BY i.id, p.id;
 
 **27. Tại sao có cả kiểm tra service và constraint?** Service tạo lỗi có nghĩa cho người dùng và kiểm tra nghiệp vụ. Constraint là lớp bảo vệ cuối trước các đường ghi khác hoặc request cạnh tranh. Kiểm tra trước INSERT không tự thay thế UNIQUE.
 
-**28. SQL có f-string thì có SQL injection không?** Phải xét dữ liệu đi vào. Giá trị người dùng được bind; tên bảng/cột ở helper bị giới hạn whitelist cố định. Không thể kết luận an toàn chỉ vì có ORM hay nguy hiểm chỉ vì có f-string.
+**28. Dùng stored procedure có chống được SQL injection không?** Ở đây giá trị người dùng được bind vào lời gọi routine, và routine không dùng SQL động. Bản thân việc dùng procedure không đủ để an toàn nếu bên trong nó ghép chuỗi rồi `EXECUTE`.
 
 **29. Đăng ký và duyệt KYC xong vì sao chưa chuyển được?** Chưa có API mở account. User mới có hồ sơ nhưng chưa có tài khoản ngân hàng. Demo tài chính dùng account seed đã có.
 
@@ -558,7 +557,7 @@ ORDER BY i.id, p.id;
 5. Mở transfer_service.py: đọc create rồi verify_and_execute, chỉ đúng commit ở mỗi bước.
 6. Mở otp_service.py: expiry, max attempts, commit lần sai và consume lần đúng.
 7. Mở account_repository.py: FOR UPDATE, thứ tự ID, set_balance và add_entry.
-8. Mở common/db.py: bind parameters và UPDATE theo version.
+8. Mở common/db.py và file routine: bind parameters và UPDATE theo version.
 9. Mở models/entities.py: balance CHECK và constraint của entries/payment.
 10. Mở tests/test_api_contract.py: giải thích input, chạy đồng thời, kết quả và số dư sau.
 

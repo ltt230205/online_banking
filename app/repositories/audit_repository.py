@@ -14,8 +14,7 @@ class AuditRepository:
                      before: dict | None, after: dict | None) -> None:
         await execute(
             self.session,
-            "INSERT INTO audit_logs(user_id, action, resource_type, resource_id, before_data, after_data) "
-            "VALUES (:user_id, :action, :resource_type, :resource_id, CAST(:before AS jsonb), CAST(:after AS jsonb))",
+            "CALL sp_audit_create(:user_id, :action, :resource_type, :resource_id, CAST(:before AS jsonb), CAST(:after AS jsonb))",
             {"user_id": user_id, "action": action, "resource_type": resource_type,
              "resource_id": str(resource_id) if resource_id is not None else None,
              "before": json.dumps(before) if before is not None else None,
@@ -23,9 +22,4 @@ class AuditRepository:
         )
 
     async def list(self, offset: int, limit: int) -> list[AuditRow]:
-        return await query(
-            self.session,
-            "SELECT id, user_id, action, resource_type, resource_id, created_at FROM audit_logs "
-            "ORDER BY created_at DESC OFFSET :offset LIMIT :limit",
-            {"offset": offset, "limit": limit}, AuditRow,
-        )
+        return await query(self.session, "SELECT * FROM fn_audit_list(:offset, :limit)", {"offset": offset, "limit": limit}, AuditRow)

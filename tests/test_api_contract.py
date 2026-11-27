@@ -2,11 +2,9 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
+from dataclasses import replace
 from uuid import uuid4
 
-import pytest
-
-from app.common.db import update_versioned, where
 from app.db.session import AsyncSessionLocal
 from app.repositories.customer_repository import CustomerRepository
 
@@ -124,18 +122,15 @@ def test_concurrent_payments_charge_invoice_once(client):
     assert float(after["balance"]) == before - float(invoice["amount"])
 
 
-def test_version_guard_and_filter_whitelist():
-    with pytest.raises(ValueError):
-        where({"status; DROP TABLE users": "ACTIVE"}, {"status": "status"})
-
+def test_version_guard_rejects_stale_update():
     async def stale_update_is_rejected():
         async with AsyncSessionLocal() as session:
-            customer = await CustomerRepository(session).get_by_user_id(3)
+            repository = CustomerRepository(session)
+            customer = await repository.get_by_user_id(3)
             assert customer is not None
-            result = await update_versioned(
-                session, "customers", customer.id, customer.version + 1, {"kyc_status": "REJECTED"},
-            )
-            assert result is None
+            stale = replace(customer, version=customer.version + 1)
+            assert await repository.update_kyc(stale, "REJECTED", None) is None
+            assert await repository.get(customer.id) == customer
             await session.rollback()
 
     asyncio.run(stale_update_is_rejected())
