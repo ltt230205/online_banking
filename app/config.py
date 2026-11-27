@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     seed_customer_password: SecretStr = SecretStr("Customer@123")
     # Outbound messages. Defaults target the local Mailpit container; Gmail works with
     # SMTP_HOST=smtp.gmail.com, SMTP_PORT=587, SMTP_USE_TLS=true and an App Password.
-    smtp_host: str = "localhost"
+    smtp_host: str = "127.0.0.1"  # not "localhost": avoids a slow IPv6 attempt on Windows
     smtp_port: int = Field(default=1025, ge=1, le=65535)
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None

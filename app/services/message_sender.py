@@ -24,6 +24,8 @@ from app.repositories.notification_repository import NotificationRepository
 
 
 logger = logging.getLogger(__name__)
+# Fixed EHLO name: smtplib otherwise calls socket.getfqdn(), which took ~7 s per message on Windows.
+EHLO_NAME = "onlinebanking.local"
 
 
 @dataclass(frozen=True)
@@ -63,10 +65,11 @@ class SmtpEmailSender:
         timeout = self.config.smtp_timeout_seconds
         if self.config.smtp_port == 465:
             client: smtplib.SMTP = smtplib.SMTP_SSL(
-                self.config.smtp_host, self.config.smtp_port, timeout=timeout, context=ssl.create_default_context(),
+                self.config.smtp_host, self.config.smtp_port, timeout=timeout, local_hostname=EHLO_NAME,
+                context=ssl.create_default_context(),
             )
         else:
-            client = smtplib.SMTP(self.config.smtp_host, self.config.smtp_port, timeout=timeout)
+            client = smtplib.SMTP(self.config.smtp_host, self.config.smtp_port, timeout=timeout, local_hostname=EHLO_NAME)
         with client:
             if self.config.smtp_use_tls and self.config.smtp_port != 465:
                 client.starttls(context=ssl.create_default_context())
