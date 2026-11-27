@@ -145,12 +145,13 @@ class DocumentService:
     # ---- list exports (rows are already filtered/sorted/masked by the caller) -------------
 
     @staticmethod
-    def ensure_exportable(count: int) -> None:
-        if count > EXPORT_MAX_ROWS:
-            raise AppError("EXPORT_TOO_LARGE", f"Export is limited to {EXPORT_MAX_ROWS} rows; narrow the filters", 422)
+    def ensure_exportable(count: int, max_rows: int | None = None) -> None:
+        limit = EXPORT_MAX_ROWS if max_rows is None else max_rows
+        if count > limit:
+            raise AppError("EXPORT_TOO_LARGE", f"Export is limited to {limit} rows; narrow the filters or use POST /jobs", 422)
 
-    def export_transactions(self, rows: list[TransactionRow], fmt: ListFormat) -> ExportFile:
-        self.ensure_exportable(len(rows))
+    def export_transactions(self, rows: list[TransactionRow], fmt: ListFormat, max_rows: int | None = None) -> ExportFile:
+        self.ensure_exportable(len(rows), max_rows)
         headers = ("Thời điểm", "Mã giao dịch", "Loại", "Trạng thái", "Số tiền", "Phí", "Tiền tệ",
                    "TK nguồn (ID)", "TK đích", "Ngân hàng đích", "Nội dung", "Hoàn tất")
         data = [(r.created_at, r.transaction_code, TYPE_LABELS.get(r.transaction_type, r.transaction_type), r.status,
@@ -159,9 +160,9 @@ class DocumentService:
         name = f"giao-dich-{datetime.now(UTC):%Y%m%d-%H%M}"
         return to_csv(f"{name}.csv", headers, data) if fmt == "csv" else to_xlsx(f"{name}.xlsx", [("Giao dịch", headers, data)])
 
-    def export_customers(self, rows: list[CustomerRow], fmt: ListFormat) -> ExportFile:
+    def export_customers(self, rows: list[CustomerRow], fmt: ListFormat, max_rows: int | None = None) -> ExportFile:
         """Rows must already be masked (CustomerService.list_for_staff)."""
-        self.ensure_exportable(len(rows))
+        self.ensure_exportable(len(rows), max_rows)
         headers = ("Mã KH", "Họ tên", "Ngày sinh", "CCCD (che)", "Điện thoại (che)", "Địa chỉ", "KYC", "Duyệt KYC lúc")
         data = [(r.customer_code, r.full_name, r.date_of_birth, r.identity_number, r.phone, r.address or "",
                  r.kyc_status, r.kyc_verified_at) for r in rows]

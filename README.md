@@ -11,7 +11,7 @@ Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm h�
 - pytest và FastAPI TestClient
 - Docker Compose
 
-Database hiện tại có **13 bảng nghiệp vụ, 124 cột và 21 khóa ngoại**, khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng và các cột theo dõi dư thừa. Xem [tài liệu database](docs/DATABASE.md).
+Database hiện tại có **13 bảng nghiệp vụ, 127 cột và 21 khóa ngoại** (migration head `20261127_0004`), khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng; `20261127_0003` thêm 2FA/thu hồi token cho `users`, `20261127_0004` thêm trạng thái đã đọc cho `notifications`. Xem [tài liệu database](docs/DATABASE.md).
 
 ## Kiến trúc
 
@@ -44,9 +44,9 @@ Tài liệu chi tiết:
 - [Business Flows](docs/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
 - [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
 - [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
-- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 41 endpoint, kịch bản sử dụng và request mẫu
+- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 46 endpoint, kịch bản sử dụng và request mẫu
 - [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
-- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 96 request, bao phủ 41 endpoint và kiểm tra số dư thực tế
+- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 104 request, bao phủ 46 endpoint và kiểm tra số dư thực tế
 - [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker
@@ -65,6 +65,7 @@ Sau khi backend healthy:
 - Health: <http://localhost:8000/health>
 - PostgreSQL từ máy host: `127.0.0.1:5433`
 - Mailpit (hộp thư nhận OTP/thông báo): <http://127.0.0.1:8025>
+- Worker RQ (`docker compose up -d worker`): gửi email qua hàng đợi và chạy job xuất file lớn; không có worker thì email gửi trực tiếp
 
 Container backend tự chạy `alembic upgrade head` trước khi khởi động Uvicorn.
 

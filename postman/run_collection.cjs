@@ -8,7 +8,8 @@ const environment = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const metadata = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const resultDir = path.join(__dirname, 'results');
 fs.mkdirSync(resultDir, { recursive: true });
-const normalize = value => new URL(value).pathname.replace(/\/\d+(?=\/|$)/g, '/{id}');
+// Numeric ids and RQ job UUIDs both map to {id}.
+const normalize = value => new URL(value).pathname.replace(/\/(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=\/|$)/gi, '/{id}');
 const safeError = error => String(error || '').replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[TOKEN]');
 const collectionPath = path.join(__dirname, 'online_banking.postman_collection.json');
 const expectedRequests = JSON.parse(fs.readFileSync(collectionPath, 'utf8')).item.reduce((n, folder) => n + folder.item.length, 0);

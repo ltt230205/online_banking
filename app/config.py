@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     rate_limit_storage_uri: str = ""
     cache_enabled: bool = True
     cache_prefix: str = "ob"
+    # Background jobs (RQ on REDIS_URL). Without a live worker e-mail is sent inline.
+    queue_enabled: bool = True
+    queue_name: str = "default"
+    job_result_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
 
     @property
     def cors_origin_list(self) -> list[str]:

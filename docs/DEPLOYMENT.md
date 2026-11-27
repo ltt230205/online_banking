@@ -10,6 +10,7 @@ Tài liệu mô tả cách chạy backend ở máy local, trên một server b�
 | `backend` | build từ `Dockerfile` hoặc `ghcr.io/<owner>/online_banking` | `8000` | FastAPI; container chạy `alembic upgrade head` rồi Uvicorn |
 | `redis` | `redis:8.12-alpine` | `6379` | Cache báo cáo/danh mục, bộ đếm rate limit; volume `redis_data`. API vẫn chạy nếu Redis dừng |
 | `mailpit` | `axllent/mailpit:v1.34.0` | `1025` SMTP, `8025` web | Hộp thư nhận OTP và thông báo khi dev/demo |
+| `worker` | build từ `Dockerfile` | — | `rq worker --with-scheduler --worker-ttl 60 default`: email qua hàng đợi (retry 3 lần) và job xuất file; cùng biến môi trường với backend |
 | `chartdb` | `ghcr.io/chartdb/chartdb:1.20.1` | `8080` | Xem sơ đồ database, không xử lý tiền |
 
 ## 2 Biến môi trường
@@ -30,6 +31,9 @@ Sao chép `.env.example` thành `.env` rồi sửa. **Không commit `.env`.** Do
 | `REDIS_URL` / `REDIS_URL_DOCKER` | `redis://127.0.0.1:6379/0` / `redis://redis:6379/0` | Host / container |
 | `CORS_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Danh sách origin, phân tách dấu phẩy; production không chấp nhận `*` |
 | `RATE_LIMIT_ENABLED`, `CACHE_ENABLED` | `true` | Tắt khi cần debug; pytest tắt mặc định |
+| `PASSWORD_RESET_TTL_MINUTES` | `15` | Hạn token đặt lại mật khẩu (5–60) |
+| `QUEUE_ENABLED` | `true` | `false`: luôn gửi email trực tiếp, `POST /jobs` trả 503 |
+| `JOB_RESULT_TTL_SECONDS` | `3600` | Thời gian giữ trạng thái và file kết quả job trong Redis |
 | `SEED_*_PASSWORD` | mật khẩu demo | Chỉ cho database demo |
 
 Tạo secret ngẫu nhiên:
@@ -44,7 +48,7 @@ Gửi email thật qua Gmail miễn phí: bật xác minh 2 bước, tạo **App
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up -d db redis mailpit
+docker compose up -d db redis mailpit worker
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.seed

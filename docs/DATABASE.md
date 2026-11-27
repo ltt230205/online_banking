@@ -1,6 +1,6 @@
 # Database backend Online Banking
 
-Schema hiện tại có **13 bảng nghiệp vụ, 124 cột và 21 khóa ngoại** sau migration `20261126_0002`, khớp PostgreSQL mà BE đang dùng. Không tính bảng kỹ thuật `alembic_version`. Tài liệu gồm: thiết kế tổng quan, quan hệ/ERD, sơ đồ ChartDB và từ điển cột.
+Schema hiện tại có **13 bảng nghiệp vụ, 127 cột và 21 khóa ngoại** sau migration `20261127_0004`, khớp PostgreSQL mà BE đang dùng. Không tính bảng kỹ thuật `alembic_version`. Tài liệu gồm: thiết kế tổng quan, quan hệ/ERD, sơ đồ ChartDB và từ điển cột.
 
 ## 1 Thiết kế tổng quan
 
@@ -365,6 +365,7 @@ Thông báo của người dùng.
 | `title` | `VARCHAR(200)` | Không |  |
 | `content` | `TEXT` | Không |  |
 | `created_at` | `TIMESTAMP` | Không |  |
+| `read_at` | `TIMESTAMPTZ` | Có | NULL = chưa đọc; API trả thêm `is_read = read_at IS NOT NULL` (migration `20261127_0004`). Partial index `ix_notifications_user_unread (user_id, created_at) WHERE read_at IS NULL` |
 
 ### audit_logs
 

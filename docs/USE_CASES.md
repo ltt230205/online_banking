@@ -17,6 +17,6 @@ Các use case dưới đây tương ứng API đã triển khai, kiểm tra role
 | Báo cáo | CUSTOMER hoặc ADMIN theo endpoint | Tổng hợp số dư và các giao dịch SUCCESS |
 | Quản trị | ADMIN | Danh sách user, tạo employee, báo cáo và audit |
 
-Register/review KYC chưa mở account. Code KYC chưa chặn mọi lần xét duyệt lại theo trạng thái; version chỉ phát hiện snapshot cũ. Gửi lại OTP, hủy PENDING, refresh/reset và job export chưa có API.
+Register/review KYC chưa mở account. Code KYC chưa chặn mọi lần xét duyệt lại theo trạng thái; version chỉ phát hiện snapshot cũ. Gửi lại OTP, hủy PENDING và refresh token chưa có API. Đã có: quên/đặt lại/đổi mật khẩu, 2FA đăng nhập, hộp thông báo, job xuất file nền (Đợt 4).
 
 Sơ đồ: [use-case.mmd](diagrams/use-case.mmd). Xem [hướng dẫn API](API_GUIDE.md) và [collection Postman](../postman/README.md).

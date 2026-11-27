@@ -1,6 +1,6 @@
 # Kiến trúc backend Online Banking
 
-Ứng dụng là modular monolith FastAPI: Router → Service → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 124 cột và 21 khóa ngoại.
+Ứng dụng là modular monolith FastAPI: Router → Service → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 127 cột và 21 khóa ngoại (head `20261127_0004`).
 
 ## Trách nhiệm các lớp
 
@@ -34,6 +34,10 @@ Redis **không bắt buộc cho luồng tiền**: `app/common/cache.py` cache b�
 
 `app/services/document_service.py` lấy số liệu từ service có sẵn (`AccountService.statement`, `ReportService`, repository báo cáo) rồi giao cho `app/common/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
 
+## Hàng đợi và job nền
+
+Redis + RQ (`app/core/queue.py`, `app/worker/tasks.py`, service `worker` trong compose chạy `rq worker --with-scheduler`). `NotificationService` đưa email (OTP và thông báo) vào hàng đợi **chỉ khi Redis trả lời và có ít nhất một worker đang đăng ký**; nếu không thì gửi trực tiếp như trước, nên Redis/worker chết không chặn luồng tiền. Job email retry 3 lần (10/30/60 s), lần cuối thất bại ghi audit `NOTIFICATION_DELIVERY_FAILED`; job email bị xóa khỏi Redis khi thành công vì nội dung có thể chứa OTP. `POST /jobs` xếp job xuất file lớn (tối đa 100.000 dòng, dùng lại code xuất của Đợt 3); trạng thái và file kết quả do RQ lưu trong Redis với TTL `JOB_RESULT_TTL_SECONDS` (mặc định 1 giờ), không có bảng `jobs`. Chỉ người tạo hoặc ADMIN đọc được job. Không có worker thì `POST /jobs` trả 503. Worker đăng ký với `--worker-ttl 60`: worker chết đột ngột biến khỏi Redis sau tối đa khoảng 2 phút, trong khoảng đó email vẫn được xếp hàng và sẽ được gửi khi worker chạy lại.
+
 ## Logging và truy vết request
 
 Log ghi ra stdout dạng JSON một dòng (`app/core/logging.py`): `time` (UTC), `level`, `logger`, `message`, `request_id`, `user_id` và các trường bổ sung. `RequestContextMiddleware` (`app/core/middleware.py`) nhận `X-Request-ID` hợp lệ từ client hoặc sinh mới, trả lại trong response header và ghi một dòng access log gồm `method`, `path` (không có query string), `status`, `duration_ms`. `user_id` được gắn khi `get_current_user` xác thực xong. Mức log chỉnh bằng `LOG_LEVEL`.
@@ -59,7 +63,7 @@ Ví dụ trong `AccountRepository`, `SELECT a.* ... WHERE a.id=:id` nhận `id` 
 
 Chuyển khoản và thanh toán tạo đối tượng `PENDING`, sau đó OTP được xác thực trong request riêng. Khi thực thi, service khóa các dòng liên quan bằng `FOR UPDATE`, kiểm tra lại số dư/trạng thái, cập nhật `accounts.balance` và `version` bằng `UPDATE ... WHERE version=:expected_version`, ghi ledger, cập nhật giao dịch/hóa đơn rồi mới `commit`. Nếu một bước lỗi, dependency rollback toàn bộ transaction đang mở. Hai request cạnh tranh không được trừ tiền hai lần.
 
-Schema gọn sau migration `20261126_0002` có **13 bảng, 124 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
+Schema hiện tại (head `20261127_0004`) có **13 bảng, 127 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
 
 ### Kiểm thử
 

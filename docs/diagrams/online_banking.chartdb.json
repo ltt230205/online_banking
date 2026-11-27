@@ -2,8 +2,8 @@
   "id": "online-banking-schema",
   "name": "Online Banking — PostgreSQL",
   "databaseType": "postgresql",
-  "createdAt": "2026-11-27T14:01:09.925135+00:00",
-  "updatedAt": "2026-11-27T14:01:09.925135+00:00",
+  "createdAt": "2026-11-27T14:15:34.397181+00:00",
+  "updatedAt": "2026-11-27T14:15:34.397181+00:00",
   "tables": [
     {
       "id": "roles",
@@ -26,7 +26,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".roles_id_seq'::regclass)"
         },
@@ -41,7 +41,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -56,7 +56,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "roles.uq_roles_name",
@@ -65,13 +65,13 @@
             "roles.name"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-auth",
       "color": "#8eb7ff",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Vai trò ADMIN / EMPLOYEE / CUSTOMER.\nCHECK ck_roles_valid_name: name::text = ANY (ARRAY['ADMIN'::character varying, 'EMPLOYEE'::character varying, 'CUSTOMER'::character varying]::text[])"
     },
     {
@@ -95,7 +95,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".users_id_seq'::regclass)"
         },
@@ -110,7 +110,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -125,7 +125,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "50"
@@ -141,7 +141,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "255"
@@ -157,7 +157,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "255"
@@ -173,7 +173,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'PENDING'::character varying",
           "characterMaximumLength": "20"
@@ -189,7 +189,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -204,7 +204,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         },
@@ -219,7 +219,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         },
@@ -234,7 +234,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         },
@@ -249,7 +249,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         }
@@ -263,7 +263,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "users.uq_users_email",
@@ -272,7 +272,7 @@
             "users.email"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "users.uq_users_username",
@@ -281,13 +281,13 @@
             "users.username"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-auth",
       "color": "#8eb7ff",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Tài khoản đăng nhập; password_hash là mật khẩu đã băm.\nCHECK ck_users_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'ACTIVE'::character varying, 'LOCKED'::character varying, 'DISABLED'::character varying]::text[])\nPARTIAL INDEX ix_users_active_username (username) WHERE (is_deleted = false)"
     },
     {
@@ -311,7 +311,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".customers_id_seq'::regclass)"
         },
@@ -326,7 +326,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -341,7 +341,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -357,7 +357,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "150"
@@ -373,7 +373,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -388,7 +388,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -404,7 +404,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "20"
@@ -420,7 +420,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -435,7 +435,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'NOT_SUBMITTED'::character varying",
           "characterMaximumLength": "20"
@@ -451,7 +451,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -466,7 +466,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "1"
         },
@@ -481,7 +481,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         }
@@ -495,7 +495,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "customers.ix_customers_kyc_status",
@@ -504,7 +504,7 @@
             "customers.kyc_status"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "customers.uq_customers_customer_code",
@@ -513,7 +513,7 @@
             "customers.customer_code"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "customers.uq_customers_identity_number",
@@ -522,7 +522,7 @@
             "customers.identity_number"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "customers.uq_customers_phone",
@@ -531,7 +531,7 @@
             "customers.phone"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "customers.uq_customers_user_id",
@@ -540,13 +540,13 @@
             "customers.user_id"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-kyc",
       "color": "#75b8a4",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.\nCHECK ck_customers_positive_version: version > 0\nCHECK ck_customers_valid_kyc_status: kyc_status::text = ANY (ARRAY['NOT_SUBMITTED'::character varying, 'PENDING'::character varying, 'VERIFIED'::character varying, 'REJECTED'::character varying]::text[])"
     },
     {
@@ -570,7 +570,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".kyc_requests_id_seq'::regclass)"
         },
@@ -585,7 +585,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -600,7 +600,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'PENDING'::character varying",
           "characterMaximumLength": "20"
@@ -616,7 +616,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         },
@@ -631,7 +631,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -646,7 +646,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -661,7 +661,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         }
@@ -675,7 +675,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "kyc_requests.ix_kyc_requests_customer_status",
@@ -685,13 +685,13 @@
             "kyc_requests.status"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-kyc",
       "color": "#75b8a4",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Lịch sử yêu cầu KYC và nhân viên xét duyệt.\nCHECK ck_kyc_requests_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying]::text[])"
     },
     {
@@ -715,7 +715,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".accounts_id_seq'::regclass)"
         },
@@ -730,7 +730,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -745,7 +745,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "34"
@@ -761,7 +761,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'CHECKING'::character varying",
           "characterMaximumLength": "20"
@@ -777,7 +777,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'ACTIVE'::character varying",
           "characterMaximumLength": "20"
@@ -793,7 +793,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'VND'::character varying",
           "characterMaximumLength": "3"
@@ -809,7 +809,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "0",
           "precision": 19,
@@ -826,7 +826,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "1"
         },
@@ -841,7 +841,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         },
@@ -856,7 +856,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         }
@@ -870,7 +870,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "accounts.ix_accounts_customer_status",
@@ -880,7 +880,7 @@
             "accounts.status"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "accounts.uq_accounts_account_number",
@@ -889,13 +889,13 @@
             "accounts.account_number"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-accounts",
       "color": "#dfb36e",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Tài khoản ngân hàng; balance là số dư hiện tại.\nCHECK ck_accounts_currency_length: char_length(currency::text) = 3\nCHECK ck_accounts_nonnegative_balance: balance >= 0::numeric\nCHECK ck_accounts_positive_version: version > 0\nCHECK ck_accounts_valid_status: status::text = ANY (ARRAY['ACTIVE'::character varying, 'LOCKED'::character varying, 'CLOSED'::character varying]::text[])\nCHECK ck_accounts_valid_type: account_type::text = ANY (ARRAY['CHECKING'::character varying, 'SAVINGS'::character varying]::text[])"
     },
     {
@@ -919,7 +919,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".payees_id_seq'::regclass)"
         },
@@ -934,7 +934,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -949,7 +949,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "100"
@@ -965,7 +965,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "34"
@@ -981,7 +981,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "150"
@@ -997,7 +997,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "20"
@@ -1013,7 +1013,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         },
@@ -1028,7 +1028,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1043,7 +1043,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         },
@@ -1058,7 +1058,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         }
@@ -1072,7 +1072,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "payees.uq_payees_owner_bank_account",
@@ -1083,13 +1083,13 @@
             "payees.account_number"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-accounts",
       "color": "#dfb36e",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Danh bạ người thụ hưởng; linked_account_id chỉ liên kết tài khoản nội bộ.\nCHECK ck_payees_internal_has_linked_account: is_internal = false OR linked_account_id IS NOT NULL"
     },
     {
@@ -1113,7 +1113,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".transactions_id_seq'::regclass)"
         },
@@ -1128,7 +1128,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "40"
@@ -1144,7 +1144,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -1160,7 +1160,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'PENDING'::character varying",
           "characterMaximumLength": "20"
@@ -1176,7 +1176,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1191,7 +1191,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1206,7 +1206,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "34"
@@ -1222,7 +1222,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "20"
@@ -1238,7 +1238,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "150"
@@ -1254,7 +1254,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1271,7 +1271,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "0",
           "precision": 19,
@@ -1288,7 +1288,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'VND'::character varying",
           "characterMaximumLength": "3"
@@ -1304,7 +1304,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "500"
@@ -1320,7 +1320,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "500"
@@ -1336,7 +1336,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1351,7 +1351,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         },
@@ -1366,7 +1366,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         }
@@ -1380,7 +1380,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transactions.ix_transactions_destination_created",
@@ -1390,7 +1390,7 @@
             "transactions.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transactions.ix_transactions_source_created",
@@ -1400,7 +1400,7 @@
             "transactions.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transactions.ix_transactions_status_created",
@@ -1410,7 +1410,7 @@
             "transactions.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transactions.uq_transactions_transaction_code",
@@ -1419,13 +1419,13 @@
             "transactions.transaction_code"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-transfers",
       "color": "#e49a77",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Giao dịch nghiệp vụ; source/destination có thể NULL tùy loại giao dịch.\nCHECK ck_transactions_currency_length: char_length(currency::text) = 3\nCHECK ck_transactions_different_accounts: source_account_id IS NULL OR destination_account_id IS NULL OR source_account_id <> destination_account_id\nCHECK ck_transactions_nonnegative_fee: fee >= 0::numeric\nCHECK ck_transactions_positive_amount: amount > 0::numeric\nCHECK ck_transactions_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])\nCHECK ck_transactions_valid_type: transaction_type::text = ANY (ARRAY['DEPOSIT'::character varying, 'WITHDRAWAL'::character varying, 'INTERNAL_TRANSFER'::character varying, 'INTERBANK_TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'FEE'::character varying, 'REVERSAL'::character varying]::text[])"
     },
     {
@@ -1449,7 +1449,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".transaction_entries_id_seq'::regclass)"
         },
@@ -1464,7 +1464,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1479,7 +1479,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1494,7 +1494,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "10"
@@ -1510,7 +1510,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1527,7 +1527,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1544,7 +1544,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1561,7 +1561,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         }
@@ -1575,7 +1575,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transaction_entries.ix_transaction_entries_account_created",
@@ -1585,7 +1585,7 @@
             "transaction_entries.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "transaction_entries.uq_transaction_entries_tx_account_type",
@@ -1596,13 +1596,13 @@
             "transaction_entries.entry_type"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-transfers",
       "color": "#e49a77",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Sổ giao dịch DEBIT/CREDIT với số dư trước và sau của từng account.\nCHECK ck_transaction_entries_balance_arithmetic: entry_type::text = 'DEBIT'::text AND balance_after = (balance_before - amount) OR entry_type::text = 'CREDIT'::text AND balance_after = (balance_before + amount)\nCHECK ck_transaction_entries_nonnegative_balances: balance_before >= 0::numeric AND balance_after >= 0::numeric\nCHECK ck_transaction_entries_positive_amount: amount > 0::numeric\nCHECK ck_transaction_entries_valid_type: entry_type::text = ANY (ARRAY['DEBIT'::character varying, 'CREDIT'::character varying]::text[])"
     },
     {
@@ -1626,7 +1626,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".invoices_id_seq'::regclass)"
         },
@@ -1641,7 +1641,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1656,7 +1656,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "50"
@@ -1672,7 +1672,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -1688,7 +1688,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "20"
@@ -1704,7 +1704,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "50"
@@ -1720,7 +1720,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "20"
@@ -1736,7 +1736,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1753,7 +1753,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'VND'::character varying",
           "characterMaximumLength": "3"
@@ -1769,7 +1769,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1784,7 +1784,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'UNPAID'::character varying",
           "characterMaximumLength": "20"
@@ -1800,7 +1800,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1815,7 +1815,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "1"
         },
@@ -1830,7 +1830,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "false"
         }
@@ -1844,7 +1844,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "invoices.ix_invoices_customer_status",
@@ -1854,7 +1854,7 @@
             "invoices.status"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "invoices.uq_invoices_invoice_code",
@@ -1863,13 +1863,13 @@
             "invoices.invoice_code"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-payments",
       "color": "#b098d1",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Hóa đơn cần thanh toán của khách hàng.\nCHECK ck_invoices_currency_length: char_length(currency::text) = 3\nCHECK ck_invoices_positive_amount: amount > 0::numeric\nCHECK ck_invoices_positive_version: version > 0\nCHECK ck_invoices_valid_service_type: service_type::text = ANY (ARRAY['ELECTRICITY'::character varying, 'WATER'::character varying, 'INTERNET'::character varying, 'PHONE'::character varying]::text[])\nCHECK ck_invoices_valid_status: status::text = ANY (ARRAY['UNPAID'::character varying, 'PENDING'::character varying, 'PAID'::character varying, 'OVERDUE'::character varying, 'CANCELLED'::character varying]::text[])"
     },
     {
@@ -1893,7 +1893,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".payments_id_seq'::regclass)"
         },
@@ -1908,7 +1908,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "40"
@@ -1924,7 +1924,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1939,7 +1939,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1954,7 +1954,7 @@
           "primaryKey": false,
           "unique": true,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -1969,7 +1969,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "precision": 19,
@@ -1986,7 +1986,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "0",
           "precision": 19,
@@ -2003,7 +2003,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "'PENDING'::character varying",
           "characterMaximumLength": "20"
@@ -2019,7 +2019,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         },
@@ -2034,7 +2034,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         }
@@ -2048,7 +2048,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "payments.ix_payments_account_created",
@@ -2058,7 +2058,7 @@
             "payments.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "payments.uq_payments_payment_code",
@@ -2067,7 +2067,7 @@
             "payments.payment_code"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "payments.uq_payments_transaction_id",
@@ -2076,13 +2076,13 @@
             "payments.transaction_id"
           ],
           "unique": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-payments",
       "color": "#b098d1",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Mỗi invoice có nhiều lần thử; tối đa một payment SUCCESS nhờ partial unique index.\nCHECK ck_payments_nonnegative_fee: fee >= 0::numeric\nCHECK ck_payments_positive_amount: amount > 0::numeric\nCHECK ck_payments_valid_status: status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])\nUNIQUE PARTIAL INDEX uq_payments_successful_invoice (invoice_id) WHERE ((status)::text = 'SUCCESS'::text)"
     },
     {
@@ -2106,7 +2106,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".otp_codes_id_seq'::regclass)"
         },
@@ -2121,7 +2121,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2136,7 +2136,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "30"
@@ -2152,7 +2152,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "255"
@@ -2168,7 +2168,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2183,7 +2183,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2198,7 +2198,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "0"
         },
@@ -2213,7 +2213,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "5"
         },
@@ -2228,7 +2228,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2243,7 +2243,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2258,7 +2258,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         }
@@ -2272,7 +2272,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "otp_codes.ix_otp_codes_user_purpose_created",
@@ -2283,13 +2283,13 @@
             "otp_codes.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-payments",
       "color": "#b098d1",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY['LOGIN_2FA'::character varying, 'TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'PASSWORD_RESET'::character varying]::text[])\nPARTIAL INDEX ix_otp_codes_active_password_reset (code_hash) WHERE (((purpose)::text = 'PASSWORD_RESET'::text) AND (consumed_at IS NULL))"
     },
     {
@@ -2313,7 +2313,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".notifications_id_seq'::regclass)"
         },
@@ -2328,7 +2328,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2343,7 +2343,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "50"
@@ -2359,7 +2359,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "200"
@@ -2375,7 +2375,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2390,9 +2390,24 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
+        },
+        {
+          "id": "notifications.read_at",
+          "name": "read_at",
+          "type": {
+            "id": "timestamptz",
+            "name": "timestamptz",
+            "usageLevel": 1
+          },
+          "primaryKey": false,
+          "unique": false,
+          "nullable": true,
+          "createdAt": 1795788934397,
+          "increment": false,
+          "default": null
         }
       ],
       "indexes": [
@@ -2404,7 +2419,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "notifications.ix_notifications_user_created",
@@ -2414,14 +2429,14 @@
             "notifications.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-tracking",
       "color": "#9ea9bd",
       "isView": false,
-      "createdAt": 1795788069925,
-      "comments": "Thông báo của người dùng."
+      "createdAt": 1795788934397,
+      "comments": "Thông báo của người dùng.\nPARTIAL INDEX ix_notifications_user_unread (user_id, created_at) WHERE (read_at IS NULL)"
     },
     {
       "id": "audit_logs",
@@ -2444,7 +2459,7 @@
           "primaryKey": true,
           "unique": true,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": true,
           "default": "nextval('\"public\".audit_logs_id_seq'::regclass)"
         },
@@ -2459,7 +2474,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2474,7 +2489,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "60"
@@ -2490,7 +2505,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "60"
@@ -2506,7 +2521,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null,
           "characterMaximumLength": "100"
@@ -2522,7 +2537,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2537,7 +2552,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": true,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": null
         },
@@ -2552,7 +2567,7 @@
           "primaryKey": false,
           "unique": false,
           "nullable": false,
-          "createdAt": 1795788069925,
+          "createdAt": 1795788934397,
           "increment": false,
           "default": "now()"
         }
@@ -2566,7 +2581,7 @@
           ],
           "unique": true,
           "isPrimaryKey": true,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "audit_logs.ix_audit_logs_action_created",
@@ -2576,7 +2591,7 @@
             "audit_logs.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "audit_logs.ix_audit_logs_resource",
@@ -2586,7 +2601,7 @@
             "audit_logs.resource_id"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         },
         {
           "id": "audit_logs.ix_audit_logs_user_created",
@@ -2596,13 +2611,13 @@
             "audit_logs.created_at"
           ],
           "unique": false,
-          "createdAt": 1795788069925
+          "createdAt": 1795788934397
         }
       ],
       "parentAreaId": "bank-tracking",
       "color": "#9ea9bd",
       "isView": false,
-      "createdAt": 1795788069925,
+      "createdAt": 1795788934397,
       "comments": "Nhật ký thao tác; user_id có thể NULL cho sự kiện hệ thống."
     }
   ],
@@ -2618,7 +2633,7 @@
       "targetFieldId": "roles.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "customers_user_id_fkey",
@@ -2631,7 +2646,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "one",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "kyc_requests_customer_id_fkey",
@@ -2644,7 +2659,7 @@
       "targetFieldId": "customers.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "kyc_requests_reviewed_by_fkey",
@@ -2657,7 +2672,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "accounts_customer_id_fkey",
@@ -2670,7 +2685,7 @@
       "targetFieldId": "customers.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "payees_customer_id_fkey",
@@ -2683,7 +2698,7 @@
       "targetFieldId": "customers.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "payees_linked_account_id_fkey",
@@ -2696,7 +2711,7 @@
       "targetFieldId": "accounts.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "transactions_destination_account_id_fkey",
@@ -2709,7 +2724,7 @@
       "targetFieldId": "accounts.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "transactions_initiated_by_fkey",
@@ -2722,7 +2737,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "transactions_source_account_id_fkey",
@@ -2735,7 +2750,7 @@
       "targetFieldId": "accounts.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "transaction_entries_account_id_fkey",
@@ -2748,7 +2763,7 @@
       "targetFieldId": "accounts.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "transaction_entries_transaction_id_fkey",
@@ -2761,7 +2776,7 @@
       "targetFieldId": "transactions.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "invoices_customer_id_fkey",
@@ -2774,7 +2789,7 @@
       "targetFieldId": "customers.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "payments_account_id_fkey",
@@ -2787,7 +2802,7 @@
       "targetFieldId": "accounts.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "payments_invoice_id_fkey",
@@ -2800,7 +2815,7 @@
       "targetFieldId": "invoices.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "payments_transaction_id_fkey",
@@ -2813,7 +2828,7 @@
       "targetFieldId": "transactions.id",
       "sourceCardinality": "one",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "otp_codes_payment_id_fkey",
@@ -2826,7 +2841,7 @@
       "targetFieldId": "payments.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "otp_codes_transaction_id_fkey",
@@ -2839,7 +2854,7 @@
       "targetFieldId": "transactions.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "otp_codes_user_id_fkey",
@@ -2852,7 +2867,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "notifications_user_id_fkey",
@@ -2865,7 +2880,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     },
     {
       "id": "audit_logs_user_id_fkey",
@@ -2878,7 +2893,7 @@
       "targetFieldId": "users.id",
       "sourceCardinality": "many",
       "targetCardinality": "one",
-      "createdAt": 1795788069925
+      "createdAt": 1795788934397
     }
   ],
   "dependencies": [],

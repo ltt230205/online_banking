@@ -272,6 +272,25 @@ pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(p
     add(security, "96 Disable 2FA", "PUT", "/api/v1/auth/2fa", token="pending_token", body={"enabled": False, "password": "Changed@1234"},
         checks='pm.test("2FA off",()=>pm.expect(data.two_factor_enabled).to.eql(false));')
 
+    # Folder 12 needs the RQ worker (docker compose up -d worker) for the export job.
+    inbox = folder("12 Notifications and background jobs")
+    add(inbox, "97 Notification inbox", "GET", "/api/v1/notifications/me?page_size=5",
+        checks='pm.test("Inbox with counter",()=>{pm.expect(data.items).to.be.an("array").and.not.empty;pm.expect(data.unread_count).to.be.a("number");});'
+               'pm.variables.set("notification_id",data.items[0].id);')
+    add(inbox, "98 Mark notification read", "POST", "/api/v1/notifications/{{notification_id}}/read",
+        checks='pm.test("Read",()=>{pm.expect(data.is_read).to.eql(true);pm.expect(data.read_at).to.be.a("string");});')
+    add(inbox, "99 Other user's notification", "POST", "/api/v1/notifications/{{notification_id}}/read", 404,
+        token="employee_token", error="NOTIFICATION_NOT_FOUND")
+    add(inbox, "100 Mark all read", "POST", "/api/v1/notifications/read-all",
+        checks='pm.test("Nothing unread",()=>pm.expect(data.unread_count).to.eql(0));')
+    add(inbox, "101 Queue transaction export", "POST", "/api/v1/jobs", 202,
+        body={"kind": "transactions_export", "format": "csv", "filters": {"type": "INTERNAL_TRANSFER"}},
+        checks='pm.test("Job queued",()=>pm.expect(data.job_id).to.be.a("string"));pm.variables.set("job_id",data.job_id);')
+    add(inbox, "102 Job finished", "GET", "/api/v1/jobs/{{job_id}}", pre="setTimeout(() => {}, 4000);",
+        checks='pm.test("Finished with rows",()=>{pm.expect(data.status).to.eql("finished");pm.expect(data.rows).to.be.above(0);});')
+    add(inbox, "103 Download job file", "GET", "/api/v1/jobs/{{job_id}}?download=true", binary="text/csv")
+    add(inbox, "104 Job hidden from other users", "GET", "/api/v1/jobs/{{job_id}}", 404, token="employee_token", error="JOB_NOT_FOUND")
+
     collection = {
         "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
                  "description": "Run folders in order. Covers every implemented operation plus negative cases and exact balance checks. Creates demo users, employee, transfers and invoice payment. Use scripts/run_postman_tests.py to prepare a fresh invoice and local environment. Tokens/OTP use run-local variables."},

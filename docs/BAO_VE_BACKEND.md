@@ -1,6 +1,6 @@
 # Hướng dẫn bảo vệ backend Online Banking
 
-Chuẩn bị cho buổi bảo vệ ngày 27/11/2026, tập trung vào backend và luồng xử lý tiền. Schema hiện có **13 bảng, 124 cột và 21 khóa ngoại**, khớp backend và bản JSON ChartDB. Repo hiện cung cấp API FastAPI và PostgreSQL; thao tác demo qua Swagger tại http://127.0.0.1:8000/docs.
+Chuẩn bị cho buổi bảo vệ ngày 27/11/2026, tập trung vào backend và luồng xử lý tiền. Schema hiện có **13 bảng, 127 cột và 21 khóa ngoại** (migration head `20261127_0004`), khớp backend và bản JSON ChartDB. Repo hiện cung cấp API FastAPI và PostgreSQL; thao tác demo qua Swagger tại http://127.0.0.1:8000/docs.
 
 Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP đến database, chỉ đúng đoạn code thực hiện, nêu lý do thiết kế và nhận biết giới hạn của phiên bản hiện tại. Hãy ưu tiên luồng chuyển tiền nội bộ trước các module phụ.
 
@@ -395,10 +395,10 @@ Alembic là quản lý phiên bản schema, seed là tạo/cập nhật dữ li�
 | Chủ đề | Trạng thái hiện tại | Hướng phát triển phù hợp |
 |---|---|---|
 | Chuyển liên ngân hàng | Mock gateway luôn trả success | Tích hợp thật, idempotency, timeout và đối soát |
-| Gửi OTP | Response development và log; chưa gửi qua nhà cung cấp | Tích hợp SMS/email và bỏ log mã rõ |
-| Refresh/reset/2FA đăng nhập | Chưa triển khai; không giữ bảng dự phòng | Thêm lifecycle token, revoke và challenge |
+| Gửi OTP | Email SMTP (Mailpit local) qua hàng đợi RQ, SMS mô phỏng; không log mã | Tích hợp nhà cung cấp SMS thật |
+| Reset mật khẩu, 2FA | Đã có: token reset và OTP 2FA trong `otp_codes`, thu hồi JWT theo `password_changed_at` (độ phân giải 1 giây) | Refresh token, đăng xuất từng phiên |
 | Idempotency tạo giao dịch | Chưa triển khai; đã bỏ cột dự phòng | Nhận key, lưu và trả lại kết quả cho yêu cầu lặp |
-| Job nền | Chưa triển khai; không còn bảng jobs | Tạo worker và cơ chế enqueue sau commit |
+| Job nền | RQ + Redis: email và xuất file lớn; trạng thái/file trong Redis TTL 1 giờ, không có bảng jobs | Lưu file ra object storage nếu cần giữ lâu |
 | Quản lý account | API chủ yếu đọc | Bổ sung mở, khóa, đóng tài khoản với rule và audit |
 | KYC | Review thủ công và version; chưa tích hợp định danh thật | Bổ sung tài liệu, tái nộp và guard chuyển trạng thái |
 | Tiền đa loại | Có currency; một số kiểm tra còn cần hoàn thiện | Kiểm tra currency account/invoice và rule số lẻ theo tiền tệ |

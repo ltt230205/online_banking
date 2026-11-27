@@ -8,7 +8,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routers import (
-    accounts, admin, auth, catalogs, customers, invoices, payees, payments, reports, transactions, transfers,
+    accounts, admin, auth, catalogs, customers, invoices, jobs, notifications, payees, payments, reports, transactions,
+    transfers,
 )
 from app.config import settings
 from app.core.exceptions import AppError, register_exception_handlers
@@ -37,6 +38,8 @@ app = FastAPI(
         {"name": "Reports"},
         {"name": "Admin"},
         {"name": "Catalogs"},
+        {"name": "Notifications"},
+        {"name": "Jobs"},
         {"name": "System"},
     ],
 )
@@ -71,6 +74,8 @@ for router in (
     reports.router,
     admin.router,
     catalogs.router,
+    notifications.router,
+    jobs.router,
 ):
     app.include_router(router, prefix=api_prefix)
 

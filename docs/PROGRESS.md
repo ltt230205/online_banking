@@ -14,26 +14,26 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | `db9bfe8` | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
 | 3 | 6 | Template sao kê và PDF | Xong | `79c5a48` | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
-| 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | (commit Phần 8) | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
-| 4 | 9 | Thông báo in-app và hàng đợi | Đang làm | | |
+| 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | `eff9c28` | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
+| 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | (commit Phần 9) | Migration `20261127_0004`; RQ worker; worker chết đột ngột cần ~2 phút để API chuyển về gửi email trực tiếp |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
 | 5 | 11 | Dashboard tài chính | Chưa làm | | |
 | 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026, cuối Đợt 3 (sau commit Phần 7).
+Đo ngày 27/11/2026, cuối Đợt 4 (sau commit Phần 9).
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 110/110 đạt: 47 unit + 63 integration (18 test cũ đạt; 4 file cũ đổi dòng đọc response sang `["items"]`) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
-| Coverage `app/` | 87,2% (toàn bộ), 32,2% (chỉ unit) | `pytest --cov`; ngưỡng CI 40% áp cho lượt toàn bộ |
-| Postman/Newman | 83/83 request, 36/36 endpoint, 175/175 assertion | Lượt 27/11/2026 20:41 (`postman/results/latest.md`) |
-| Bảng | 13 (không tính `alembic_version`) | Không đổi |
-| Cột | 124 | Không đổi |
-| Khóa ngoại | 21 | Không đổi |
-| Endpoint | 36 | 35 trong OpenAPI + `/auth/token` ẩn |
-| Migration head | `20261126_0002` | Không đổi |
+| pytest | 124/124 đạt: 47 unit + 77 integration (18 test cũ đạt) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| Coverage `app/` | 88,2% (toàn bộ) | `pytest --cov`; ngưỡng CI 40% |
+| Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Lượt cuối Đợt 4 (`postman/results/latest.md`), backend local + worker RQ trong Docker |
+| Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
+| Cột | 127 (+3: `users.two_factor_enabled`, `users.password_changed_at`, `notifications.read_at`) | như trên |
+| Khóa ngoại | 21 | như trên |
+| Endpoint | 46 | 45 trong OpenAPI + `/auth/token` ẩn |
+| Migration head | `20261127_0004` | `alembic current` |
 
 ## Bảng, cột, endpoint mới và lý do
 
@@ -48,8 +48,8 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Cột | `users.password_changed_at TIMESTAMPTZ NULL` | 8 | Thu hồi JWT phát hành trước lần đặt lại/đổi mật khẩu (`TOKEN_REVOKED`). Duyệt 27/11/2026 (câu hỏi 2) | Đã tạo |
 | Index | `ix_otp_codes_active_password_reset` (partial) | 8 | Tra token reset theo HMAC; tái sử dụng `otp_codes`, không tạo bảng token | Đã tạo |
 | Endpoint | `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`, `PUT /auth/2fa`, `POST /auth/login/2fa` | 8 | Đề Phần 8 chỉ định 3 endpoint mật khẩu; 2 endpoint 2FA cho bật/tắt và bước xác nhận OTP đăng nhập. Duyệt 27/11/2026 | Đã tạo |
-| Cột | `notifications.read_at TIMESTAMPTZ NULL` (không thêm `is_read`, API tính `is_read = read_at IS NOT NULL`) | 9 | Đề yêu cầu trạng thái đã đọc; 1 cột thay 2 để tránh lệch dữ liệu. Duyệt 27/11/2026 | Kế hoạch |
-| Endpoint | `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /jobs`, `GET /jobs/{id}` | 9 | Đề Phần 9 chỉ định | Kế hoạch |
+| Cột | `notifications.read_at TIMESTAMPTZ NULL` (không thêm `is_read`, API tính `is_read = read_at IS NOT NULL`) | 9 | Đề yêu cầu trạng thái đã đọc; 1 cột thay 2 để tránh lệch dữ liệu. Migration `20261127_0004` + partial index `ix_notifications_user_unread`. Duyệt 27/11/2026 | Đã tạo |
+| Endpoint | `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /jobs`, `GET /jobs/{id}` | 9 | Đề Phần 9 chỉ định; trạng thái/file job trong Redis (RQ), không có bảng `jobs` | Đã tạo |
 
 ## Nhật ký
 
@@ -98,3 +98,6 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Giữ nguyên contract `/auth/me`: lần đầu thêm `two_factor_enabled` vào response làm test cũ `test_current_session_uses_database_role_without_secrets` fail (so khớp chính xác) → bỏ trường đó khỏi `/auth/me`; trạng thái 2FA trả trong `PUT /auth/2fa`.
 - Kiểm thử: 5 test integration mới + 1 test migration; pytest 116/116. Postman thêm folder 11 (84–96), đọc email đặt lại mật khẩu thật từ API Mailpit; Newman 96/96 request, 41/41 endpoint, 201/201 assertion (lượt này trừ thêm 425.000 VND trên DB demo). Xuất lại DBML/ChartDB: 13 bảng, 126 cột, 21 FK.
 - Hạn chế: thu hồi JWT theo giây (token phát hành trong cùng giây với lần đổi mật khẩu vẫn hợp lệ); quên mật khẩu có chênh lệch thời gian phản hồi giữa email tồn tại/không tồn tại (gửi email) cho tới khi email đi qua hàng đợi ở Phần 9; các con số "124 cột" trong README/SRS/ARCHITECTURE/DATABASE/BAO_VE sẽ cập nhật một lượt ở cuối Phần 9.
+- Phần 9 xong có hạn chế. Migration `20261127_0004` (`notifications.read_at` + partial index), chạy trên DB demo, `alembic check` sạch, test hạ về `0003` rồi nâng lại (trạng thái đã đọc mất khi hạ cấp, đã ghi trong test). API `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`. RQ 3.0.0: `app/core/queue.py` (kết nối, `worker_available` = Redis trả lời và có worker đăng ký trên queue, backoff 30 s), `app/worker/tasks.py` (`send_email_task` đồng bộ, retry 3 lần 10/30/60 s, lần cuối ghi audit; `run_export_job`). `NotificationService` xếp email vào hàng đợi khi có worker, ngược lại gửi trực tiếp; job email `result_ttl=0`. `JobService` + `POST /jobs`, `GET /jobs/{id}` (`?download=true`), tối đa 100.000 dòng, meta `owner_id`, chỉ chủ hoặc ADMIN; không có worker trả 503. Job chạy bằng engine async riêng `NullPool` trong `asyncio.run`. Compose: service `worker` dùng chung biến môi trường với backend (YAML anchor), `exec rq worker --with-scheduler --worker-ttl 60 default`. `MessageSender` thêm `send_sync`. Test: 7 test integration (inbox, email qua hàng đợi, retry + audit đúng 1 lần, gửi trực tiếp khi Redis chết, vòng đời job, phân quyền job, 503) + 1 test migration; worker trong test là `SimpleWorker` + `TimerDeathPenalty` (Windows không có SIGALRM); queue test dùng tên riêng để worker Docker không lấy job. pytest 124/124.
+- Newman: thêm folder 12 (97–104). Lượt đầu 104/104 request nhưng coverage 45/46 vì `postman/run_collection.cjs` chỉ chuẩn hóa id dạng số, không nhận UUID của job → sửa regex; lượt 2 đạt 104/104, 46/46, 218/218. Trong lượt chạy, 26 email được API xếp hàng và worker Docker gửi tới Mailpit (0 email gửi trực tiếp). 2 lượt trừ tổng 850.000 VND trên DB demo.
+- Sự cố phát hiện khi thử dừng worker: `sh -c "rq worker ..."` không chuyển SIGTERM nên Docker kill cứng, worker không hủy đăng ký và còn được tính là "sống" tới hết TTL mặc định 420 s → API vẫn xếp email vào hàng đợi không ai xử lý. Sửa: `exec` + `--worker-ttl 60`. Hạn chế còn lại: worker chết đột ngột (kill -9, mất điện) vẫn được tính là sống tới ~2 phút; email xếp trong khoảng đó nằm chờ trong Redis và được gửi khi worker chạy lại (OTP có thể đã hết hạn 5 phút). Log của worker là log văn bản của RQ, chưa phải JSON như API.

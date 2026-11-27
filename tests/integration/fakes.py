@@ -11,6 +11,9 @@ class RecordingEmailSender:
         self.fail = fail
 
     async def send(self, message) -> None:
+        self.send_sync(message)
+
+    def send_sync(self, message) -> None:
         if self.fail:
             raise ConnectionRefusedError("SMTP unavailable")
         self.outbox.append(message)

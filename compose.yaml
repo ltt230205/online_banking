@@ -59,7 +59,7 @@ services:
 
   backend:
     build: .
-    environment:
+    environment: &app-environment
       APP_NAME: ${APP_NAME:-Online Banking API}
       APP_ENV: ${APP_ENV:-development}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-jwt-secret-in-real-environments}
@@ -86,6 +86,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:8000,http://localhost:8000}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-15}
+      QUEUE_ENABLED: ${QUEUE_ENABLED:-true}
+      JOB_RESULT_TTL_SECONDS: ${JOB_RESULT_TTL_SECONDS:-3600}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
@@ -101,6 +104,23 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  worker:
+    # RQ worker: queued e-mail (OTP and notifications, 3 retries) and large exports.
+    # The scheduler runs retry intervals. Same image and settings as the backend.
+    build: .
+    # exec: rq receives SIGTERM and unregisters; --worker-ttl 60: a crashed worker disappears from
+    # Redis within ~60 s, after which the API sends e-mail inline again.
+    command: ["sh", "-c", "exec rq worker --url \"$$REDIS_URL\" --with-scheduler --worker-ttl 60 default"]
+    environment: *app-environment
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres_data:

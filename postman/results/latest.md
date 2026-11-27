@@ -1,11 +1,11 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:00:30.674976+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:12:13.547291+07:00.
 
-- Request: 96/96 đạt.
-- Endpoint: 41/41 đạt.
-- Assertion: 201/201 đạt.
-- Schema: 13 bảng, 126 cột, 21 khóa ngoại.
+- Request: 104/104 đạt.
+- Endpoint: 46/46 đạt.
+- Assertion: 218/218 đạt.
+- Schema: 13 bảng, 127 cột, 21 khóa ngoại.
 
 Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu token, OTP, mật khẩu hoặc body đăng nhập.
 
@@ -107,3 +107,11 @@ Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu
 | 94 Login asks for second factor | 200 | 200 | PASS |
 | 95 Verify login OTP | 200 | 200 | PASS |
 | 96 Disable 2FA | 200 | 200 | PASS |
+| 97 Notification inbox | 200 | 200 | PASS |
+| 98 Mark notification read | 200 | 200 | PASS |
+| 99 Other user's notification | 404 | 404 | PASS |
+| 100 Mark all read | 200 | 200 | PASS |
+| 101 Queue transaction export | 202 | 202 | PASS |
+| 102 Job finished | 200 | 200 | PASS |
+| 103 Download job file | 200 | 200 | PASS |
+| 104 Job hidden from other users | 404 | 404 | PASS |

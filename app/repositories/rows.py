@@ -213,3 +213,14 @@ class AdminMonthlyRow:
     month: str
     transaction_count: int
     total_amount: Decimal
+
+
+@dataclass(frozen=True)
+class NotificationRow:
+    id: int
+    user_id: int
+    event_type: str
+    title: str
+    content: str
+    created_at: datetime
+    read_at: datetime | None

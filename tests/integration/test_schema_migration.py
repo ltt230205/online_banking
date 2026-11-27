@@ -70,3 +70,19 @@ def test_password_security_migration_round_trip():
     with engine.connect() as connection:
         assert connection.execute(text("SELECT id, username, password_hash FROM users ORDER BY id")).all() == users_before
         assert connection.execute(text("SELECT count(*) FROM users WHERE two_factor_enabled")).scalar_one() == 0
+
+
+def test_notification_read_state_migration_round_trip():
+    config = Config("alembic.ini")
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE notifications SET read_at=now() WHERE id=(SELECT min(id) FROM notifications)"))
+        before = connection.execute(text("SELECT id, user_id, event_type, content FROM notifications ORDER BY id")).all()
+    try:
+        command.downgrade(config, "20261127_0003")
+        assert "read_at" not in {column["name"] for column in inspect(engine).get_columns("notifications")}
+    finally:
+        command.upgrade(config, "head")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT id, user_id, event_type, content FROM notifications ORDER BY id")).all() == before
+        # Read state is not recoverable after a downgrade: every row comes back unread.
+        assert connection.execute(text("SELECT count(*) FROM notifications WHERE read_at IS NOT NULL")).scalar_one() == 0

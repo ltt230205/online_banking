@@ -52,10 +52,14 @@ class SmtpEmailSender:
         self.config = config
 
     async def send(self, message: OutboundMessage) -> None:
-        await asyncio.to_thread(self._send_sync, message)
+        await asyncio.to_thread(self.send_sync, message)
+
+    def send_sync(self, message: OutboundMessage) -> None:
+        """Blocking SMTP delivery; used directly by the queue worker."""
+        self._deliver(message)
         logger.info("Email delivered", extra={"event_type": message.event_type, "target_user_id": message.user_id})
 
-    def _send_sync(self, message: OutboundMessage) -> None:
+    def _deliver(self, message: OutboundMessage) -> None:
         email = EmailMessage()
         email["From"] = self.config.smtp_from
         email["To"] = message.destination

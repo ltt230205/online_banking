@@ -1,6 +1,6 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 41 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn; Đợt 4 thêm quên/đặt lại/đổi mật khẩu và 2FA). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 46 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn; Đợt 4 thêm mật khẩu/2FA, thông báo in-app và job nền). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
@@ -12,7 +12,7 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 41 endpoint
+## Danh mục 46 endpoint
 
 ### Hệ thống và xác thực (6)
 
@@ -104,6 +104,16 @@ Từ Đợt 3, các danh sách quản trị trả object phân trang có `total`
 | 33 | `GET /api/v1/accounts/{account_id}/statement/export` | `CUSTOMER` chủ tài khoản | Tham số `from_date`, `to_date` (như `/statement`) và `format=pdf` (mặc định) `\|html\|csv\|xlsx`. Dùng lại số liệu của `/statement`: tên ngân hàng, chủ tài khoản, CCCD đã che, số tài khoản, kỳ, số dư đầu kỳ, bảng giao dịch (ngày, mã, nội dung, ghi nợ, ghi có, số dư), tổng, số dư cuối kỳ, thời điểm xuất. PDF dùng font DejaVu Sans (tiếng Việt); CSV có BOM UTF-8; HTML từ template Jinja2 autoescape. Nhân viên nhận 403. |
 | 34 | `GET /api/v1/payments/{payment_id}/receipt` | `CUSTOMER` chủ payment | Biên lai PDF: mã thanh toán, mã giao dịch, thời điểm, tài khoản trích nợ, hóa đơn, số tiền, phí. Payment chưa SUCCESS trả `409 PAYMENT_NOT_COMPLETED`. |
 | 29 | `GET /api/v1/admin/reports/transactions?format=pdf\|xlsx\|csv` | `ADMIN` | Không có `format` (hoặc `json`) trả JSON như cũ. File gồm tổng quan, thống kê theo loại + trạng thái và 12 tháng gần nhất. |
+
+### Thông báo và job nền (5)
+
+| # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
+|---:|---|---|---|
+| 42 | `GET /api/v1/notifications/me` | Đã đăng nhập | Thông báo của chính mình, mới nhất trước; `page`, `page_size`, `unread_only`. Trả `{items, page, page_size, total, unread_count}`; mỗi item có `read_at` và `is_read`. |
+| 43 | `POST /api/v1/notifications/{notification_id}/read` | Chủ thông báo | Đánh dấu đã đọc (giữ thời điểm đọc lần đầu); id của người khác trả `404 NOTIFICATION_NOT_FOUND`. |
+| 44 | `POST /api/v1/notifications/read-all` | Đã đăng nhập | Đánh dấu mọi thông báo chưa đọc; trả `{marked_read, unread_count: 0}`. |
+| 45 | `POST /api/v1/jobs` | Theo loại job | Body `{kind, format, filters}`: `transactions_export` (mọi role, csv/xlsx, CUSTOMER chỉ thấy giao dịch của mình), `customers_export` (ADMIN/EMPLOYEE, csv/xlsx, CCCD che), `admin_report` (ADMIN, pdf/csv/xlsx). Tối đa 100.000 dòng. Trả `202` với `job_id`, `status: queued`; không có worker trả `503 QUEUE_UNAVAILABLE`. |
+| 46 | `GET /api/v1/jobs/{job_id}` | Người tạo hoặc ADMIN | Trạng thái (`queued`, `started`, `finished`, `failed`, ...), `rows`, `filename`, `download_url`. `?download=true` trả file khi `finished`, chưa xong `409 JOB_NOT_READY`. Job của người khác hoặc đã hết hạn (1 giờ) trả `404`. |
 
 ## Ví dụ luồng sử dụng
 

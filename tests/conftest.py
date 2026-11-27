@@ -12,6 +12,9 @@ os.environ.setdefault("CACHE_ENABLED", "false")
 os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 os.environ.setdefault("RATE_LIMIT_STORAGE_URI", "memory://")
 os.environ.setdefault("CACHE_PREFIX", "ob-test")
+# A running docker worker listens on "default"; tests never enqueue there.
+os.environ.setdefault("QUEUE_ENABLED", "false")
+os.environ.setdefault("QUEUE_NAME", "ob-test")
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

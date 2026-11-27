@@ -8,7 +8,7 @@ Register validate, hash, tạo user ACTIVE, customer/KYC request PENDING, audit 
 
 ## Đăng nhập
 
-Kiểm tra ACTIVE/password. Thành công lưu last_login_at và audit rồi tạo access JWT; thất bại ghi audit và trả lỗi chung. Dependency xác minh JWT và đọc user/role hiện tại. Chưa có refresh/reset hay 2FA đăng nhập.
+Kiểm tra ACTIVE/password. Thành công lưu last_login_at và audit rồi tạo access JWT; thất bại ghi audit và trả lỗi chung. Dependency xác minh JWT và đọc user/role hiện tại. User bật 2FA nhận `two_factor_required` + `challenge_id`, OTP `LOGIN_2FA` gửi qua email/SMS; `POST /auth/login/2fa` đổi OTP lấy JWT. Quên mật khẩu luôn trả 200; token reset (HMAC trong `otp_codes`, 15 phút, một lần) gửi qua email; đặt lại/đổi mật khẩu ghi `password_changed_at` để JWT cũ bị từ chối. Chưa có refresh token.
 
 ## Chuyển tiền
 
@@ -28,7 +28,7 @@ Mã sáu số, hạn năm phút, tối đa năm lần sai. Sai tăng failed_atte
 
 ## Truy vết
 
-Audit và notification nội bộ được ghi trong transaction nghiệp vụ. Xóa mềm chỉ đổi is_deleted; actor/thời gian ở audit. Chưa có nhà cung cấp SMS/email thật hoặc worker dọn PENDING.
+Audit và notification nội bộ được ghi trong transaction nghiệp vụ. Xóa mềm chỉ đổi is_deleted; actor/thời gian ở audit. Email gửi qua SMTP (Mailpit local), đưa vào hàng đợi RQ khi có worker; SMS là mô phỏng. Người dùng đọc thông báo qua `GET /notifications/me`. Chưa có worker dọn giao dịch PENDING quá hạn.
 
 ## Sơ đồ
 

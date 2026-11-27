@@ -226,11 +226,12 @@ Table notifications {
   title varchar(200) [not null]
   content text [not null]
   created_at "timestamp with time zone" [not null, default: `now()`]
+  read_at "timestamp with time zone" [null]
   indexes {
     (id) [pk, name: 'notifications_pkey']
     (user_id, created_at) [name: 'ix_notifications_user_created']
   }
-  Note: 'Thông báo của người dùng.'
+  Note: 'Thông báo của người dùng.\nPARTIAL INDEX ix_notifications_user_unread (user_id, created_at) WHERE (read_at IS NULL)'
 }
 
 Table audit_logs {
