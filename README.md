@@ -100,7 +100,16 @@ Không dùng `Base.metadata.create_all()` cho production schema.
 .\.venv\Scripts\python.exe -m app.seed
 ```
 
-Seed idempotent tạo 20 customer/accounts/payees/invoices/notifications cùng giao dịch ledger mẫu. Credential mặc định local:
+Seed idempotent tạo 20 customer/accounts/payees/invoices/notifications cùng giao dịch ledger mẫu.
+
+Dữ liệu lớn (khách `kh0001`…, cùng mật khẩu customer, tài khoản `20000000xx`), chạy lại không nhân đôi:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.seed_data --customers 100 --months 12   # ~23.000 bản ghi, ~7.800 giao dịch
+.\.venv\Scripts\python.exe -m scripts.reconcile_balances                      # đối soát số dư với sổ phát sinh
+```
+
+Credential mặc định local:
 
 | Role | Username | Password |
 |---|---|---|

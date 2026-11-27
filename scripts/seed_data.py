@@ -223,5 +223,22 @@ def seed() -> None:
     )
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    from scripts.seed_bulk import count_rows, print_counts, seed_bulk
+
+    parser = argparse.ArgumentParser(description="Seed demo data. Without options only the base demo data is created.")
+    parser.add_argument("--customers", type=int, default=0, help="bulk customers kh0001..khNNNN (e.g. 100)")
+    parser.add_argument("--months", type=int, default=12, help="months of history for bulk customers (1-24)")
+    parser.add_argument("--seed", type=int, default=42, help="random seed; same value gives the same data")
+    args = parser.parse_args(argv)
     seed()
+    if args.customers:
+        delta = seed_bulk(args.customers, args.months, args.seed)
+        with engine.connect() as connection:
+            print_counts(delta, count_rows(connection))
+
+
+if __name__ == "__main__":
+    main()

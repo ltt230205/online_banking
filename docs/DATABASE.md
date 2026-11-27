@@ -39,7 +39,9 @@ Giữ Decimal/NUMERIC(19,4), version, FOR UPDATE, CHECK số dư không âm, CHE
 
 Migration giữ các dòng nghiệp vụ và trường API đang trả. Downgrade chỉ khôi phục cấu trúc bảng/cột đã loại; dữ liệu cũ của chúng cần khôi phục từ backup. Migration ban đầu được giữ trong lịch sử; cài mới phải chạy đến head.
 
-Seed tạo 20 khách hàng cùng dữ liệu mẫu, không reset số dư account đã có. Bộ test dùng database riêng và kiểm tra cả migration giữ dữ liệu tài chính.
+Seed tạo 20 khách hàng cùng dữ liệu mẫu, không reset số dư account đã có.
+
+`python -m scripts.seed_data --customers N --months M [--seed S]` (logic ở `scripts/seed_bulk.py`) thêm khách `kh0001…` với lịch sử M tháng: nộp tiền mở tài khoản, lương, chuyển nội bộ giữa các khách bulk, liên ngân hàng mock (khoảng 5% FAILED, không có bút toán), rút tiền, thanh toán hóa đơn (invoice PAID + payment SUCCESS), phí tháng; khoảng 5% khách để KYC PENDING và chưa có tài khoản. Sự kiện được mô phỏng theo thời gian với số dư trong bộ nhớ: entry đầu của mỗi tài khoản bulk có `balance_before = 0`, mọi entry thỏa CHECK `balance_arithmetic`, không âm, và `accounts.balance` bằng entry cuối. Khách đã có được bỏ qua nên chạy lại không nhân đôi; dữ liệu demo customer1..20 không bị thay đổi. Thời điểm sự kiện tính lùi từ lúc chạy, nên cùng `--seed` và cùng ngày cho cùng dữ liệu. `python -m scripts.reconcile_balances` kiểm tra tính liên tục của sổ phát sinh và số dư cuối, trả exit code 1 nếu lệch. Bộ test dùng database riêng và kiểm tra cả migration giữ dữ liệu tài chính.
 
 ## 2 Quan hệ và ERD
 

@@ -9,9 +9,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 1 | 0 | Dọn tài liệu và file thừa | Xong | `a3954eb` | Xóa 4 file thừa + drawio; gộp thành `API_GUIDE.md`, `DATABASE.md`; DAL vào `ARCHITECTURE.md`; 0 link chết |
 | 1 | 1 | Gửi OTP/thông báo qua email/SMS (adapter) | Xong | `fd9d1bd`, `9ddeb9e` | `development_otp` theo `APP_ENV` đã có sẵn; gửi đồng bộ trong request (sau commit), Phần 9 đưa vào hàng đợi |
 | 1 | 2 | Logging có cấu trúc | Xong | `b0c3a5b` | Chỉ dùng stdlib; không thêm thư viện |
-| 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | (commit Phần 3) | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
-| 2 | 4 | Seed ≥ 2.000 bản ghi | Chưa làm | | |
-| 2 | 5 | CORS, rate limit, cache, header bảo mật | Chưa làm | | |
+| 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | `1077674` | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
+| 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | (commit Phần 4) | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
+| 2 | 5 | CORS, rate limit, cache, header bảo mật | Đang làm | | |
 | 3 | 6 | Template sao kê và PDF | Chưa làm | | |
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Chưa làm | | |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Chưa làm | | |
@@ -37,7 +37,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 ## Bảng, cột, endpoint mới và lý do
 
-Chưa có.
+| Loại | Tên | Phần | Lý do | Trạng thái |
+|---|---|---|---|---|
+| Endpoint | `GET /api/v1/catalogs` | 5 | Yêu cầu cache "danh mục" nhưng repo chưa có endpoint danh mục. Trả mã ngân hàng, nhà cung cấp/loại hóa đơn, loại/trạng thái giao dịch; Phần 7 (validate import) và Phần 11 (bộ lọc dashboard) dùng lại. Được duyệt 27/11/2026 | Kế hoạch |
 
 ## Nhật ký
 
@@ -59,3 +61,8 @@ Chưa có.
 - Lưu ý: `pytest -m unit` vẫn nạp `tests/integration/conftest.py` khi collect nên vẫn cần DB; chạy unit không DB bằng `pytest tests/unit`.
 - Newman cuối đợt lần 1: 69/69 đạt nhưng 1 phút 15 giây, mỗi request có gửi email ~9,4 s. Nguyên nhân: `smtplib` gọi `socket.getfqdn()` (7,4 s trên máy này) + `localhost` chậm ~2 s. Sửa ở `9ddeb9e` (EHLO cố định, mặc định `127.0.0.1`), gửi 1 email còn 0,03 s. Newman lần 2: 69/69, 138/138, trung bình 120 ms. Hai lượt Newman đã trừ thêm 2 × 425.000 VND trên DB demo, đúng thiết kế của script.
 - Còn lại ngoài phạm vi: request đầu tiên sau khi khởi động mất ~5,1 s do `.env` local dùng `POSTGRES_HOST=localhost`; `.env.example` đã đổi sang `127.0.0.1`, `.env` của người dùng chưa được sửa.
+
+### 27/11/2026, Đợt 2
+
+- Được duyệt: khách bulk riêng `kh0001…`; thêm `GET /api/v1/catalogs`; rate limit 10/phút/IP cho login+token và verify-otp, 3/phút cho forgot-password; image `redis:8-alpine`.
+- Phần 4 xong. `scripts/seed_bulk.py` (kế hoạch tất định + mô phỏng sổ phát sinh theo thời gian), `scripts/seed_data.py` nhận `--customers/--months/--seed`, `scripts/reconcile_balances.py`. Test bắt được lỗi trùng `transaction_code` khi chạy thêm khách → mã gồm chỉ số khách đầu lô. 3 test mới; pytest 80/80. Đã dump DB demo vào scratchpad trước khi chạy (không commit), rồi seed DB demo 100 × 12: +23.200 bản ghi (users 100, customers 100, kyc_requests 100, accounts 96, payees 192, transactions 7.813, entries 10.026, invoices 2.304, payments 2.077, notifications 196, audit 196), chạy trong ~4 s. Đối soát 116 tài khoản / 10.050 bút toán: khớp; cảnh báo chỉ ở 18 tài khoản demo cũ không có bút toán mở đầu.
