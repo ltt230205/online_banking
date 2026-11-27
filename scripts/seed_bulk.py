@@ -25,6 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.config import settings
+from app.core.encryption import blind_index, encrypt_field
 from app.db.session import engine
 
 
@@ -205,10 +206,13 @@ def _insert(connection: Connection, plan: Plan, now: datetime) -> None:
     user_ids = _ids(connection, "SELECT id, username FROM users WHERE username ~ '^kh[0-9]{4,}$'")
 
     connection.execute(text(
-        "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, address, "
-        "kyc_status, kyc_verified_at) VALUES (:user_id, :code, :name, :dob, :identity, :phone, :city, :status, :verified_at)"
+        "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, "
+        "identity_number_hash, phone_hash, address, kyc_status, kyc_verified_at) "
+        "VALUES (:user_id, :code, :name, :dob, :identity, :phone, :identity_hash, :phone_hash, :city, :status, :verified_at)"
     ), [{"user_id": user_ids[username(c["i"])], "code": customer_code(c["i"]), "name": c["name"], "dob": c["dob"],
-         "identity": f"0792{c['i']:08d}", "phone": f"091{c['i']:07d}", "city": c["city"],
+         "identity": encrypt_field(f"0792{c['i']:08d}"), "phone": encrypt_field(f"091{c['i']:07d}"),
+         "identity_hash": blind_index(f"0792{c['i']:08d}", "identity_number"),
+         "phone_hash": blind_index(f"091{c['i']:07d}", "phone"), "city": c["city"],
          "status": "PENDING" if c["pending"] else "VERIFIED",
          "verified_at": None if c["pending"] else c["joined"] + timedelta(hours=2)} for c in plan.customers])
     customer_ids = _ids(connection, "SELECT id, customer_code FROM customers WHERE customer_code ~ '^KH[0-9]{6}$'")

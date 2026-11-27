@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.db import execute, order_clause, query, query_one, scalar, search_clause, update_versioned, where
 from app.repositories.rows import CustomerRow
+from app.core.encryption import blind_index, decrypt_field, encrypt_field
+
+
+def _decrypt(row: CustomerRow | None) -> CustomerRow | None:
+    return replace(row, identity_number=decrypt_field(row.identity_number), phone=decrypt_field(row.phone)) if row else None
 
 
 class CustomerRepository:
@@ -13,13 +19,13 @@ class CustomerRepository:
         self.session = session
 
     async def get_by_user_id(self, user_id: int) -> CustomerRow | None:
-        return await query_one(self.session, "SELECT * FROM customers WHERE user_id=:user_id AND is_deleted=false", {"user_id": user_id}, CustomerRow)
+        return _decrypt(await query_one(self.session, "SELECT * FROM customers WHERE user_id=:user_id AND is_deleted=false", {"user_id": user_id}, CustomerRow))
 
     async def get(self, customer_id: int) -> CustomerRow | None:
-        return await query_one(self.session, "SELECT * FROM customers WHERE id=:id AND is_deleted=false", {"id": customer_id}, CustomerRow)
+        return _decrypt(await query_one(self.session, "SELECT * FROM customers WHERE id=:id AND is_deleted=false", {"id": customer_id}, CustomerRow))
 
     async def identity_exists(self, identity_number: str) -> bool:
-        return bool(await scalar(self.session, "SELECT EXISTS(SELECT 1 FROM customers WHERE identity_number=:identity)", {"identity": identity_number}))
+        return bool(await scalar(self.session, "SELECT EXISTS(SELECT 1 FROM customers WHERE identity_number_hash=:identity)", {"identity": blind_index(identity_number, "identity_number")}))
 
     async def next_code(self) -> str:
         next_id = int(await scalar(self.session, "SELECT COALESCE(MAX(id), 0) + 1 FROM customers") or 1)
@@ -28,9 +34,12 @@ class CustomerRepository:
     async def create(self, user_id: int, code: str, name: str, dob: date, identity: str, phone: str, address: str | None) -> CustomerRow:
         customer_id = await scalar(
             self.session,
-            "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, address, kyc_status) "
-            "VALUES (:user_id, :code, :name, :dob, :identity, :phone, :address, 'PENDING') RETURNING id",
-            {"user_id": user_id, "code": code, "name": name, "dob": dob, "identity": identity, "phone": phone, "address": address},
+            "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, "
+            "identity_number_hash, phone_hash, address, kyc_status) "
+            "VALUES (:user_id, :code, :name, :dob, :identity, :phone, :identity_hash, :phone_hash, :address, 'PENDING') RETURNING id",
+            {"user_id": user_id, "code": code, "name": name, "dob": dob, "identity": encrypt_field(identity),
+             "phone": encrypt_field(phone), "identity_hash": blind_index(identity, "identity_number"),
+             "phone_hash": blind_index(phone, "phone"), "address": address},
         )
         await execute(self.session, "INSERT INTO kyc_requests(customer_id, status) VALUES (:id, 'PENDING')", {"id": customer_id})
         return await self.get(customer_id)
@@ -54,14 +63,14 @@ class CustomerRepository:
         order = order_clause(sort, self.SORT_COLUMNS, "id", "id")
         rows = await query(self.session, "SELECT * FROM customers" + filters + order + " OFFSET :offset LIMIT :limit",
                            {**params, "offset": offset, "limit": limit}, CustomerRow)
-        return rows, total
+        return [_decrypt(row) for row in rows], total
 
     async def get_by_codes(self, codes: list[str]) -> dict[str, CustomerRow]:
         if not codes:
             return {}
         rows = await query(self.session, "SELECT * FROM customers WHERE customer_code = ANY(:codes) AND is_deleted=false",
                            {"codes": codes}, CustomerRow)
-        return {row.customer_code: row for row in rows}
+        return {row.customer_code: _decrypt(row) for row in rows}
 
     async def update_kyc(self, customer: CustomerRow, status: str, verified_at: datetime | None) -> CustomerRow | None:
         version = await update_versioned(self.session, "customers", customer.id, customer.version, {"kyc_status": status, "kyc_verified_at": verified_at})

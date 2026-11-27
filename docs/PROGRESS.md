@@ -16,7 +16,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | `eff9c28` | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
 | 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c` + bản sửa worker ở phiên tiếp nối | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
-| 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
+| 5 | 10 | Mã hóa dữ liệu khi lưu | Xong | commit Phần 10 | Migration `20261127_0005`; Fernet + 2 blind index; OTP key riêng, tương thích mã cũ còn hạn; pytest 135/135 |
 | 5 | 11 | Dashboard tài chính | Chưa làm | | |
 | 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
 
@@ -26,14 +26,14 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 125/125 đạt: 47 unit + 78 integration (18 test cũ đạt) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy; gồm test hồi quy worker chết |
-| Coverage `app/` | 88,24% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
+| pytest | 135/135 đạt: 52 unit + 83 integration (18 test cũ đạt) | Sau Phần 10; `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| Coverage `app/` | 88,25% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
 | Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Chạy lại ở phiên tiếp nối (`postman/results/latest.md`), backend local + worker RQ trong Docker |
 | Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
-| Cột | 127 (+3: `users.two_factor_enabled`, `users.password_changed_at`, `notifications.read_at`) | như trên |
+| Cột | 129 (+5 so với baseline, gồm 2 blind index khách hàng) | Migration `20261127_0005`, `alembic check` sạch |
 | Khóa ngoại | 21 | như trên |
 | Endpoint | 46 | 45 trong OpenAPI + `/auth/token` ẩn |
-| Migration head | `20261127_0004` | `alembic current` |
+| Migration head | `20261127_0005` | DB demo và DB test đã nâng |
 
 ## Bảng, cột, endpoint mới và lý do
 
@@ -111,9 +111,9 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Kiểm chứng worker Docker thật: trước kill `worker_available=True`, TTL còn 99 s; sau `docker compose kill worker`, `worker_available=False` sau **100,2 s**, registry vẫn còn 1 tên và không còn key heartbeat. Đã khởi động lại worker. Sửa comment compose và mô tả kiến trúc theo phép đo; không khẳng định phát hiện ngay worker chết. Với worker rảnh, mã RQ 3.0 đặt TTL heartbeat = `worker_ttl + 60` (120 s khi cấu hình 60).
 - Newman chạy lại một lượt: **104/104 request, 46/46 endpoint, 218/218 assertion**, không lỗi; gồm email reset qua Mailpit, 2FA và job xuất file qua worker Docker. Báo cáo `postman/results/latest.*` đã cập nhật. Lượt chạy tạo hóa đơn riêng và trừ thêm 425.000 VND từ tài khoản demo theo thiết kế collection; không reset số dư. Cảnh báo deprecation Node/Newman không làm thất bại lượt chạy. Không có migration hay biến môi trường mới trong bản sửa này.
 
-## Kế hoạch Đợt 5 — chờ người dùng duyệt
+## Kế hoạch Đợt 5 — đã duyệt ngày 27/11/2026
 
-Theo prompt gốc, chỉ triển khai Phần 10–12 sau khi được duyệt kế hoạch dưới đây. Chưa tạo migration, bảng, cột hoặc endpoint nào của Đợt 5.
+Người dùng đã trả lời **“duyệt kế hoạch Đợt 5, làm đi”** trước khi triển khai. Phạm vi schema/API dưới đây được duyệt; không thêm bảng.
 
 | Phần | File dự kiến | Nội dung và kiểm chứng |
 |---|---|---|
@@ -131,3 +131,12 @@ Thay đổi schema/API đề xuất và lý do (cần duyệt trước migration
 | Endpoint báo cáo tổng hợp | `GET /api/v1/reports/staff/dashboard` (ADMIN/EMPLOYEE) | Trả số liệu theo loại/tháng và số khách chờ KYC từ các repository hiện có. Báo cáo admin hiện chỉ cho ADMIN và JSON chỉ có tổng; endpoint này đáp ứng dashboard nhân viên mà giữ nguyên quyền của API admin hiện có, không gửi toàn bộ giao dịch về JS để tự tính. |
 
 Dự kiến sau duyệt và triển khai: **13 bảng / 129 cột / 21 FK / 48 endpoint**, head `20261127_0005`. Đây là dự kiến, chưa phải số liệu đã đo.
+
+### 27/11/2026, Đợt 5 — Phần 10
+
+- Hoàn tất Fernet cho CCCD/SĐT, `identity_number_hash`/`phone_hash` UNIQUE NOT NULL bằng HMAC có tên trường; đổi hai cột ciphertext sang TEXT. Lý do và phạm vi đã được người dùng duyệt trước migration. Không thêm bảng hoặc API. Repository giải mã thành `CustomerRow`, các view staff/export vẫn che thông tin; seed nhỏ/lớn ghi ciphertext và blind index.
+- Thêm `cryptography==50.0.2`, cấu hình 3 khóa độc lập; lệnh `python -m scripts.generate_local_keys` chỉ điền khóa thiếu vào `.env` bị ignore, không in khóa/không thay khóa có sẵn. Đã tạo khóa local, không commit. Compose backend/worker dùng cùng khóa; CI sinh khóa tạm. Tài liệu phân biệt Fernet/HMAC/Argon2 và HTTPS trong `DEPLOYMENT.md`.
+- OTP/token reset mới có prefix `v2$`, HMAC bằng `OTP_HASH_KEY`; legacy không prefix kiểm tra bằng JWT secret cũ với hạn dùng/consumed/attempts giữ nguyên. Downgrade về 0004 thu hồi mã v2 chưa dùng vì app cũ không kiểm tra được; không thể khôi phục plaintext OTP từ hash.
+- Migration test với 510 khách bulk + 20 demo: 530 hồ sơ qua nhiều lô, hạ/nâng giữ nguyên bản rõ và toàn bộ năm bảng tài chính. DB demo đã nâng: **138 hồ sơ được mã hóa**, kiểm tra giải mã khớp trước nâng và năm bảng tài chính không đổi; `alembic check` không có operation mới. Worker cũ được dừng trước khi nâng; sẽ build lại cùng backend mới.
+- Test thêm 5 unit + 5 integration. Lượt đầy đủ hợp lệ đầu: 134 đạt, 1 lỗi do fixture test expiry vi phạm CHECK `expires_at > created_at`; sửa fixture (lùi cả created_at), chạy lại **135/135 đạt, 52 unit + 83 integration, coverage 88,25%**. Các test cũ vẫn đạt.
+- Sự cố kiểm thử: một lượt chạy bị khởi động chồng trên cùng DB test, gây deadlock fixture; đã dừng lượt chồng và chạy lại tuần tự. Không dùng kết quả lượt đó để báo đạt, không ảnh hưởng DB demo. Phần 11 có một số file giao diện chuẩn bị riêng, chưa đưa vào commit Phần 10.

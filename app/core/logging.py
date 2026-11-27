@@ -49,7 +49,8 @@ def set_current_user_id(user_id: int) -> None:
 SENSITIVE_KEYS = frozenset({
     "password", "new_password", "current_password", "password_hash", "token", "access_token", "refresh_token",
     "authorization", "otp", "otp_code", "code", "code_hash", "development_otp", "identity_number", "phone",
-    "secret", "smtp_password",
+    "secret", "smtp_password", "data_encryption_key", "data_hash_key", "otp_hash_key",
+    "identity_number_hash", "phone_hash",
 })
 REDACTED = "[REDACTED]"
 _PATTERNS = (

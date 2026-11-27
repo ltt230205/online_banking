@@ -48,6 +48,10 @@ Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện tho�
 
 ## Data Access Layer kiểu micro-ORM
 
+### Mã hóa hồ sơ
+
+`app/core/encryption.py` dùng Fernet cho CCCD/SĐT và HMAC-SHA256 có phân biệt tên trường cho hai blind index UNIQUE. `CustomerRepository` mã hóa khi ghi, giải mã khi dựng immutable `CustomerRow`; hash không được đưa vào row/API. Service và các exporter vẫn dùng cùng dữ liệu nghiệp vụ; router che CCCD và service che CCCD/SĐT cho staff. Seed nhỏ/lớn dùng cùng crypto helper. Các khóa độc lập đọc từ môi trường, không có fallback bản rõ. Chi tiết migration/rollback và HTTPS xem [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Ứng dụng vẫn dùng SQLAlchemy để tạo `AsyncEngine`/`AsyncSession` và thực thi câu SQL, nhưng **không dùng ORM model để CRUD**. Alembic và các SQLAlchemy Declarative model trong `app/models/` được giữ để mô tả/kiểm tra schema hiện hữu; runtime API không trả ORM object từ repository.
 
 ### Luồng phụ thuộc

@@ -32,12 +32,13 @@ class OtpRepository:
     async def get_for_update(self, otp_id: int) -> OtpRow | None:
         return await query_one(self.session, "SELECT * FROM otp_codes WHERE id=:id FOR UPDATE", {"id": otp_id}, OtpRow)
 
-    async def find_active_reset(self, code_hash: str) -> OtpRow | None:
+    async def find_active_reset(self, code_hash: str, legacy_hash: str) -> OtpRow | None:
         """Uses the partial index ix_otp_codes_active_password_reset."""
         return await query_one(
             self.session,
-            "SELECT * FROM otp_codes WHERE purpose='PASSWORD_RESET' AND consumed_at IS NULL AND code_hash=:hash FOR UPDATE",
-            {"hash": code_hash}, OtpRow,
+            "SELECT * FROM otp_codes WHERE purpose='PASSWORD_RESET' AND consumed_at IS NULL "
+            "AND code_hash IN (:hash, :legacy_hash) ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+            {"hash": code_hash, "legacy_hash": legacy_hash}, OtpRow,
         )
 
     async def invalidate_active(self, user_id: int, purpose: str, at: datetime) -> None:

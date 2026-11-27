@@ -7,6 +7,7 @@ from pwdlib import PasswordHash
 from sqlalchemy import text
 
 from app.config import settings
+from app.core.encryption import blind_index, encrypt_field
 from app.db.session import engine
 
 
@@ -87,8 +88,8 @@ def seed() -> None:
         for username, code, full_name, dob, identity, phone, address in customer_rows:
             connection.execute(
                 text(
-                    "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, address, kyc_status, kyc_verified_at) "
-                    "SELECT id, :code, :full_name, :dob, :identity, :phone, :address, 'VERIFIED', now() "
+                    "INSERT INTO customers(user_id, customer_code, full_name, date_of_birth, identity_number, phone, identity_number_hash, phone_hash, address, kyc_status, kyc_verified_at) "
+                    "SELECT id, :code, :full_name, :dob, :identity, :phone, :identity_hash, :phone_hash, :address, 'VERIFIED', now() "
                     "FROM users WHERE username = :username ON CONFLICT (customer_code) DO NOTHING"
                 ),
                 {
@@ -96,8 +97,10 @@ def seed() -> None:
                     "code": code,
                     "full_name": full_name,
                     "dob": dob,
-                    "identity": identity,
-                    "phone": phone,
+                    "identity": encrypt_field(identity),
+                    "phone": encrypt_field(phone),
+                    "identity_hash": blind_index(identity, "identity_number"),
+                    "phone_hash": blind_index(phone, "phone"),
                     "address": address,
                 },
             )

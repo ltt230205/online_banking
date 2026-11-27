@@ -53,6 +53,9 @@ Tài liệu chi tiết:
 
 ```powershell
 Copy-Item .env.example .env
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m scripts.generate_local_keys
 docker compose up --build -d
 docker compose ps
 ```
@@ -77,6 +80,7 @@ Dockerfile đóng gói backend Python. Nếu database chưa có dữ liệu mẫ
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m scripts.generate_local_keys
 docker compose up -d db
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.seed

@@ -1,5 +1,6 @@
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
     app_env: str = "development"
     jwt_secret_key: SecretStr = SecretStr("change-this-jwt-secret-in-real-environments")
     jwt_algorithm: str = "HS256"
+    data_encryption_key: SecretStr
+    data_hash_key: SecretStr = Field(min_length=32)
+    otp_hash_key: SecretStr = Field(min_length=32)
     access_token_expire_minutes: int = Field(default=30, ge=1, le=1440)
     postgres_db: str
     postgres_user: str
@@ -52,6 +56,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _no_wildcard_cors_in_production(self) -> "Settings":
+        try:
+            Fernet(self.data_encryption_key.get_secret_value().encode())
+        except (ValueError, TypeError) as exc:
+            raise ValueError("DATA_ENCRYPTION_KEY must be a valid Fernet key") from exc
+        keys = [self.data_encryption_key.get_secret_value(), self.data_hash_key.get_secret_value(),
+                self.otp_hash_key.get_secret_value(), self.jwt_secret_key.get_secret_value()]
+        if len(set(keys)) != len(keys):
+            raise ValueError("Encryption, blind index, OTP and JWT keys must be different")
         if self.app_env.lower() == "production" and "*" in self.cors_origin_list:
             raise ValueError("CORS_ORIGINS must list explicit origins when APP_ENV=production")
         return self

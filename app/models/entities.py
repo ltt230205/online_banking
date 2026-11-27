@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    CHAR,
     Date,
     DateTime,
     ForeignKey,
@@ -80,8 +81,10 @@ class Customer(SoftDeleteMixin, Base):
     customer_code: Mapped[str] = mapped_column(String(30), unique=True)
     full_name: Mapped[str] = mapped_column(String(150))
     date_of_birth: Mapped[date] = mapped_column(Date)
-    identity_number: Mapped[str] = mapped_column(String(30), unique=True)
-    phone: Mapped[str] = mapped_column(String(20), unique=True)
+    identity_number: Mapped[str] = mapped_column(Text)
+    phone: Mapped[str] = mapped_column(Text)
+    identity_number_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    phone_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
     address: Mapped[str | None] = mapped_column(Text)
     kyc_status: Mapped[str] = mapped_column(String(20), server_default="NOT_SUBMITTED")
     kyc_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

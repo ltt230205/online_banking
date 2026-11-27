@@ -50,6 +50,13 @@ def generate_otp() -> str:
 
 
 def hash_otp(otp: str) -> str:
+    return "v2$" + hmac.new(
+        settings.otp_hash_key.get_secret_value().encode(), otp.encode(), hashlib.sha256,
+    ).hexdigest()
+
+
+def legacy_otp_hash(otp: str) -> str:
+    """Compatibility for unexpired pre-0005 rows only; never used to create codes."""
     return hmac.new(
         settings.jwt_secret_key.get_secret_value().encode(),
         otp.encode(),
@@ -58,4 +65,5 @@ def hash_otp(otp: str) -> str:
 
 
 def verify_otp_hash(otp: str, expected_hash: str) -> bool:
-    return hmac.compare_digest(hash_otp(otp), expected_hash)
+    candidate = hash_otp(otp) if expected_hash.startswith("v2$") else legacy_otp_hash(otp)
+    return hmac.compare_digest(candidate, expected_hash)

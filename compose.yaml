@@ -64,6 +64,9 @@ services:
       APP_ENV: ${APP_ENV:-development}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-jwt-secret-in-real-environments}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Run python -m scripts.generate_local_keys}
+      DATA_HASH_KEY: ${DATA_HASH_KEY:?Run python -m scripts.generate_local_keys}
+      OTP_HASH_KEY: ${OTP_HASH_KEY:?Run python -m scripts.generate_local_keys}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}

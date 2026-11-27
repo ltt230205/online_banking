@@ -1,9 +1,11 @@
 """Shared pytest configuration. Database fixtures live in tests/integration/conftest.py."""
 
 import os
+import secrets
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 
 
 # Tests must not depend on (or pollute) a developer's Redis: cache and rate limiting are
@@ -15,6 +17,10 @@ os.environ.setdefault("CACHE_PREFIX", "ob-test")
 # A running docker worker listens on "default"; tests never enqueue there.
 os.environ.setdefault("QUEUE_ENABLED", "false")
 os.environ.setdefault("QUEUE_NAME", "ob-test")
+# Disposable per-process keys. Never use/persist the developer's encryption keys in tests.
+os.environ["DATA_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+os.environ["DATA_HASH_KEY"] = secrets.token_hex(32)
+os.environ["OTP_HASH_KEY"] = secrets.token_hex(32)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

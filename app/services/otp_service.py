@@ -4,7 +4,7 @@ import secrets
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
-from app.core.security import generate_otp, hash_otp, verify_otp_hash
+from app.core.security import generate_otp, hash_otp, legacy_otp_hash, verify_otp_hash
 from app.repositories.otp_repository import OtpRepository
 from app.repositories.rows import OtpRow
 
@@ -56,7 +56,7 @@ class OtpService:
         return await self._check(otp, code)
 
     async def consume_reset_token(self, token: str) -> OtpRow:
-        otp = await self.otps.find_active_reset(hash_otp(token))
+        otp = await self.otps.find_active_reset(hash_otp(token), legacy_otp_hash(token))
         if otp is None:
             raise AppError("INVALID_RESET_TOKEN", "Reset token is invalid or already used", 400)
         now = datetime.now(UTC)
