@@ -2,7 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.db import query, query_one, scalar, execute
+from app.common.db import execute, order_clause, query, query_one, scalar, search_clause
 from app.repositories.rows import RoleRow, UserRow
 
 
@@ -40,5 +40,15 @@ class UserRepository:
     async def set_last_login(self, user_id: int, at: datetime) -> None:
         await execute(self.session, "UPDATE users SET last_login_at=:at WHERE id=:id", {"id": user_id, "at": at})
 
-    async def list_users(self, offset: int, limit: int) -> list[UserRow]:
-        return await query(self.session, USER_SQL + " ORDER BY u.id OFFSET :offset LIMIT :limit", {"offset": offset, "limit": limit}, UserRow)
+    SORT_COLUMNS = {"id": "u.id", "username": "u.username", "email": "u.email", "status": "u.status",
+                    "role": "r.name", "created_at": "u.created_at", "last_login_at": "u.last_login_at"}
+    SEARCH_COLUMNS = ("u.username", "u.email")
+
+    async def list_users(self, offset: int, limit: int, q: str | None = None, sort: str | None = None) -> tuple[list[UserRow], int]:
+        search, params = search_clause(q, self.SEARCH_COLUMNS)
+        filters = " WHERE u.is_deleted=false" + (" AND " + search if search else "")
+        total = int(await scalar(self.session, "SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id" + filters, params) or 0)
+        order = order_clause(sort, self.SORT_COLUMNS, "id", "u.id")
+        rows = await query(self.session, USER_SQL + filters + order + " OFFSET :offset LIMIT :limit",
+                           {**params, "offset": offset, "limit": limit}, UserRow)
+        return rows, total

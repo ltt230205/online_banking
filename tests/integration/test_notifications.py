@@ -38,7 +38,7 @@ def test_transfer_otp_and_success_are_emailed(client, customer_headers, outbox, 
 
 def test_payment_otp_and_success_are_emailed(client, customer_headers, outbox):
     account = client.get("/api/v1/accounts", headers=customer_headers).json()[0]
-    invoice = next(i for i in client.get("/api/v1/invoices", headers=customer_headers).json() if i["status"] == "UNPAID")
+    invoice = next(i for i in client.get("/api/v1/invoices", headers=customer_headers).json()["items"] if i["status"] == "UNPAID")
     pending = client.post("/api/v1/payments", headers=customer_headers,
                           json={"invoice_id": invoice["id"], "account_id": account["id"]})
     assert pending.status_code == 201

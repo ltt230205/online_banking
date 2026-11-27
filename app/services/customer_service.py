@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,11 +8,16 @@ from app.repositories.customer_repository import CustomerRepository
 from app.repositories.rows import CustomerRow
 from app.repositories.user_repository import UserRepository
 from app.services.audit_service import add_audit
-from app.core.masking import mask_identity
+from app.core.masking import mask_identity, mask_phone
 from app.services.notification_service import NotificationService
 
 
-__all__ = ["CustomerService", "mask_identity"]
+__all__ = ["CustomerService", "mask_customer", "mask_identity"]
+
+
+def mask_customer(customer: CustomerRow) -> CustomerRow:
+    """Staff views and exports show only the last digits of identity number and phone."""
+    return replace(customer, identity_number=mask_identity(customer.identity_number), phone=mask_phone(customer.phone))
 
 
 class CustomerService:
@@ -24,6 +30,11 @@ class CustomerService:
         if customer is None:
             raise not_found("CUSTOMER_NOT_FOUND", "Customer profile not found")
         return customer
+
+    async def list_for_staff(self, *, page: int, page_size: int, kyc_status: str | None, q: str | None,
+                             sort: str | None) -> tuple[list[CustomerRow], int]:
+        rows, total = await self.customers.list((page - 1) * page_size, page_size, kyc_status, q, sort)
+        return [mask_customer(row) for row in rows], total
 
     async def review_kyc(self, customer_id: int, status: str, reason: str | None, actor_id: int) -> CustomerRow:
         customer = await self.customers.get(customer_id)

@@ -25,7 +25,7 @@ def test_transfer_success_and_balances(client, customer_headers):
     source_before = client.get("/api/v1/accounts", headers=customer_headers).json()[0]
     admin_login = client.post("/api/v1/auth/login", json={"username": "admin", "password": "Admin@123"})
     admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
-    all_customers = client.get("/api/v1/admin/customers", headers=admin_headers).json()
+    all_customers = client.get("/api/v1/admin/customers", headers=admin_headers).json()["items"]
     customer2 = next(item for item in all_customers if item["customer_code"] == "CUS000002")
     with SessionLocal() as session:
         destination_before = session.scalar(select(Account).where(Account.customer_id == customer2["id"]))

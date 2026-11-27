@@ -12,8 +12,8 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 1 | 3 | Unit test, coverage, CI/CD | Xong có hạn chế | `1077674` | CI chưa chạy thật trên GitHub vì chưa push; đã kiểm tra YAML, `alembic check`, docker build ở local |
 | 2 | 4 | Seed ≥ 2.000 bản ghi | Xong | `98704cc` | 100 khách × 12 tháng: 23.200 bản ghi, 7.813 giao dịch; đối soát khớp |
 | 2 | 5 | CORS, rate limit, cache, header bảo mật | Xong | `db9bfe8` | Thêm `GET /api/v1/catalogs`; Redis `redis:8.12-alpine` |
-| 3 | 6 | Template sao kê và PDF | Xong | (commit Phần 6) | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
-| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Đang làm | | |
+| 3 | 6 | Template sao kê và PDF | Xong | `79c5a48` | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
+| 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | (commit Phần 7) | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Chưa làm | | |
 | 4 | 9 | Thông báo in-app và hàng đợi | Chưa làm | | |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
@@ -22,19 +22,18 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026, cuối Đợt 2 (sau commit Phần 5).
+Đo ngày 27/11/2026, cuối Đợt 3 (sau commit Phần 7).
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 94/94 đạt: 47 unit + 47 integration (18 test cũ đạt đủ) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
-| Coverage `app/` | 89,5% (toàn bộ), 40,1% (chỉ unit) | `pytest --cov`, ngưỡng CI 40% áp cho lượt toàn bộ |
-| Postman/Newman | 71/71 request, 32/32 endpoint, 143/143 assertion | Lượt 27/11/2026 20:1x (`postman/results/latest.md`), backend local `--reload`, rate limit bật trên Redis |
+| pytest | 110/110 đạt: 47 unit + 63 integration (18 test cũ đạt; 4 file cũ đổi dòng đọc response sang `["items"]`) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| Coverage `app/` | 87,2% (toàn bộ), 32,2% (chỉ unit) | `pytest --cov`; ngưỡng CI 40% áp cho lượt toàn bộ |
+| Postman/Newman | 83/83 request, 36/36 endpoint, 175/175 assertion | Lượt 27/11/2026 20:41 (`postman/results/latest.md`) |
 | Bảng | 13 (không tính `alembic_version`) | Không đổi |
 | Cột | 124 | Không đổi |
 | Khóa ngoại | 21 | Không đổi |
-| Endpoint | 32 | 31 trong OpenAPI + `/auth/token` ẩn; mới: `GET /api/v1/catalogs` |
+| Endpoint | 36 | 35 trong OpenAPI + `/auth/token` ẩn |
 | Migration head | `20261126_0002` | Không đổi |
-| Dữ liệu demo | 23.566 bản ghi (13 bảng), 7.830 giao dịch | Sau seed bulk 100 × 12 |
 
 ## Bảng, cột, endpoint mới và lý do
 
@@ -44,7 +43,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Endpoint | `GET /api/v1/accounts/{id}/statement/export` | 6 | Đề Phần 6 chỉ định; tách khỏi `/statement` vì chỉ CUSTOMER chủ tài khoản được xuất, còn `/statement` cho cả nhân viên xem. `format=html\|pdf\|csv\|xlsx`. Duyệt 27/11/2026 | Đã tạo |
 | Endpoint | `GET /api/v1/payments/{id}/receipt` | 6 | Đề Phần 6 chỉ định (biên lai PDF). Duyệt 27/11/2026 | Đã tạo |
 | Tham số | `format=json\|pdf\|csv\|xlsx` trên `GET /admin/reports/transactions` | 6, 7 | Xuất báo cáo admin bằng endpoint có sẵn, không tạo endpoint mới | Đã tạo |
-| Endpoint | `POST /api/v1/admin/invoices`, `POST /api/v1/admin/invoices/import` | 7 | Đề Phần 7 chỉ định; ADMIN + EMPLOYEE; import lưu dòng hợp lệ, có `dry_run`. Duyệt 27/11/2026 | Kế hoạch |
+| Endpoint | `POST /api/v1/admin/invoices`, `POST /api/v1/admin/invoices/import` | 7 | Đề Phần 7 chỉ định; ADMIN + EMPLOYEE; import lưu dòng hợp lệ, có `dry_run`. Duyệt 27/11/2026 | Đã tạo |
 
 ## Nhật ký
 
@@ -81,3 +80,7 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Được duyệt: 4 danh sách (`/admin/customers`, `/admin/users`, `/admin/accounts`, `/invoices`) đổi sang `{items, page, page_size, total}` (sửa dòng đọc response trong 4 file test cũ + Postman); import hóa đơn lưu dòng hợp lệ, có `dry_run`; ADMIN + EMPLOYEE tạo/nhập hóa đơn; che CCCD và số điện thoại trong JSON `/admin/customers` và file xuất ngay từ Đợt 3.
 - Phần 6 xong. `app/common/exporters.py` (CSV BOM, XLSX openpyxl, PDF ReportLab, HTML Jinja2 autoescape), `app/services/document_service.py`, `app/templates/statement.html` + `app/static/statement.css` (mount `/static`), font `app/static/fonts/DejaVuSans*.ttf` + `DejaVu-LICENSE.txt` (tải từ release chính thức dejavu-fonts 2.37, sha256 zip `7576310b…0b`). `PaymentRow` thêm `payment_code`; `ReportRepository` thêm thống kê theo loại/trạng thái và 12 tháng. Thư viện: jinja2 3.1.6, reportlab 5.1.2, openpyxl 3.1.5. 6 test mới (100/100 đạt). Đã render PDF sao kê và báo cáo ra ảnh để kiểm tra bằng mắt: tiếng Việt hiển thị đúng. Postman thêm 4 request (72–75).
 - Hạn chế: seed bulk sinh giờ 7–22 theo UTC nên hiển thị 14–05 giờ Việt Nam (một số giao dịch lúc 3 giờ sáng); không sửa để khỏi lệch dữ liệu demo đã seed. Xuất HTML cần Bearer token nên mở trực tiếp trên trình duyệt không được; dashboard (Phần 11) sẽ gọi bằng fetch.
+- Phần 7 xong. `app/common/db.py` thêm `search_clause` (ILIKE + bind, escape `!`/`%`/`_` bằng ký tự `!`) và `order_clause` (whitelist, `-field`, tie-break theo id), lỗi `INVALID_QUERY` 422. Repository customers/users/accounts/transactions/invoices thêm `q`, `sort`, `total`; schema `Page[T]`. `/admin/customers`, `/admin/users`, `/admin/accounts`, `/invoices` trả `{items, page, page_size, total}`. CCCD + SĐT che trong `/admin/customers` và response duyệt KYC (`mask_customer`). Xuất `format=csv|xlsx` cho `/transactions` và `/admin/customers` (≤ 10.000 dòng, `EXPORT_TOO_LARGE`). `POST /admin/invoices` và `POST /admin/invoices/import` (`AdminInvoiceService`, CSV UTF-8/XLSX, ≤ 2 MB/5.000 dòng, kiểm tra từng dòng, `dry_run`, audit), xóa cache danh mục sau khi tạo/nhập. File mẫu `docs/templates/invoice_import_sample.csv`. Thêm `defusedxml` để openpyxl parse XLSX tải lên an toàn. 10 test mới; sửa dòng đọc response ở `test_api_contract`, `test_payments`, `test_transfers`, `test_notifications` (+ `test_documents`), assertion giữ nguyên. Postman: sửa 5 request theo dạng phân trang, thêm 8 request (76–83); tổng 83.
+- Lỗi phát hiện trong lúc làm: `DocumentService.customers` (hàm xuất) trùng tên thuộc tính repository `self.customers` → đổi thành `export_customers`/`export_transactions`. Postman `pm.response.text()` bỏ BOM → test BOM đọc byte thô.
+- Newman Đợt 3 chạy 2 lượt trên DB demo (lượt 1 dừng ở request 78 sau khi đã qua các bước tài chính), mỗi lượt trừ 425.000 VND; lượt 2 tạo thêm 1 hóa đơn UNPAID `INV-PM-NEW-*` cho `CUS000020`. Docker image build lại được và render PDF tiếng Việt trong container.
+- Hạn chế: coverage chỉ tính unit test giảm còn 32,2% (code mới chủ yếu có integration test); `/admin/audit-logs` và `/payees` vẫn trả mảng (ngoài phạm vi 5 danh sách được yêu cầu); tìm kiếm khách hàng không gồm CCCD/SĐT (Phần 10 sẽ mã hóa hai cột này).

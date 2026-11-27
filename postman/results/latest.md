@@ -1,10 +1,10 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T20:15:01.906772+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T20:41:01.050737+07:00.
 
-- Request: 71/71 đạt.
-- Endpoint: 32/32 đạt.
-- Assertion: 143/143 đạt.
+- Request: 83/83 đạt.
+- Endpoint: 36/36 đạt.
+- Assertion: 175/175 đạt.
 - Schema: 13 bảng, 124 cột, 21 khóa ngoại.
 
 Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu token, OTP, mật khẩu hoặc body đăng nhập.
@@ -82,3 +82,15 @@ Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu
 | 69 Audit events | 200 | 200 | PASS |
 | 70 Catalogs | 200 | 200 | PASS |
 | 71 Catalogs require login | 401 | 401 | PASS |
+| 72 Statement PDF export | 200 | 200 | PASS |
+| 73 Payment receipt PDF | 200 | 200 | PASS |
+| 74 Admin report XLSX | 200 | 200 | PASS |
+| 75 Statement export forbidden for staff | 403 | 403 | PASS |
+| 76 Search transactions by code | 200 | 200 | PASS |
+| 77 Sort outside whitelist | 422 | 422 | PASS |
+| 78 Transactions CSV export | 200 | 200 | PASS |
+| 79 Customers XLSX export | 200 | 200 | PASS |
+| 80 Customer list masks identity | 200 | 200 | PASS |
+| 81 Employee creates invoice | 201 | 201 | PASS |
+| 82 Duplicate invoice code | 409 | 409 | PASS |
+| 83 Import sample file (dry run) | 200 | 200 | PASS |

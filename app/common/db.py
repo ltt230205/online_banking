@@ -1,7 +1,7 @@
 """Small SQL execution layer. All values are bound parameters, never SQL fragments."""
 
 from dataclasses import fields
-from typing import Any, Mapping, TypeVar
+from typing import Any, Mapping, Sequence, TypeVar
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,3 +77,33 @@ async def update_versioned(
         "WHERE id = :row_id AND version = :expected_version RETURNING version",
         params,
     )
+
+
+class QueryParameterError(ValueError):
+    """A client-supplied sort/search value outside the whitelist; mapped to HTTP 422."""
+
+
+def search_clause(q: str | None, columns: Sequence[str], param: str = "q") -> tuple[str, dict[str, Any]]:
+    """Case-insensitive substring search over fixed, caller-owned columns.
+
+    The text is a bind parameter; ``!``, ``%`` and ``_`` are escaped with ``!`` (the
+    LIKE escape character) so user input cannot become a wildcard. Column names come
+    only from the caller's code.
+    """
+    term = (q or "").strip()
+    if not term:
+        return "", {}
+    escaped = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    clause = "(" + " OR ".join(f"{column} ILIKE :{param} ESCAPE '!'" for column in columns) + ")"
+    return clause, {param: f"%{escaped}%"}
+
+
+def order_clause(sort: str | None, allowed: Mapping[str, str], default: str, tiebreak: str) -> str:
+    """Translate ``field`` / ``-field`` into ORDER BY using a fixed whitelist of columns."""
+    value = (sort or default).strip()
+    descending = value.startswith("-")
+    name = value.removeprefix("-")
+    if name not in allowed:
+        raise QueryParameterError(f"sort must be one of: {', '.join(sorted(allowed))} (prefix '-' for descending)")
+    direction = "DESC" if descending else "ASC"
+    return f" ORDER BY {allowed[name]} {direction} NULLS LAST, {tiebreak} {direction}"

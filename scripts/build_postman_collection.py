@@ -18,7 +18,7 @@ def build() -> dict:
         return result["item"]
 
     def add(items, name, method, path, status=200, *, token="customer_token", body=None, form=None, checks="", error=None, pre="",
-            binary=None):
+            binary=None, upload=None):
         request = {
             "method": method, "url": "{{base_url}}" + path,
             "header": [{"key": "Accept", "value": "application/json"}],
@@ -32,6 +32,8 @@ def build() -> dict:
             request["body"] = {"mode": "raw", "raw": raw, "options": {"raw": {"language": "json"}}}
         if form:
             request["body"] = {"mode": "urlencoded", "urlencoded": [{"key": k, "value": v, "type": "text"} for k, v in form.items()]}
+        if upload:  # (form key, file path relative to the repo root, where Newman runs)
+            request["body"] = {"mode": "formdata", "formdata": [{"key": upload[0], "type": "file", "src": upload[1]}]}
         script = f'pm.test("HTTP {status}", () => pm.response.to.have.status({status}));\n'
         if binary:  # downloadable file: check type and attachment header, no JSON parsing
             script += (f'pm.test("Content-Type {binary}", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("{binary}"));\n'
@@ -93,7 +95,8 @@ if(source) { pm.variables.set("source_account_id", source.id); pm.variables.set(
 pm.variables.set("total_before", data.reduce((sum,a) => sum+Number(a.balance),0));''')
     add(accounts, "13 Account detail", "GET", "/api/v1/accounts/{{source_account_id}}", checks='pm.test("Correct account", () => pm.expect(data.account_number).to.eql(pm.variables.get("source_account_number")));')
     add(accounts, "14 Source balance before", "GET", "/api/v1/accounts/{{source_account_id}}/balance", checks='pm.test("Balance matches account", () => pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get("source_before"))));')
-    add(accounts, "15 Admin accounts", "GET", "/api/v1/admin/accounts?page_size=100", token="admin_token", checks='''const target=data.find(a=>a.account_number===pm.variables.get("destination_account_number"));
+    add(accounts, "15 Admin accounts", "GET", "/api/v1/admin/accounts?q={{destination_account_number}}", token="admin_token", checks='''const target=data.items.find(a=>a.account_number===pm.variables.get("destination_account_number"));
+pm.test("Paged response with total",()=>pm.expect(data.total).to.be.a("number"));
 pm.test("Destination exists",()=>pm.expect(target).to.be.an("object"));
 if(target) { pm.variables.set("destination_account_id",target.id); pm.variables.set("destination_before",Number(target.balance)); }''')
     add(accounts, "16 Other customer account forbidden", "GET", "/api/v1/accounts/{{destination_account_id}}", 403, error="PERMISSION_DENIED")
@@ -110,7 +113,7 @@ if(target) { pm.variables.set("destination_account_id",target.id); pm.variables.
     login(kyc, "21 Login pending customer", "registered_username", "registered_password", "pending_token")
     add(kyc, "22 KYC blocks transfer", "POST", "/api/v1/transfers", 403, token="pending_token", body=transfer_body("1000"), error="KYC_NOT_VERIFIED")
     add(kyc, "23 List pending customers", "GET", "/api/v1/admin/customers?kyc_status=PENDING&page_size=100", token="admin_token",
-        checks='pm.test("Pending filter",()=>{pm.expect(data).to.be.an("array"); pm.expect(data.every(c=>c.kyc_status==="PENDING")).to.eql(true);});')
+        checks='pm.test("Pending filter",()=>{pm.expect(data.items).to.be.an("array"); pm.expect(data.items.every(c=>c.kyc_status==="PENDING")).to.eql(true);});')
     add(kyc, "24 Reject KYC requires reason", "PUT", "/api/v1/admin/customers/{{registered_customer_id}}/kyc", 422,
         token="employee_token", body={"status": "REJECTED"}, error="REJECTION_REASON_REQUIRED")
     add(kyc, "25 Employee verifies KYC", "PUT", "/api/v1/admin/customers/{{registered_customer_id}}/kyc", token="employee_token", body={"status": "VERIFIED"},
@@ -121,8 +124,8 @@ if(target) { pm.variables.set("destination_account_id",target.id); pm.variables.
         body={"username": "{{employee_new_username}}", "password": "Employee@1234", "email": "staff_{{run_id}}@example.com"},
         checks='pm.test("Employee created",()=>{pm.expect(data.username).to.eql(pm.variables.get("employee_new_username"));pm.expect(data.status).to.eql("ACTIVE");pm.expect(data).not.to.have.property("password_hash");});')
     add(kyc, "29 Admin users", "GET", "/api/v1/admin/users?page_size=100", token="admin_token",
-        checks='pm.test("Users exclude secrets",()=>{pm.expect(data).to.be.an("array").and.not.empty;pm.expect(data.every(u=>!("password_hash" in u))).to.eql(true);});')
-    add(kyc, "30 Employee can read accounts", "GET", "/api/v1/admin/accounts", token="employee_token", checks='pm.test("Accounts returned",()=>pm.expect(data).to.be.an("array").and.not.empty);')
+        checks='pm.test("Users exclude secrets",()=>{pm.expect(data.items).to.be.an("array").and.not.empty;pm.expect(data.items.every(u=>!("password_hash" in u))).to.eql(true);});')
+    add(kyc, "30 Employee can read accounts", "GET", "/api/v1/admin/accounts", token="employee_token", checks='pm.test("Accounts returned",()=>{pm.expect(data.items).to.be.an("array").and.not.empty;pm.expect(data.total).to.be.at.least(data.items.length);});')
     add(kyc, "31 Admin report baseline", "GET", "/api/v1/admin/reports/transactions", token="admin_token",
         checks='pm.variables.set("success_before",data.successful_transactions);')
 
@@ -159,7 +162,7 @@ pm.variables.set("wrong_transfer_otp",data.development_otp==="000000"?"111111":"
         checks='pm.test("Total transfer debit",()=>pm.expect(Number(data.balance)).to.eql(Number(pm.variables.get("source_before"))-150000));')
 
     payments = folder("06 Invoices and payment")
-    add(payments, "49 List invoices", "GET", "/api/v1/invoices", checks='''const code=pm.variables.get("invoice_code");const bill=data.find(i=>i.status==="UNPAID"&&(!code||i.invoice_code===code));
+    add(payments, "49 List invoices", "GET", "/api/v1/invoices?status=UNPAID&page_size=100", checks='''const code=pm.variables.get("invoice_code");const bill=data.items.find(i=>i.status==="UNPAID"&&(!code||i.invoice_code===code));
 pm.test("Unpaid test invoice available",()=>pm.expect(bill).to.be.an("object"));
 if(bill){pm.variables.set("invoice_id",bill.id);pm.variables.set("invoice_amount",Number(bill.amount));}''')
     add(payments, "50 Invoice detail", "GET", "/api/v1/invoices/{{invoice_id}}", checks='pm.test("Invoice unpaid",()=>pm.expect(data.status).to.eql("UNPAID"));')
@@ -212,6 +215,28 @@ pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(p
         binary="spreadsheetml.sheet")
     add(documents, "75 Statement export forbidden for staff", "GET", "/api/v1/accounts/{{source_account_id}}/statement/export?format=pdf", 403,
         token="employee_token", error="PERMISSION_DENIED")
+
+    lists = folder("10 Search, export and invoice administration")
+    add(lists, "76 Search transactions by code", "GET", "/api/v1/transactions?q={{transfer_code}}&sort=-amount",
+        checks='pm.test("Exactly the transfer",()=>{pm.expect(data.total).to.eql(1);pm.expect(data.items[0].transaction_code).to.eql(pm.variables.get("transfer_code"));});')
+    add(lists, "77 Sort outside whitelist", "GET", "/api/v1/transactions?sort=password_hash", 422, error="INVALID_QUERY")
+    add(lists, "78 Transactions CSV export", "GET", "/api/v1/transactions?format=csv&type=INTERNAL_TRANSFER", binary="text/csv",
+        # pm.response.text() drops the BOM, so check the raw bytes EF BB BF.
+        checks='pm.test("UTF-8 BOM",()=>{const b=pm.response.stream;pm.expect([b[0],b[1],b[2]]).to.eql([0xEF,0xBB,0xBF]);});')
+    add(lists, "79 Customers XLSX export", "GET", "/api/v1/admin/customers?format=xlsx&q=CUS0000", token="employee_token",
+        binary="spreadsheetml.sheet")
+    add(lists, "80 Customer list masks identity", "GET", "/api/v1/admin/customers?q=CUS000001", token="admin_token",
+        checks='pm.test("Masked identity and phone",()=>{const c=data.items[0];pm.expect(c.identity_number).to.match(/^\\*+.{4}$/);pm.expect(c.phone).to.match(/^\\*+.{3}$/);});')
+    invoice_body = {"customer_code": "CUS000020", "invoice_code": "INV-PM-NEW-{{run_id}}", "provider_code": "EVN",
+                    "service_type": "ELECTRICITY", "customer_reference": "PM{{run_id}}", "billing_period": "2026-12",
+                    "amount": "123000", "due_date": "2026-12-31"}
+    add(lists, "81 Employee creates invoice", "POST", "/api/v1/admin/invoices", 201, token="employee_token", body=invoice_body,
+        checks='pm.test("Unpaid invoice created",()=>{pm.expect(data.status).to.eql("UNPAID");pm.expect(data.invoice_code).to.eql("INV-PM-NEW-"+pm.variables.get("run_id"));});')
+    add(lists, "82 Duplicate invoice code", "POST", "/api/v1/admin/invoices", 409, token="admin_token", body=invoice_body,
+        error="INVOICE_CODE_EXISTS")
+    add(lists, "83 Import sample file (dry run)", "POST", "/api/v1/admin/invoices/import?dry_run=true", token="admin_token",
+        upload=("file", "docs/templates/invoice_import_sample.csv"),
+        checks='pm.test("Rows validated, nothing saved",()=>{pm.expect(data.dry_run).to.eql(true);pm.expect(data.total_rows).to.eql(4);pm.expect(data.created).to.eql(0);pm.expect(data.rows.length).to.eql(4);});')
 
     collection = {
         "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",

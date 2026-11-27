@@ -1,6 +1,6 @@
 # Kiểm thử Online Banking bằng Postman
 
-Collection gồm **75 request**, bao phủ **34 cặp method/path** của backend hiện tại. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật và file PDF/XLSX tải về. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
+Collection gồm **83 request**, bao phủ **36 cặp method/path** của backend hiện tại và **175 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật, file PDF/XLSX/CSV tải về, tìm kiếm/sắp xếp, tạo hóa đơn và nhập file mẫu ở chế độ `dry_run`. Request 81 tạo một hóa đơn thật cho `CUS000020` mỗi lượt chạy. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
 
 ## Chạy tự động
 

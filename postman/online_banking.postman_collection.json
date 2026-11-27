@@ -587,7 +587,7 @@
           "name": "15 Admin accounts",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/admin/accounts?page_size=100",
+            "url": "{{base_url}}/api/v1/admin/accounts?q={{destination_account_number}}",
             "header": [
               {
                 "key": "Accept",
@@ -614,7 +614,8 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "const data = pm.response.json();",
-                  "const target=data.find(a=>a.account_number===pm.variables.get(\"destination_account_number\"));",
+                  "const target=data.items.find(a=>a.account_number===pm.variables.get(\"destination_account_number\"));",
+                  "pm.test(\"Paged response with total\",()=>pm.expect(data.total).to.be.a(\"number\"));",
                   "pm.test(\"Destination exists\",()=>pm.expect(target).to.be.an(\"object\"));",
                   "if(target) { pm.variables.set(\"destination_account_id\",target.id); pm.variables.set(\"destination_before\",Number(target.balance)); }",
                   "}"
@@ -962,7 +963,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "const data = pm.response.json();",
-                  "pm.test(\"Pending filter\",()=>{pm.expect(data).to.be.an(\"array\"); pm.expect(data.every(c=>c.kyc_status===\"PENDING\")).to.eql(true);});",
+                  "pm.test(\"Pending filter\",()=>{pm.expect(data.items).to.be.an(\"array\"); pm.expect(data.items.every(c=>c.kyc_status===\"PENDING\")).to.eql(true);});",
                   "}"
                 ]
               }
@@ -1232,7 +1233,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "const data = pm.response.json();",
-                  "pm.test(\"Users exclude secrets\",()=>{pm.expect(data).to.be.an(\"array\").and.not.empty;pm.expect(data.every(u=>!(\"password_hash\" in u))).to.eql(true);});",
+                  "pm.test(\"Users exclude secrets\",()=>{pm.expect(data.items).to.be.an(\"array\").and.not.empty;pm.expect(data.items.every(u=>!(\"password_hash\" in u))).to.eql(true);});",
                   "}"
                 ]
               }
@@ -1270,7 +1271,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "const data = pm.response.json();",
-                  "pm.test(\"Accounts returned\",()=>pm.expect(data).to.be.an(\"array\").and.not.empty);",
+                  "pm.test(\"Accounts returned\",()=>{pm.expect(data.items).to.be.an(\"array\").and.not.empty;pm.expect(data.total).to.be.at.least(data.items.length);});",
                   "}"
                 ]
               }
@@ -2145,7 +2146,7 @@
           "name": "49 List invoices",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/invoices",
+            "url": "{{base_url}}/api/v1/invoices?status=UNPAID&page_size=100",
             "header": [
               {
                 "key": "Accept",
@@ -2172,7 +2173,7 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code === 200) {",
                   "const data = pm.response.json();",
-                  "const code=pm.variables.get(\"invoice_code\");const bill=data.find(i=>i.status===\"UNPAID\"&&(!code||i.invoice_code===code));",
+                  "const code=pm.variables.get(\"invoice_code\");const bill=data.items.find(i=>i.status===\"UNPAID\"&&(!code||i.invoice_code===code));",
                   "pm.test(\"Unpaid test invoice available\",()=>pm.expect(bill).to.be.an(\"object\"));",
                   "if(bill){pm.variables.set(\"invoice_id\",bill.id);pm.variables.set(\"invoice_amount\",Number(bill.amount));}",
                   "}"
@@ -3244,6 +3245,350 @@
                   "const data = pm.response.json();",
                   "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
                   "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 Search, export and invoice administration",
+      "item": [
+        {
+          "name": "76 Search transactions by code",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/transactions?q={{transfer_code}}&sort=-amount",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Exactly the transfer\",()=>{pm.expect(data.total).to.eql(1);pm.expect(data.items[0].transaction_code).to.eql(pm.variables.get(\"transfer_code\"));});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "77 Sort outside whitelist",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/transactions?sort=password_hash",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "if (pm.response.code === 422) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVALID_QUERY\", () => pm.expect(data.error.code).to.eql(\"INVALID_QUERY\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "78 Transactions CSV export",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/transactions?format=csv&type=INTERNAL_TRANSFER",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type text/csv\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));",
+                  "pm.test(\"Attachment download\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename\"));",
+                  "pm.test(\"UTF-8 BOM\",()=>{const b=pm.response.stream;pm.expect([b[0],b[1],b[2]]).to.eql([0xEF,0xBB,0xBF]);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "79 Customers XLSX export",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/customers?format=xlsx&q=CUS0000",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type spreadsheetml.sheet\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"spreadsheetml.sheet\"));",
+                  "pm.test(\"Attachment download\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "80 Customer list masks identity",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/customers?q=CUS000001",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Masked identity and phone\",()=>{const c=data.items[0];pm.expect(c.identity_number).to.match(/^\\*+.{4}$/);pm.expect(c.phone).to.match(/^\\*+.{3}$/);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "81 Employee creates invoice",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/invoices",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_code\": \"CUS000020\",\n  \"invoice_code\": \"INV-PM-NEW-{{run_id}}\",\n  \"provider_code\": \"EVN\",\n  \"service_type\": \"ELECTRICITY\",\n  \"customer_reference\": \"PM{{run_id}}\",\n  \"billing_period\": \"2026-12\",\n  \"amount\": \"123000\",\n  \"due_date\": \"2026-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Unpaid invoice created\",()=>{pm.expect(data.status).to.eql(\"UNPAID\");pm.expect(data.invoice_code).to.eql(\"INV-PM-NEW-\"+pm.variables.get(\"run_id\"));});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "82 Duplicate invoice code",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/invoices",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_code\": \"CUS000020\",\n  \"invoice_code\": \"INV-PM-NEW-{{run_id}}\",\n  \"provider_code\": \"EVN\",\n  \"service_type\": \"ELECTRICITY\",\n  \"customer_reference\": \"PM{{run_id}}\",\n  \"billing_period\": \"2026-12\",\n  \"amount\": \"123000\",\n  \"due_date\": \"2026-12-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error INVOICE_CODE_EXISTS\", () => pm.expect(data.error.code).to.eql(\"INVOICE_CODE_EXISTS\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "83 Import sample file (dry run)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/admin/invoices/import?dry_run=true",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "docs/templates/invoice_import_sample.csv"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Rows validated, nothing saved\",()=>{pm.expect(data.dry_run).to.eql(true);pm.expect(data.total_rows).to.eql(4);pm.expect(data.created).to.eql(0);pm.expect(data.rows.length).to.eql(4);});",
                   "}"
                 ]
               }

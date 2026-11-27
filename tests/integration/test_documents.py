@@ -76,7 +76,7 @@ def test_statement_export_checks_ownership_and_role(client, customer_headers):
 
 def test_receipt_only_for_owner_after_success(client, customer_headers):
     account = client.get("/api/v1/accounts", headers=customer_headers).json()[0]
-    invoice = next(i for i in client.get("/api/v1/invoices", headers=customer_headers).json() if i["status"] == "UNPAID")
+    invoice = next(i for i in client.get("/api/v1/invoices", headers=customer_headers).json()["items"] if i["status"] == "UNPAID")
     pending = client.post("/api/v1/payments", headers=customer_headers,
                           json={"invoice_id": invoice["id"], "account_id": account["id"]}).json()
     receipt_url = f"/api/v1/payments/{pending['payment_id']}/receipt"

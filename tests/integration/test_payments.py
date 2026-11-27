@@ -1,6 +1,6 @@
 def test_bill_payment(client, customer_headers):
     account = client.get("/api/v1/accounts", headers=customer_headers).json()[0]
-    invoice = client.get("/api/v1/invoices", headers=customer_headers).json()[0]
+    invoice = client.get("/api/v1/invoices", headers=customer_headers).json()["items"][0]
     pending = client.post(
         "/api/v1/payments",
         headers=customer_headers,

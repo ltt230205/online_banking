@@ -15,6 +15,7 @@ from app.common.exporters import (
 )
 from app.core.exceptions import AppError, forbidden, not_found
 from app.core.masking import mask_identity
+from app.repositories.rows import CustomerRow, TransactionRow
 from app.repositories.account_repository import AccountRepository
 from app.repositories.billing_repository import BillingRepository
 from app.repositories.customer_repository import CustomerRepository
@@ -27,6 +28,8 @@ from app.services.report_service import ReportService
 
 StatementFormat = Literal["html", "pdf", "csv", "xlsx"]
 ReportFormat = Literal["pdf", "csv", "xlsx"]
+ListFormat = Literal["csv", "xlsx"]
+EXPORT_MAX_ROWS = 10_000
 TYPE_LABELS = {
     "DEPOSIT": "Nộp tiền", "WITHDRAWAL": "Rút tiền", "INTERNAL_TRANSFER": "Chuyển nội bộ",
     "INTERBANK_TRANSFER": "Chuyển liên ngân hàng", "BILL_PAYMENT": "Thanh toán hóa đơn", "FEE": "Phí", "REVERSAL": "Hoàn tiền",
@@ -138,3 +141,29 @@ class DocumentService:
             PdfSection("12 tháng gần nhất (giao dịch thành công)", monthly_headers, monthly_rows,
                        numeric_columns=frozenset({1, 2})),
         ])
+
+    # ---- list exports (rows are already filtered/sorted/masked by the caller) -------------
+
+    @staticmethod
+    def ensure_exportable(count: int) -> None:
+        if count > EXPORT_MAX_ROWS:
+            raise AppError("EXPORT_TOO_LARGE", f"Export is limited to {EXPORT_MAX_ROWS} rows; narrow the filters", 422)
+
+    def export_transactions(self, rows: list[TransactionRow], fmt: ListFormat) -> ExportFile:
+        self.ensure_exportable(len(rows))
+        headers = ("Thời điểm", "Mã giao dịch", "Loại", "Trạng thái", "Số tiền", "Phí", "Tiền tệ",
+                   "TK nguồn (ID)", "TK đích", "Ngân hàng đích", "Nội dung", "Hoàn tất")
+        data = [(r.created_at, r.transaction_code, TYPE_LABELS.get(r.transaction_type, r.transaction_type), r.status,
+                 r.amount, r.fee, r.currency, r.source_account_id, r.destination_account_number, r.destination_bank_code,
+                 r.description or "", r.completed_at) for r in rows]
+        name = f"giao-dich-{datetime.now(UTC):%Y%m%d-%H%M}"
+        return to_csv(f"{name}.csv", headers, data) if fmt == "csv" else to_xlsx(f"{name}.xlsx", [("Giao dịch", headers, data)])
+
+    def export_customers(self, rows: list[CustomerRow], fmt: ListFormat) -> ExportFile:
+        """Rows must already be masked (CustomerService.list_for_staff)."""
+        self.ensure_exportable(len(rows))
+        headers = ("Mã KH", "Họ tên", "Ngày sinh", "CCCD (che)", "Điện thoại (che)", "Địa chỉ", "KYC", "Duyệt KYC lúc")
+        data = [(r.customer_code, r.full_name, r.date_of_birth, r.identity_number, r.phone, r.address or "",
+                 r.kyc_status, r.kyc_verified_at) for r in rows]
+        name = f"khach-hang-{datetime.now(UTC):%Y%m%d-%H%M}"
+        return to_csv(f"{name}.csv", headers, data) if fmt == "csv" else to_xlsx(f"{name}.xlsx", [("Khách hàng", headers, data)])

@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 from datetime import date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.db import execute, query, query_one, scalar, update_versioned, where
+from app.common.db import execute, order_clause, query, query_one, scalar, search_clause, update_versioned, where
 from app.repositories.rows import CustomerRow
 
 
@@ -33,10 +35,33 @@ class CustomerRepository:
         await execute(self.session, "INSERT INTO kyc_requests(customer_id, status) VALUES (:id, 'PENDING')", {"id": customer_id})
         return await self.get(customer_id)
 
-    async def list(self, offset: int, limit: int, kyc_status: str | None = None) -> list[CustomerRow]:
+    SORT_COLUMNS = {
+        "id": "id", "customer_code": "customer_code", "full_name": "full_name", "kyc_status": "kyc_status",
+        "kyc_verified_at": "kyc_verified_at", "date_of_birth": "date_of_birth",
+    }
+    SEARCH_COLUMNS = ("customer_code", "full_name", "address")
+
+    async def list(self, offset: int, limit: int, kyc_status: str | None = None, q: str | None = None,
+                   sort: str | None = None) -> tuple[list[CustomerRow], int]:
         clause, params = where({"kyc_status": kyc_status}, {"kyc_status": "kyc_status"})
-        sql = "SELECT * FROM customers WHERE is_deleted=false" + clause.replace(" WHERE ", " AND ") + " ORDER BY id OFFSET :offset LIMIT :limit"
-        return await query(self.session, sql, {**params, "offset": offset, "limit": limit}, CustomerRow)
+        conditions = ["is_deleted=false"] + ([clause.removeprefix(" WHERE ")] if clause else [])
+        search, search_params = search_clause(q, self.SEARCH_COLUMNS)
+        if search:
+            conditions.append(search)
+            params.update(search_params)
+        filters = " WHERE " + " AND ".join(conditions)
+        total = int(await scalar(self.session, "SELECT COUNT(*) FROM customers" + filters, params) or 0)
+        order = order_clause(sort, self.SORT_COLUMNS, "id", "id")
+        rows = await query(self.session, "SELECT * FROM customers" + filters + order + " OFFSET :offset LIMIT :limit",
+                           {**params, "offset": offset, "limit": limit}, CustomerRow)
+        return rows, total
+
+    async def get_by_codes(self, codes: list[str]) -> dict[str, CustomerRow]:
+        if not codes:
+            return {}
+        rows = await query(self.session, "SELECT * FROM customers WHERE customer_code = ANY(:codes) AND is_deleted=false",
+                           {"codes": codes}, CustomerRow)
+        return {row.customer_code: row for row in rows}
 
     async def update_kyc(self, customer: CustomerRow, status: str, verified_at: datetime | None) -> CustomerRow | None:
         version = await update_versioned(self.session, "customers", customer.id, customer.version, {"kyc_status": status, "kyc_verified_at": verified_at})

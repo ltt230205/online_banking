@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.db import execute, query, query_one, update_versioned
+from app.common.db import execute, order_clause, query, query_one, scalar, search_clause, update_versioned
 from app.repositories.rows import AccountRow, StatementRow
 
 
@@ -17,8 +17,18 @@ class AccountRepository:
     async def list_for_customer(self, customer_id: int) -> list[AccountRow]:
         return await query(self.session, ACCOUNT_SQL + " WHERE a.customer_id=:id AND a.is_deleted=false ORDER BY a.id", {"id": customer_id}, AccountRow)
 
-    async def list_all(self, offset: int, limit: int) -> list[AccountRow]:
-        return await query(self.session, ACCOUNT_SQL + " WHERE a.is_deleted=false ORDER BY a.id OFFSET :offset LIMIT :limit", {"offset": offset, "limit": limit}, AccountRow)
+    SORT_COLUMNS = {"id": "a.id", "account_number": "a.account_number", "balance": "a.balance", "status": "a.status",
+                    "account_type": "a.account_type", "created_at": "a.created_at", "customer_name": "c.full_name"}
+    SEARCH_COLUMNS = ("a.account_number", "c.full_name", "c.customer_code")
+
+    async def list_all(self, offset: int, limit: int, q: str | None = None, sort: str | None = None) -> tuple[list[AccountRow], int]:
+        search, params = search_clause(q, self.SEARCH_COLUMNS)
+        filters = " WHERE a.is_deleted=false" + (" AND " + search if search else "")
+        total = int(await scalar(self.session, "SELECT COUNT(*) FROM accounts a JOIN customers c ON c.id=a.customer_id" + filters, params) or 0)
+        order = order_clause(sort, self.SORT_COLUMNS, "id", "a.id")
+        rows = await query(self.session, ACCOUNT_SQL + filters + order + " OFFSET :offset LIMIT :limit",
+                           {**params, "offset": offset, "limit": limit}, AccountRow)
+        return rows, total
 
     async def get(self, account_id: int) -> AccountRow | None:
         return await query_one(self.session, ACCOUNT_SQL + " WHERE a.id=:id AND a.is_deleted=false", {"id": account_id}, AccountRow)

@@ -1,7 +1,7 @@
 {
   "base_url": "http://127.0.0.1:8000",
-  "invoice_code": "INV-PM-8BA244FF78DF",
-  "started_at": "2026-11-27T20:15:01.906772+07:00",
+  "invoice_code": "INV-PM-211FA809E834",
+  "started_at": "2026-11-27T20:41:01.050737+07:00",
   "schema": {
     "business_tables": 13,
     "columns": 124,
@@ -31,6 +31,10 @@
     {
       "method": "GET",
       "path": "/api/v1/accounts/{id}/statement"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement/export"
     },
     {
       "method": "GET",
@@ -78,6 +82,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/payments/{id}/receipt"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/reports/me/expenses-by-category"
     },
     {
@@ -99,6 +107,14 @@
     {
       "method": "POST",
       "path": "/api/v1/admin/employees"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/invoices"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/invoices/import"
     },
     {
       "method": "POST",
@@ -138,26 +154,26 @@
     }
   ],
   "runner": "Newman 6.2.3",
-  "finished_at": "2026-11-27T20:15:12+07:00",
+  "finished_at": "2026-11-27T20:41:23+07:00",
   "passed": true,
   "requests": {
-    "total": 71,
-    "passed": 71
+    "total": 83,
+    "passed": 83
   },
   "assertions": {
-    "total": 143,
+    "total": 175,
     "failed": 0
   },
   "coverage": {
-    "total": 32,
-    "passed": 32,
+    "total": 36,
+    "passed": 36,
     "missing": []
   },
   "balance_checks": {
-    "14 Source balance before": "16400000.0000",
-    "45 Internal destination balance": "10900000.0000",
-    "58 Final source balance": "15975000.0000",
-    "59 Final destination balance": "10900000.0000"
+    "14 Source balance before": "15550000.0000",
+    "45 Internal destination balance": "11100000.0000",
+    "58 Final source balance": "15125000.0000",
+    "59 Final destination balance": "11100000.0000"
   },
   "failures": [],
   "executions": [
@@ -167,7 +183,7 @@
       "path": "/",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 19,
+      "milliseconds": 28,
       "passed": true,
       "assertions": [
         {
@@ -188,7 +204,7 @@
       "path": "/health",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 10,
       "passed": true,
       "assertions": [
         {
@@ -209,7 +225,7 @@
       "path": "/api/v1/auth/login",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 65,
+      "milliseconds": 94,
       "passed": true,
       "assertions": [
         {
@@ -230,7 +246,7 @@
       "path": "/api/v1/auth/login",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 63,
+      "milliseconds": 9189,
       "passed": true,
       "assertions": [
         {
@@ -251,7 +267,7 @@
       "path": "/api/v1/auth/login",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 61,
+      "milliseconds": 79,
       "passed": true,
       "assertions": [
         {
@@ -272,7 +288,7 @@
       "path": "/api/v1/auth/token",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 64,
+      "milliseconds": 97,
       "passed": true,
       "assertions": [
         {
@@ -293,7 +309,7 @@
       "path": "/api/v1/auth/me",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 6,
+      "milliseconds": 11,
       "passed": true,
       "assertions": [
         {
@@ -314,7 +330,7 @@
       "path": "/api/v1/auth/login",
       "expected": 401,
       "actual": 401,
-      "milliseconds": 70,
+      "milliseconds": 79,
       "passed": true,
       "assertions": [
         {
@@ -335,7 +351,7 @@
       "path": "/api/v1/accounts",
       "expected": 401,
       "actual": 401,
-      "milliseconds": 2,
+      "milliseconds": 15,
       "passed": true,
       "assertions": [
         {
@@ -356,7 +372,7 @@
       "path": "/api/v1/auth/me",
       "expected": 401,
       "actual": 401,
-      "milliseconds": 2,
+      "milliseconds": 3,
       "passed": true,
       "assertions": [
         {
@@ -377,7 +393,7 @@
       "path": "/api/v1/customers/me",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 7,
+      "milliseconds": 9,
       "passed": true,
       "assertions": [
         {
@@ -398,7 +414,7 @@
       "path": "/api/v1/accounts",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 10,
+      "milliseconds": 13,
       "passed": true,
       "assertions": [
         {
@@ -419,7 +435,7 @@
       "path": "/api/v1/accounts/{id}",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 21,
       "passed": true,
       "assertions": [
         {
@@ -440,7 +456,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 12,
+      "milliseconds": 18,
       "passed": true,
       "assertions": [
         {
@@ -461,11 +477,16 @@
       "path": "/api/v1/admin/accounts",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 40,
       "passed": true,
       "assertions": [
         {
           "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Paged response with total",
           "passed": true,
           "error": null
         },
@@ -482,7 +503,7 @@
       "path": "/api/v1/accounts/{id}",
       "expected": 403,
       "actual": 403,
-      "milliseconds": 8,
+      "milliseconds": 9,
       "passed": true,
       "assertions": [
         {
@@ -503,7 +524,7 @@
       "path": "/api/v1/accounts/{id}",
       "expected": 404,
       "actual": 404,
-      "milliseconds": 8,
+      "milliseconds": 9,
       "passed": true,
       "assertions": [
         {
@@ -524,7 +545,7 @@
       "path": "/api/v1/accounts/{id}/statement",
       "expected": 422,
       "actual": 422,
-      "milliseconds": 11,
+      "milliseconds": 15,
       "passed": true,
       "assertions": [
         {
@@ -545,7 +566,7 @@
       "path": "/api/v1/auth/register",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 71,
+      "milliseconds": 89,
       "passed": true,
       "assertions": [
         {
@@ -566,7 +587,7 @@
       "path": "/api/v1/auth/register",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 8,
+      "milliseconds": 7,
       "passed": true,
       "assertions": [
         {
@@ -587,7 +608,7 @@
       "path": "/api/v1/auth/login",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 63,
+      "milliseconds": 90,
       "passed": true,
       "assertions": [
         {
@@ -608,7 +629,7 @@
       "path": "/api/v1/transfers",
       "expected": 403,
       "actual": 403,
-      "milliseconds": 8,
+      "milliseconds": 12,
       "passed": true,
       "assertions": [
         {
@@ -629,7 +650,7 @@
       "path": "/api/v1/admin/customers",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 27,
       "passed": true,
       "assertions": [
         {
@@ -650,7 +671,7 @@
       "path": "/api/v1/admin/customers/{id}/kyc",
       "expected": 422,
       "actual": 422,
-      "milliseconds": 8,
+      "milliseconds": 20,
       "passed": true,
       "assertions": [
         {
@@ -671,7 +692,7 @@
       "path": "/api/v1/admin/customers/{id}/kyc",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 2030,
+      "milliseconds": 2084,
       "passed": true,
       "assertions": [
         {
@@ -692,7 +713,7 @@
       "path": "/api/v1/admin/users",
       "expected": 403,
       "actual": 403,
-      "milliseconds": 10,
+      "milliseconds": 16,
       "passed": true,
       "assertions": [
         {
@@ -713,7 +734,7 @@
       "path": "/api/v1/admin/users",
       "expected": 403,
       "actual": 403,
-      "milliseconds": 9,
+      "milliseconds": 16,
       "passed": true,
       "assertions": [
         {
@@ -734,7 +755,7 @@
       "path": "/api/v1/admin/employees",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 63,
+      "milliseconds": 115,
       "passed": true,
       "assertions": [
         {
@@ -755,7 +776,7 @@
       "path": "/api/v1/admin/users",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 19,
       "passed": true,
       "assertions": [
         {
@@ -776,7 +797,7 @@
       "path": "/api/v1/admin/accounts",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 10,
       "passed": true,
       "assertions": [
         {
@@ -797,7 +818,7 @@
       "path": "/api/v1/admin/reports/transactions",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 16,
+      "milliseconds": 23,
       "passed": true,
       "assertions": [
         {
@@ -813,7 +834,7 @@
       "path": "/api/v1/payees",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -834,7 +855,7 @@
       "path": "/api/v1/payees",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 16,
+      "milliseconds": 20,
       "passed": true,
       "assertions": [
         {
@@ -855,7 +876,7 @@
       "path": "/api/v1/payees",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 13,
+      "milliseconds": 15,
       "passed": true,
       "assertions": [
         {
@@ -876,7 +897,7 @@
       "path": "/api/v1/transfers",
       "expected": 422,
       "actual": 422,
-      "milliseconds": 9,
+      "milliseconds": 13,
       "passed": true,
       "assertions": [
         {
@@ -897,7 +918,7 @@
       "path": "/api/v1/transfers",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 9,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -918,7 +939,7 @@
       "path": "/api/v1/transfers",
       "expected": 422,
       "actual": 422,
-      "milliseconds": 11,
+      "milliseconds": 14,
       "passed": true,
       "assertions": [
         {
@@ -939,7 +960,7 @@
       "path": "/api/v1/transfers",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 56,
+      "milliseconds": 54,
       "passed": true,
       "assertions": [
         {
@@ -960,7 +981,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 12,
+      "milliseconds": 23,
       "passed": true,
       "assertions": [
         {
@@ -981,7 +1002,7 @@
       "path": "/api/v1/transfers/{id}/verify-otp",
       "expected": 422,
       "actual": 422,
-      "milliseconds": 9,
+      "milliseconds": 8,
       "passed": true,
       "assertions": [
         {
@@ -1002,7 +1023,7 @@
       "path": "/api/v1/transfers/{id}/verify-otp",
       "expected": 400,
       "actual": 400,
-      "milliseconds": 18,
+      "milliseconds": 27,
       "passed": true,
       "assertions": [
         {
@@ -1023,7 +1044,7 @@
       "path": "/api/v1/transfers/{id}/verify-otp",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 30,
+      "milliseconds": 73,
       "passed": true,
       "assertions": [
         {
@@ -1044,7 +1065,7 @@
       "path": "/api/v1/transfers/{id}/verify-otp",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 13,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -1065,7 +1086,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 10,
+      "milliseconds": 9,
       "passed": true,
       "assertions": [
         {
@@ -1086,7 +1107,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 13,
       "passed": true,
       "assertions": [
         {
@@ -1107,7 +1128,7 @@
       "path": "/api/v1/transfers",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 38,
+      "milliseconds": 33,
       "passed": true,
       "assertions": [
         {
@@ -1128,7 +1149,7 @@
       "path": "/api/v1/transfers/{id}/verify-otp",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 52,
+      "milliseconds": 68,
       "passed": true,
       "assertions": [
         {
@@ -1149,7 +1170,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -1170,7 +1191,7 @@
       "path": "/api/v1/invoices",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -1191,7 +1212,7 @@
       "path": "/api/v1/invoices/{id}",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 14,
       "passed": true,
       "assertions": [
         {
@@ -1212,7 +1233,7 @@
       "path": "/api/v1/payments",
       "expected": 201,
       "actual": 201,
-      "milliseconds": 53,
+      "milliseconds": 54,
       "passed": true,
       "assertions": [
         {
@@ -1233,7 +1254,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 8,
+      "milliseconds": 22,
       "passed": true,
       "assertions": [
         {
@@ -1254,7 +1275,7 @@
       "path": "/api/v1/payments/{id}/verify-otp",
       "expected": 400,
       "actual": 400,
-      "milliseconds": 15,
+      "milliseconds": 36,
       "passed": true,
       "assertions": [
         {
@@ -1275,7 +1296,7 @@
       "path": "/api/v1/payments/{id}/verify-otp",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 51,
+      "milliseconds": 96,
       "passed": true,
       "assertions": [
         {
@@ -1296,7 +1317,7 @@
       "path": "/api/v1/invoices/{id}",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 7,
+      "milliseconds": 19,
       "passed": true,
       "assertions": [
         {
@@ -1317,7 +1338,7 @@
       "path": "/api/v1/payments/{id}/verify-otp",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 13,
+      "milliseconds": 27,
       "passed": true,
       "assertions": [
         {
@@ -1338,7 +1359,7 @@
       "path": "/api/v1/payments",
       "expected": 409,
       "actual": 409,
-      "milliseconds": 9,
+      "milliseconds": 14,
       "passed": true,
       "assertions": [
         {
@@ -1359,7 +1380,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 13,
       "passed": true,
       "assertions": [
         {
@@ -1380,7 +1401,7 @@
       "path": "/api/v1/accounts/{id}/balance",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 7,
+      "milliseconds": 8,
       "passed": true,
       "assertions": [
         {
@@ -1401,7 +1422,7 @@
       "path": "/api/v1/transactions",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 11,
+      "milliseconds": 14,
       "passed": true,
       "assertions": [
         {
@@ -1422,7 +1443,7 @@
       "path": "/api/v1/accounts/{id}/statement",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 20,
       "passed": true,
       "assertions": [
         {
@@ -1448,7 +1469,7 @@
       "path": "/api/v1/reports/me/summary",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 17,
       "passed": true,
       "assertions": [
         {
@@ -1469,7 +1490,7 @@
       "path": "/api/v1/reports/me/expenses-by-category",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 10,
+      "milliseconds": 23,
       "passed": true,
       "assertions": [
         {
@@ -1490,7 +1511,7 @@
       "path": "/api/v1/reports/me/monthly-expenses",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 12,
+      "milliseconds": 20,
       "passed": true,
       "assertions": [
         {
@@ -1511,7 +1532,7 @@
       "path": "/api/v1/payees/{id}",
       "expected": 204,
       "actual": 204,
-      "milliseconds": 15,
+      "milliseconds": 30,
       "passed": true,
       "assertions": [
         {
@@ -1532,7 +1553,7 @@
       "path": "/api/v1/payees",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 11,
+      "milliseconds": 16,
       "passed": true,
       "assertions": [
         {
@@ -1553,7 +1574,7 @@
       "path": "/api/v1/payees/{id}",
       "expected": 404,
       "actual": 404,
-      "milliseconds": 8,
+      "milliseconds": 16,
       "passed": true,
       "assertions": [
         {
@@ -1574,7 +1595,7 @@
       "path": "/api/v1/admin/reports/transactions",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 10,
+      "milliseconds": 20,
       "passed": true,
       "assertions": [
         {
@@ -1595,7 +1616,7 @@
       "path": "/api/v1/admin/audit-logs",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 9,
+      "milliseconds": 16,
       "passed": true,
       "assertions": [
         {
@@ -1616,7 +1637,7 @@
       "path": "/api/v1/catalogs",
       "expected": 200,
       "actual": 200,
-      "milliseconds": 7,
+      "milliseconds": 13,
       "passed": true,
       "assertions": [
         {
@@ -1642,7 +1663,7 @@
       "path": "/api/v1/catalogs",
       "expected": 401,
       "actual": 401,
-      "milliseconds": 1,
+      "milliseconds": 4,
       "passed": true,
       "assertions": [
         {
@@ -1652,6 +1673,293 @@
         },
         {
           "name": "Error AUTHENTICATION_REQUIRED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "72 Statement PDF export",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement/export",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 68,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Content-Type application/pdf",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Attachment download",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "PDF signature",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "73 Payment receipt PDF",
+      "method": "GET",
+      "path": "/api/v1/payments/{id}/receipt",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 26,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Content-Type application/pdf",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Attachment download",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "74 Admin report XLSX",
+      "method": "GET",
+      "path": "/api/v1/admin/reports/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 63,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Content-Type spreadsheetml.sheet",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Attachment download",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "75 Statement export forbidden for staff",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/statement/export",
+      "expected": 403,
+      "actual": 403,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 403",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error PERMISSION_DENIED",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "76 Search transactions by code",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 17,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Exactly the transfer",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "77 Sort outside whitelist",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "expected": 422,
+      "actual": 422,
+      "milliseconds": 22,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 422",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVALID_QUERY",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "78 Transactions CSV export",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 19,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Content-Type text/csv",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Attachment download",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "UTF-8 BOM",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "79 Customers XLSX export",
+      "method": "GET",
+      "path": "/api/v1/admin/customers",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 35,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Content-Type spreadsheetml.sheet",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Attachment download",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "80 Customer list masks identity",
+      "method": "GET",
+      "path": "/api/v1/admin/customers",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 18,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Masked identity and phone",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "81 Employee creates invoice",
+      "method": "POST",
+      "path": "/api/v1/admin/invoices",
+      "expected": 201,
+      "actual": 201,
+      "milliseconds": 27,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 201",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Unpaid invoice created",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "82 Duplicate invoice code",
+      "method": "POST",
+      "path": "/api/v1/admin/invoices",
+      "expected": 409,
+      "actual": 409,
+      "milliseconds": 13,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 409",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Error INVOICE_CODE_EXISTS",
+          "passed": true,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "83 Import sample file (dry run)",
+      "method": "POST",
+      "path": "/api/v1/admin/invoices/import",
+      "expected": 200,
+      "actual": 200,
+      "milliseconds": 70,
+      "passed": true,
+      "assertions": [
+        {
+          "name": "HTTP 200",
+          "passed": true,
+          "error": null
+        },
+        {
+          "name": "Rows validated, nothing saved",
           "passed": true,
           "error": null
         }

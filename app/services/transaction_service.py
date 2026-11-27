@@ -14,7 +14,8 @@ class TransactionService:
         self.transactions = TransactionRepository(session)
 
     async def list(self, *, user: UserRow, page: int, page_size: int, transaction_type: str | None,
-                   status: str | None, from_date: datetime | None, to_date: datetime | None):
+                   status: str | None, from_date: datetime | None, to_date: datetime | None,
+                   q: str | None = None, sort: str | None = None):
         customer_id = None
         if user.role_name == "CUSTOMER":
             customer = await self.customers.get_by_user_id(user.id)
@@ -23,5 +24,5 @@ class TransactionService:
             customer_id = customer.id
         return await self.transactions.list(
             customer_id=customer_id, page=page, page_size=page_size, transaction_type=transaction_type,
-            status=status, from_date=from_date, to_date=to_date,
+            status=status, from_date=from_date, to_date=to_date, q=q, sort=sort,
         )

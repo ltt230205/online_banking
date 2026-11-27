@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.db import execute, query, query_one, scalar, where
+from app.common.db import execute, order_clause, query, query_one, scalar, search_clause, where
 from app.repositories.rows import TransactionRow
 
 
@@ -37,8 +37,13 @@ class TransactionRepository:
         )
         return await self.get(transaction_id)
 
+    SORT_COLUMNS = {"created_at": "t.created_at", "amount": "t.amount", "transaction_type": "t.transaction_type",
+                    "status": "t.status", "transaction_code": "t.transaction_code", "id": "t.id"}
+    SEARCH_COLUMNS = ("t.transaction_code", "t.description", "t.destination_account_number", "t.destination_account_name")
+
     async def list(self, *, customer_id: int | None, page: int, page_size: int, transaction_type: str | None,
-                   status: str | None, from_date: datetime | None, to_date: datetime | None) -> tuple[list[TransactionRow], int]:
+                   status: str | None, from_date: datetime | None, to_date: datetime | None,
+                   q: str | None = None, sort: str | None = None) -> tuple[list[TransactionRow], int]:
         clause, params = where({"transaction_type": transaction_type, "status": status},
                                {"transaction_type": "t.transaction_type", "status": "t.status"})
         predicates: list[str] = []
@@ -54,10 +59,16 @@ class TransactionRepository:
         if to_date is not None:
             predicates.append("t.created_at<=:to_date")
             params["to_date"] = to_date
+        search, search_params = search_clause(q, self.SEARCH_COLUMNS)
+        if search:
+            predicates.append(search)
+            params.update(search_params)
         conditions = " WHERE " + " AND ".join(predicates) if predicates else ""
         total = int(await scalar(self.session, "SELECT COUNT(*) FROM transactions t" + conditions, params) or 0)
         items = await query(
-            self.session, "SELECT t.* FROM transactions t" + conditions + " ORDER BY t.created_at DESC, t.id DESC OFFSET :offset LIMIT :limit",
+            self.session,
+            "SELECT t.* FROM transactions t" + conditions + order_clause(sort, self.SORT_COLUMNS, "-created_at", "t.id")
+            + " OFFSET :offset LIMIT :limit",
             {**params, "offset": (page - 1) * page_size, "limit": page_size}, TransactionRow,
         )
         return items, total

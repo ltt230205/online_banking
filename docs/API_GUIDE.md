@@ -1,17 +1,18 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 34 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê và biên lai). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 36 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
 - URL mặc định khi chạy Docker: `http://localhost:8000`; nếu đổi cổng thì thay phần host tương ứng. Swagger UI: `/docs`; đặc tả OpenAPI: `/openapi.json`.
 - Trừ những API ghi rõ **Công khai**, client cần đăng nhập rồi gửi header `Authorization: Bearer <access_token>`. Role: `CUSTOMER` (khách hàng), `EMPLOYEE` (nhân viên), `ADMIN` (quản trị viên).
 - Body request/response dùng JSON, trừ `POST /api/v1/auth/token` dùng form `application/x-www-form-urlencoded`. ID trong API là **số nguyên**, số tiền là JSON number (kiểu `Decimal` trong Python); ngày dùng `YYYY-MM-DD`, thời điểm dùng ISO 8601.
-- Các danh sách có phân trang dùng `page` (mặc định 1) và `page_size` (mặc định 20, tối đa 100), trừ những endpoint trả toàn bộ dữ liệu của chính khách hàng.
+- Các danh sách `/transactions`, `/invoices`, `/admin/customers`, `/admin/users`, `/admin/accounts` dùng `page` (mặc định 1), `page_size` (mặc định 20, tối đa 100) và trả `{items, page, page_size, total}`; `total` đếm mọi dòng khớp bộ lọc. Cùng hỗ trợ `q` (tìm không phân biệt hoa thường, tối đa 100 ký tự; `%` và `_` được hiểu theo nghĩa đen) và `sort=field` hoặc `sort=-field` (giảm dần) với danh sách cột cho phép ghi trong Swagger; cột ngoài danh sách trả `422 INVALID_QUERY`.
+- Xuất file bằng tham số `format=` trên endpoint có sẵn: `/transactions` và `/admin/customers` nhận `csv|xlsx` (giữ bộ lọc/sắp xếp, bỏ phân trang, tối đa 10.000 dòng, quá thì `422 EXPORT_TOO_LARGE`); `/admin/reports/transactions` nhận `pdf|csv|xlsx`. CSV là UTF-8 có BOM để Excel đọc đúng tiếng Việt.
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 34 endpoint
+## Danh mục 36 endpoint
 
 ### Hệ thống và xác thực (6)
 
@@ -43,7 +44,7 @@ Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường v�
 | 11 | `GET /api/v1/payees` | `CUSTOMER` | Liệt kê người thụ hưởng của mình, gồm tên gợi nhớ, tên/số tài khoản, mã ngân hàng và cờ `is_internal`. |
 | 12 | `POST /api/v1/payees` | `CUSTOMER` | Thêm người thụ hưởng. Body: `name`, `bank_name`, `account_number`, `nickname?`; trả bản ghi đã tạo. `bank_name` được lưu thành mã ngân hàng viết hoa. |
 | 13 | `DELETE /api/v1/payees/{payee_id}` | `CUSTOMER` | Xóa mềm người thụ hưởng của mình; trả `204`, không có body. |
-| 14 | `GET /api/v1/invoices` | `CUSTOMER` | Liệt kê hóa đơn của mình, gồm nhà cung cấp, loại dịch vụ, kỳ, số tiền, hạn thanh toán và trạng thái. |
+| 14 | `GET /api/v1/invoices` | `CUSTOMER` | Hóa đơn của mình (phân trang), lọc `status`, tìm `q` theo mã hóa đơn/nhà cung cấp/mã tham chiếu/kỳ, sắp xếp `due_date` (mặc định), `amount`, `status`, `billing_period`, `invoice_code`, `provider_code`. |
 | 15 | `GET /api/v1/invoices/{invoice_id}` | `CUSTOMER` | Xem chi tiết một hóa đơn của mình. |
 
 ### Chuyển khoản và thanh toán (4)
@@ -61,7 +62,7 @@ Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường v�
 
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
-| 20 | `GET /api/v1/transactions` | Đã đăng nhập | Danh sách giao dịch có phân trang và lọc `type`, `status`, `from_date`, `to_date`; trả `{items, page, page_size, total}`. `CUSTOMER` chỉ thấy giao dịch của mình, `ADMIN`/`EMPLOYEE` thấy toàn bộ. |
+| 20 | `GET /api/v1/transactions` | Đã đăng nhập | Danh sách giao dịch có phân trang và lọc `type`, `status`, `from_date`, `to_date`; `q` (mã, nội dung, tài khoản/tên người nhận), `sort` (mặc định `-created_at`), `format=csv\|xlsx`; trả `{items, page, page_size, total}`. `CUSTOMER` chỉ thấy giao dịch của mình, `ADMIN`/`EMPLOYEE` thấy toàn bộ. |
 | 21 | `GET /api/v1/reports/me/summary` | `CUSTOMER` | Tổng hợp `total_balance`, `total_income`, `total_expense`, `transaction_count` của khách hàng. |
 | 22 | `GET /api/v1/reports/me/expenses-by-category` | `CUSTOMER` | Tổng chi theo loại giao dịch; mỗi dòng `{category, amount}`. |
 | 23 | `GET /api/v1/reports/me/monthly-expenses` | `CUSTOMER` | Tổng chi theo tháng; mỗi dòng `{month, amount}`, tháng dạng `YYYY-MM`. |
@@ -72,15 +73,17 @@ Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường v�
 
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
-| 24 | `GET /api/v1/admin/customers` | `ADMIN`, `EMPLOYEE` | Danh sách hồ sơ khách hàng; hỗ trợ `page`, `page_size`, `kyc_status?`. Trả mảng `CustomerResponse`. |
-| 25 | `PUT /api/v1/admin/customers/{customer_id}/kyc` | `ADMIN`, `EMPLOYEE` | Duyệt/từ chối KYC. Body `status: VERIFIED | REJECTED`, `rejection_reason?` (bắt buộc khi từ chối); trả hồ sơ sau cập nhật. |
-| 26 | `GET /api/v1/admin/users` | `ADMIN` | Danh sách user có phân trang; trả `id`, `username`, `email`, `status`, `created_at`. |
-| 27 | `GET /api/v1/admin/accounts` | `ADMIN`, `EMPLOYEE` | Danh sách mọi tài khoản, có phân trang. |
+| 24 | `GET /api/v1/admin/customers` | `ADMIN`, `EMPLOYEE` | Hồ sơ khách hàng (phân trang), lọc `kyc_status`, tìm `q` theo mã/họ tên/địa chỉ, `sort`, `format=csv\|xlsx`. **CCCD và số điện thoại đã che** (cả trong file xuất và response duyệt KYC). |
+| 25 | `PUT /api/v1/admin/customers/{customer_id}/kyc` | `ADMIN`, `EMPLOYEE` | Duyệt/từ chối KYC. Body `status: VERIFIED \| REJECTED`, `rejection_reason?` (bắt buộc khi từ chối); trả hồ sơ sau cập nhật. |
+| 26 | `GET /api/v1/admin/users` | `ADMIN` | User (phân trang), tìm `q` theo username/email, `sort`; trả `id`, `username`, `email`, `status`, `created_at`. |
+| 27 | `GET /api/v1/admin/accounts` | `ADMIN`, `EMPLOYEE` | Mọi tài khoản (phân trang), tìm `q` theo số tài khoản/tên/mã khách, `sort` (vd. `-balance`). |
+| 35 | `POST /api/v1/admin/invoices` | `ADMIN`, `EMPLOYEE` | Tạo một hóa đơn `UNPAID`. Body: `customer_code`, `invoice_code?` (tự sinh nếu bỏ trống), `provider_code`, `service_type` (`ELECTRICITY`/`WATER`/`INTERNET`/`PHONE`), `customer_reference`, `billing_period?` (`YYYY-MM`), `amount > 0`, `due_date`. Trùng mã `409 INVOICE_CODE_EXISTS`; khách không tồn tại `404`. Ghi audit `INVOICE_CREATED`. |
+| 36 | `POST /api/v1/admin/invoices/import` | `ADMIN`, `EMPLOYEE` | multipart `file` (CSV UTF-8 hoặc XLSX, tối đa 2 MB / 5.000 dòng), `dry_run=true` để chỉ kiểm tra. Kiểm tra từng dòng như API tạo một hóa đơn, thêm: khách tồn tại, mã không trùng DB, không trùng trong file, `invoice_code` bắt buộc. Lưu các dòng hợp lệ, trả `rows[]` với `row` (số dòng trong file), `status` `CREATED`/`VALID`/`ERROR`, `errors`. Ghi audit `INVOICE_IMPORTED` hoặc `INVOICE_IMPORT_DRY_RUN`. File mẫu: [invoice_import_sample.csv](templates/invoice_import_sample.csv). |
 | 28 | `POST /api/v1/admin/employees` | `ADMIN` | Tạo nhân viên với `username`, `password`, `email`; trả thông tin user mới, không trả mật khẩu. |
 | 29 | `GET /api/v1/admin/reports/transactions` | `ADMIN` | Báo cáo toàn hệ thống: `total_transactions`, `successful_transactions`, `failed_transactions`, `total_transfer_amount`. |
 | 30 | `GET /api/v1/admin/audit-logs` | `ADMIN` | Danh sách audit log có phân trang: ai thực hiện (`user_id`), hành động, loại/ID tài nguyên, thời điểm. |
 
-Các API trả mảng ở nhóm quản trị dùng `page` và `page_size` nhưng **không kèm `total`**; khác với `GET /transactions`.
+Từ Đợt 3, các danh sách quản trị trả object phân trang có `total` giống `GET /transactions` (trước đó là mảng trơn). `GET /admin/audit-logs` và `GET /payees` vẫn trả mảng.
 
 ### Danh mục (1)
 
@@ -92,7 +95,7 @@ Các API trả mảng ở nhóm quản trị dùng `page` và `page_size` nhưng
 
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
-| 33 | `GET /api/v1/accounts/{account_id}/statement/export` | `CUSTOMER` chủ tài khoản | Tham số `from_date`, `to_date` (như `/statement`) và `format=pdf` (mặc định) `|html|csv|xlsx`. Dùng lại số liệu của `/statement`: tên ngân hàng, chủ tài khoản, CCCD đã che, số tài khoản, kỳ, số dư đầu kỳ, bảng giao dịch (ngày, mã, nội dung, ghi nợ, ghi có, số dư), tổng, số dư cuối kỳ, thời điểm xuất. PDF dùng font DejaVu Sans (tiếng Việt); CSV có BOM UTF-8; HTML từ template Jinja2 autoescape. Nhân viên nhận 403. |
+| 33 | `GET /api/v1/accounts/{account_id}/statement/export` | `CUSTOMER` chủ tài khoản | Tham số `from_date`, `to_date` (như `/statement`) và `format=pdf` (mặc định) `\|html\|csv\|xlsx`. Dùng lại số liệu của `/statement`: tên ngân hàng, chủ tài khoản, CCCD đã che, số tài khoản, kỳ, số dư đầu kỳ, bảng giao dịch (ngày, mã, nội dung, ghi nợ, ghi có, số dư), tổng, số dư cuối kỳ, thời điểm xuất. PDF dùng font DejaVu Sans (tiếng Việt); CSV có BOM UTF-8; HTML từ template Jinja2 autoescape. Nhân viên nhận 403. |
 | 34 | `GET /api/v1/payments/{payment_id}/receipt` | `CUSTOMER` chủ payment | Biên lai PDF: mã thanh toán, mã giao dịch, thời điểm, tài khoản trích nợ, hóa đơn, số tiền, phí. Payment chưa SUCCESS trả `409 PAYMENT_NOT_COMPLETED`. |
 | 29 | `GET /api/v1/admin/reports/transactions?format=pdf\|xlsx\|csv` | `ADMIN` | Không có `format` (hoặc `json`) trả JSON như cũ. File gồm tổng quan, thống kê theo loại + trạng thái và 12 tháng gần nhất. |
 
