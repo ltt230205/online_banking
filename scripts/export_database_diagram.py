@@ -11,7 +11,7 @@ from pathlib import Path
 
 from sqlalchemy import inspect
 
-from app.db.session import engine
+from app.infrastructure.db.session import engine
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "docs" / "diagrams"

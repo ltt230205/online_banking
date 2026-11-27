@@ -1,6 +1,6 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 45 endpoint nghiệp vụ dưới `/api/v1` (kể cả `/auth/token` ẩn khỏi OpenAPI) và ba endpoint hệ thống (`/`, `/health`, `/dashboard`), tổng cộng 48. Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/infrastructure/http/routes/`](../app/infrastructure/http/routes/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 45 endpoint nghiệp vụ dưới `/api/v1` (kể cả `/auth/token` ẩn khỏi OpenAPI) và ba endpoint hệ thống (`/`, `/health`, `/dashboard`), tổng cộng 48. Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 

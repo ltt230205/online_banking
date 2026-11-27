@@ -3,8 +3,8 @@ from pydantic import SecretStr
 import pytest
 
 from app.config import settings
-from app.core.encryption import blind_index, decrypt_field, encrypt_field
-from app.core.security import hash_otp, legacy_otp_hash, verify_otp_hash
+from app.infrastructure.security.ma_hoa import blind_index, decrypt_field, encrypt_field
+from app.infrastructure.security.bao_mat import hash_otp, legacy_otp_hash, verify_otp_hash
 
 
 def test_ciphertext_is_random_and_tampering_fails():

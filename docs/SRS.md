@@ -14,7 +14,7 @@ CUSTOMER thao tác trên dữ liệu của mình, chuyển tiền/thanh toán kh
 
 ## Dữ liệu và nhất quán
 
-Schema gồm 13 bảng, 129 cột, 21 khóa ngoại (migration head 20261127_0005). Tiền dùng Decimal/NUMERIC(19,4). Service kiểm tra ownership, trạng thái và số dư; khi xác nhận phải khóa và kiểm tra lại. Balance, entries và kết quả commit cùng nhau. Một invoice có nhiều payment attempt nhưng chỉ một SUCCESS.
+Schema gồm 13 bảng, 129 cột, 21 khóa ngoại (migration head 20261127_0005). Tiền dùng Decimal/NUMERIC(19,4). Use case kiểm tra ownership, trạng thái và số dư; khi xác nhận phải khóa và kiểm tra lại. Balance, entries và kết quả commit cùng nhau. Một invoice có nhiều payment attempt nhưng chỉ một SUCCESS.
 
 OTP sáu số, hạn năm phút, tối đa năm lần sai; database lưu HMAC. development_otp chỉ được trả trong development. OTP gửi qua email SMTP (Mailpit local) hoặc SMS mô phỏng theo `OTP_CHANNEL`; email báo chuyển khoản/thanh toán thành công và kết quả KYC. Không log mã OTP.
 

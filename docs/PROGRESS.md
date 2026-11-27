@@ -183,3 +183,10 @@ Kết quả triển khai khớp kế hoạch: **13 bảng / 129 cột / 21 FK / 
 - Chuẩn bị mới hóa đơn `INV-PM-B1F1BF8BE47A` và environment/collection local để người dùng Run trong Desktop. Chưa trừ tiền khi prepare; Run cả bộ sẽ thực hiện giao dịch tổng giảm nguồn 425.000 VND như README. Không reset số dư hoặc dữ liệu hiện tại.
 - Dọn ra ngoài repo **33 mục cũ**: 2 file bàn giao chưa track (nội dung trạng thái cũ đã bị PROGRESS thay thế), bản sao source trước compact, profile Chromium kiểm thử, helper/bundle ChartDB tải tạm, log/PID cũ, ảnh/PDF/QA script và dump DB dự phòng. Chuyển thêm **18 thư mục cache** cùng file coverage và log test cuối; **53 mục** có manifest, kiểm tra tất cả đường dẫn dự phòng tồn tại.
 - Bản dự phòng nằm tại `D:\PTPMHDV\online_banking_backups\cleanup-20261127-215959` (ngoài repo), file `manifest.json` lưu đường dẫn gốc/đích để phục hồi. Giữ nguyên source app/test/migration, tài liệu còn đúng, ChartDB, Postman/results, `.env`, các khóa, database, dependency `.venv`, Newman runner và log/PID của server đang chạy. Hai module export lại import nhỏ trong app được giữ theo ràng buộc không xóa code app và tránh phá import tương thích.
+
+### 27/11/2026, refactor phân lớp theo use case
+
+- `app/` chia thành `application`, `domain`, `infrastructure`, `di`; file nghiệp vụ đặt tên tiếng Việt không dấu. Các mục phía trên ghi đường dẫn tại thời điểm đó (`app/services`, `app/repositories`, `app/core`, `app/common`, `app/api`), nay đã được thay. Hai module export lại `app/core/config.py` và `app/core/database.py` đã xóa vì không còn nơi dùng.
+- OpenAPI trước và sau giống nhau; không đổi schema (`alembic check` sạch). Pytest 142/142, coverage 89,65%. Build image và chạy thử API + worker với 3 loại job xuất file đều hoàn tất.
+- Cần build lại cả `backend` và `worker` cùng lúc: `docker compose up --build -d`.
+

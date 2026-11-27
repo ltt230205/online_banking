@@ -1,6 +1,6 @@
 sequenceDiagram
     participant C as API client
-    participant S as PaymentService
+    participant S as Use case thanh toán
     participant D as PostgreSQL
     C->>S: POST /payments (invoice_id, account_id)
     S->>D: Kiểm tra KYC, invoice UNPAID của khách, account và số dư sơ bộ

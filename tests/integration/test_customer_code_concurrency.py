@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
-from app.repositories.customer_repository import CustomerRepository
-from app.repositories.user_repository import UserRepository
+from app.infrastructure.db.repositories.kho_khach_hang import CustomerRepository
+from app.infrastructure.db.repositories.kho_nguoi_dung import UserRepository
 
 
 async def _create_customer(session, number: int, code: str) -> None:

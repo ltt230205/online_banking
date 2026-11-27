@@ -1,11 +1,13 @@
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.exceptions import AppError
-from app.services import payment_service as module
-from app.services.payment_service import PaymentService
+from app.application.services.khach_hang_hien_tai import HoSoKhachHang
+from app.application.use_cases.payments.tao_thanh_toan import TaoThanhToan
+from app.application.use_cases.payments.xac_nhan_thanh_toan import XacNhanThanhToan
+from app.domain.loi import AppError
 from unit_builders import (
     FakeNotificationService, account, customer, fake_session, invoice, payment, transaction, user, with_balance,
 )
@@ -15,26 +17,31 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-def service(monkeypatch):
+def service():
     FakeNotificationService.instances = []
-    monkeypatch.setattr(module, "NotificationService", FakeNotificationService)
-    monkeypatch.setattr(module, "add_audit", AsyncMock())
-    svc = PaymentService(fake_session())
-    svc.customers = MagicMock(get_by_user_id=AsyncMock(return_value=customer()))
-    svc.accounts = MagicMock(
+    session = fake_session()
+    customers = MagicMock(get_by_user_id=AsyncMock(return_value=customer()))
+    accounts = MagicMock(
         get=AsyncMock(return_value=account()), lock_accounts=AsyncMock(return_value={1: account()}),
         set_balance=AsyncMock(return_value=True), add_entry=AsyncMock(),
     )
-    svc.billing = MagicMock(
+    billing = MagicMock(
         get_invoice=AsyncMock(return_value=invoice()), get_payment=AsyncMock(return_value=payment()),
         create_payment=AsyncMock(return_value=payment()),
         complete_payment=AsyncMock(return_value=payment(status="SUCCESS")),
         mark_invoice_paid=AsyncMock(return_value=True),
     )
-    svc.transactions = MagicMock(create=AsyncMock(return_value=transaction(transaction_type="BILL_PAYMENT")),
-                                 set_status=AsyncMock())
-    svc.otp = MagicMock(create=AsyncMock(return_value="654321"), verify=AsyncMock())
-    return svc
+    transactions = MagicMock(create=AsyncMock(return_value=transaction(transaction_type="BILL_PAYMENT")),
+                             set_status=AsyncMock())
+    otp = MagicMock(create=AsyncMock(return_value="654321"), verify=AsyncMock())
+    nhat_ky = MagicMock(ghi=AsyncMock())
+    common = (session, HoSoKhachHang(customers), accounts, billing, transactions, otp, nhat_ky,
+              FakeNotificationService(session))
+    return SimpleNamespace(
+        session=session, accounts=accounts, billing=billing, transactions=transactions, otp=otp,
+        create=TaoThanhToan(*common).thuc_hien,
+        verify_and_execute=XacNhanThanhToan(*common, MagicMock(delete=AsyncMock(), key=lambda *p: ":".join(map(str, p)))).thuc_hien,
+    )
 
 
 async def expect_error(coro, code: str, status: int) -> None:

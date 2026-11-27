@@ -6,9 +6,9 @@ from uuid import uuid4
 
 import pytest
 
-from app.common.db import update_versioned, where
-from app.db.session import AsyncSessionLocal
-from app.repositories.customer_repository import CustomerRepository
+from app.infrastructure.db.sql import update_versioned, where
+from app.infrastructure.db.session import AsyncSessionLocal
+from app.infrastructure.db.repositories.kho_khach_hang import CustomerRepository
 
 
 def checked(response, status=200):

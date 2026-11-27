@@ -1,7 +1,7 @@
 flowchart LR
     C[Swagger, Postman, API client] --> R[FastAPI Router và dependency]
     H[Dashboard HTML và Chart.js CDN] --> R
-    R --> S[Service nghiệp vụ và transaction]
+    R --> S[Use case nghiệp vụ và transaction]
     S --> P[Repository SQL có tham số]
     P --> D[(PostgreSQL: 13 bảng, 129 cột, 21 FK)]
     P --> X[Fernet CCCD/SĐT và blind index HMAC]

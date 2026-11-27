@@ -17,7 +17,7 @@ from urllib.request import urlopen
 from sqlalchemy import inspect, text
 
 from app.config import settings
-from app.db.session import engine
+from app.infrastructure.db.session import engine
 from app.main import app
 from scripts.build_postman_collection import build, normalize
 

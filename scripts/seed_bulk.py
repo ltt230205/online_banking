@@ -25,8 +25,8 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.config import settings
-from app.core.encryption import blind_index, encrypt_field
-from app.db.session import engine
+from app.infrastructure.security.ma_hoa import blind_index, encrypt_field
+from app.infrastructure.db.session import engine
 
 
 TABLES = (

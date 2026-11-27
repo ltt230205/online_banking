@@ -1,0 +1,1 @@
+INTERNAL_BANK_CODES = frozenset({"OUR_BANK", "LOCAL"})

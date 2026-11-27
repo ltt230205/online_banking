@@ -15,8 +15,8 @@ import logging
 from rq import get_current_job
 from sqlalchemy import text
 
-from app.services import message_sender
-from app.services.message_sender import OutboundMessage
+from app.domain.models.tin_nhan import OutboundMessage
+from app.infrastructure.messaging import tin_nhan
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 def send_email_task(payload: dict) -> None:
     message = OutboundMessage(**payload)
     try:
-        message_sender.email_sender().send_sync(message)
+        tin_nhan.email_sender().send_sync(message)
     except Exception as exc:
         job = get_current_job()
         final_attempt = job is None or not getattr(job, "retries_left", None)
@@ -37,7 +37,7 @@ def send_email_task(payload: dict) -> None:
 
 
 def audit_delivery_failure(message: OutboundMessage, exc: Exception) -> None:
-    from app.db.session import SessionLocal  # imported lazily: tasks module is also imported by the API
+    from app.infrastructure.db.session import SessionLocal  # imported lazily: tasks module is also imported by the API
 
     with SessionLocal() as session:
         session.execute(
@@ -50,6 +50,6 @@ def audit_delivery_failure(message: OutboundMessage, exc: Exception) -> None:
 
 
 def run_export_job(kind: str, fmt: str, filters: dict, user_id: int) -> dict:
-    from app.services.job_service import build_export  # lazy: avoid importing the API stack at worker start
+    from app.di.xuat_file_nen import build_export  # lazy: avoid importing the API stack at worker start
 
     return asyncio.run(build_export(kind, fmt, filters, user_id))

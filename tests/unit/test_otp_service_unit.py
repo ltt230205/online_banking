@@ -3,9 +3,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.exceptions import AppError
-from app.core.security import hash_otp
-from app.services.otp_service import OtpService
+from app.application.services.otp import DichVuOtp
+from app.domain.loi import AppError
+from app.infrastructure.security import bao_mat
+from app.infrastructure.security.bao_mat import hash_otp
 from unit_builders import fake_session, otp
 
 
@@ -14,8 +15,8 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def service():
-    svc = OtpService(fake_session())
-    svc.otps = MagicMock(create=AsyncMock(), latest_unconsumed=AsyncMock(), increment_failed=AsyncMock(), consume=AsyncMock())
+    otps = MagicMock(create=AsyncMock(), latest_unconsumed=AsyncMock(), increment_failed=AsyncMock(), consume=AsyncMock())
+    svc = DichVuOtp(fake_session(), otps, bao_mat)
     return svc
 
 
@@ -59,7 +60,7 @@ async def test_wrong_code_counts_attempt_and_commits(service):
     service.otps.latest_unconsumed.return_value = otp(code_hash=hash_otp("123456"))
     await expect_error(service.verify(user_id=10, purpose="TRANSFER", code="000000", transaction_id=100), "INVALID_OTP")
     service.otps.increment_failed.assert_awaited_once_with(1)
-    service.session.commit.assert_awaited_once()
+    service.phien.commit.assert_awaited_once()
     service.otps.consume.assert_not_awaited()
 
 
@@ -68,4 +69,4 @@ async def test_correct_code_is_consumed_without_commit(service):
     result = await service.verify(user_id=10, purpose="TRANSFER", code="123456", transaction_id=100)
     assert result.id == 1
     service.otps.consume.assert_awaited_once()
-    service.session.commit.assert_not_awaited()  # the financial transaction commits it
+    service.phien.commit.assert_not_awaited()  # the financial transaction commits it

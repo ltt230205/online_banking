@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
-from app.db.session import SessionLocal
-from app.models.entities import Account, Customer, OtpCode
+from app.infrastructure.db.session import SessionLocal
+from app.infrastructure.db.entities import Account, Customer, OtpCode
 
 
 def create_transfer(client, headers, amount="500000"):

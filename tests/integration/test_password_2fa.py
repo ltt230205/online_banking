@@ -5,8 +5,8 @@ import time
 
 from sqlalchemy import select
 
-from app.db.session import SessionLocal
-from app.models.entities import AuditLog, OtpCode, User
+from app.infrastructure.db.session import SessionLocal
+from app.infrastructure.db.entities import AuditLog, OtpCode, User
 
 
 def login(client, username="customer1", password="Customer@123"):

@@ -1,6 +1,6 @@
 sequenceDiagram
     participant C as API client
-    participant S as TransferService
+    participant S as Use case chuyển tiền
     participant D as PostgreSQL
     C->>S: POST /transfers (bank_code OUR_BANK hoặc LOCAL)
     S->>D: Kiểm tra KYC, ownership, trạng thái, số dư sơ bộ và tài khoản đích

@@ -1,6 +1,6 @@
 sequenceDiagram
     participant C as API client
-    participant S as TransferService
+    participant S as Use case chuyển tiền
     participant G as InterbankGateway mock
     participant D as PostgreSQL
     C->>S: POST /transfers (bank_code ngoài OUR_BANK/LOCAL)

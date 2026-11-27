@@ -1,16 +1,21 @@
 # Kiến trúc backend Online Banking
 
-Ứng dụng là modular monolith FastAPI: Router → Service → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 129 cột và 21 khóa ngoại (head `20261127_0005`).
+Ứng dụng là modular monolith FastAPI phân lớp: Route → Use case → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 129 cột và 21 khóa ngoại (head `20261127_0005`).
 
 ## Trách nhiệm các lớp
 
-Router xử lý HTTP, schema Pydantic, xác thực/role và response. Service kiểm tra ownership, KYC, số dư và trạng thái, điều phối repository dùng cùng session rồi commit. Repository chứa SQL tham số hóa, row lock, lọc và phân trang. Các danh sách quản trị đơn giản có thể đọc trực tiếp repository.
+| Lớp | Nội dung | Được import |
+|---|---|---|
+| `app/domain` | `models` (dataclass bất biến), `policies` (quy tắc thuần), `ports` (giao diện), `loi.py` | chỉ `domain` |
+| `app/application` | `use_cases` (mỗi file một use case), `services` (dùng chung), `schemas` (Pydantic) | `domain`, `application` |
+| `app/infrastructure` | HTTP, CSDL, bảo mật, cache, hàng đợi, gửi tin, cổng liên ngân hàng, xuất/đọc file | `domain`; riêng `http` dùng thêm `application` và `di` |
+| `app/di` | `ket_noi.py` ghép use case với triển khai; `ung_dung.py` tạo FastAPI; `xuat_file_nen.py` cho worker | mọi lớp |
 
-Runtime trả dataclass bất biến từ repositories/rows.py. SQLAlchemy model mô tả schema, cung cấp metadata cho Alembic và được dùng trong một phần test.
+Route xử lý HTTP, schema, xác thực/role và response, rồi gọi use case. Use case kiểm tra ownership, KYC, số dư và trạng thái, điều phối repository dùng cùng session rồi commit. Repository chứa SQL tham số hóa, row lock, lọc và phân trang; không commit. Repository trả dataclass trong `app/domain/models`. SQLAlchemy model chỉ mô tả schema, cung cấp metadata cho Alembic và được dùng trong một phần test.
 
 ## Xác thực
 
-Password dùng Argon2; JWT có chữ ký và thời hạn. Dependency đọc lại user ACTIVE và role hiện tại từ database, và từ chối JWT có `iat` trước `users.password_changed_at` (`TOKEN_REVOKED`), nên đặt lại/đổi mật khẩu đăng xuất mọi phiên cũ. `AccountSecurityService` lo quên/đặt lại/đổi mật khẩu và 2FA tùy chọn: token đặt lại và mã 2FA nằm trong `otp_codes` (purpose `PASSWORD_RESET`, `LOGIN_2FA`), chỉ lưu HMAC. Role ADMIN, EMPLOYEE, CUSTOMER nằm ở roles; require_roles kiểm tra vai trò, service kiểm tra ownership. Không có bảng quyền chi tiết trong schema gọn.
+Password dùng Argon2; JWT có chữ ký và thời hạn. Dependency đọc lại user ACTIVE và role hiện tại từ database, và từ chối JWT có `iat` trước `users.password_changed_at` (`TOKEN_REVOKED`), nên đặt lại/đổi mật khẩu đăng xuất mọi phiên cũ. Các use case trong `app/application/use_cases/auth/` lo quên/đặt lại/đổi mật khẩu và 2FA tùy chọn: token đặt lại và mã 2FA nằm trong `otp_codes` (purpose `PASSWORD_RESET`, `LOGIN_2FA`), chỉ lưu HMAC. Role ADMIN, EMPLOYEE, CUSTOMER nằm ở roles; require_roles kiểm tra vai trò, use case kiểm tra ownership. Không có bảng quyền chi tiết trong schema gọn.
 
 ## Transaction tài chính
 
@@ -22,27 +27,27 @@ OTP sai commit failed_attempts trước khi trả lỗi. OTP đúng consume tron
 
 Auth, Customer/KYC, Account, Transfer, Invoice/Payment, Payee, Transaction, OTP, Report, Notification, Audit và System. KYC giữ lịch sử review trong kyc_requests. Notification chỉ lưu sự kiện nội bộ; audit giữ actor, thời gian và snapshot.
 
-InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua adapter `MessageSender` (`app/services/message_sender.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Reset mật khẩu/2FA tái sử dụng `otp_codes`; RQ chạy email và job xuất file, không tạo bảng job. Refresh token và idempotency tạo yêu cầu chưa triển khai.
+InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua giao diện `MessageSender`, triển khai tại (`app/infrastructure/messaging/tin_nhan.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Reset mật khẩu/2FA tái sử dụng `otp_codes`; RQ chạy email và job xuất file, không tạo bảng job. Refresh token và idempotency tạo yêu cầu chưa triển khai.
 
 ## Triển khai
 
 Compose chạy PostgreSQL 17, Redis 8, Mailpit, backend và ChartDB. Backend chạy Alembic trước Uvicorn. ChartDB phục vụ sơ đồ, không xử lý tiền. .env chứa cấu hình local; PostgreSQL và Redis dùng volume.
 
-Redis **không bắt buộc cho luồng tiền**: `app/common/cache.py` cache báo cáo (60 s khách, 30 s admin) và danh mục `GET /catalogs` (1 giờ), xóa cache báo cáo sau commit giao dịch SUCCESS; `app/core/rate_limit.py` (slowapi) giới hạn đăng nhập và xác nhận OTP theo IP. Redis lỗi thì cache bị bỏ qua 30 s và rate limit dùng bộ đếm trong bộ nhớ. `SecurityHeadersMiddleware` thêm `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP cho HTML và `Cache-Control: no-store` cho `/api/`; `CORSMiddleware` chỉ cho origin trong `CORS_ORIGINS`.
+Redis **không bắt buộc cho luồng tiền**: `app/infrastructure/cache.py` cache báo cáo (60 s khách, 30 s admin) và danh mục `GET /catalogs` (1 giờ), xóa cache báo cáo sau commit giao dịch SUCCESS; `app/infrastructure/http/rate_limit.py` (slowapi) giới hạn đăng nhập và xác nhận OTP theo IP. Redis lỗi thì cache bị bỏ qua 30 s và rate limit dùng bộ đếm trong bộ nhớ. `SecurityHeadersMiddleware` thêm `nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP cho HTML và `Cache-Control: no-store` cho `/api/`; `CORSMiddleware` chỉ cho origin trong `CORS_ORIGINS`.
 
 ## Tài liệu tải về
 
-`app/services/document_service.py` lấy số liệu từ service có sẵn (`AccountService.statement`, `ReportService`, repository báo cáo) rồi giao cho `app/common/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
+Các use case xuất file (`xuat_sao_ke.py`, `xuat_bien_lai.py`, `xuat_bao_cao_giao_dich.py`) lấy số liệu từ dịch vụ dùng chung (`LapSaoKe`, `ThongKeGiaoDich`, repository báo cáo) rồi giao cho `app/infrastructure/exporters.py` render: HTML bằng Jinja2 (`app/templates/statement.html`, autoescape, CSS ở `/static/statement.css` để CSP `default-src 'self'` không cần inline style), PDF bằng ReportLab với font DejaVu Sans đóng gói trong `app/static/fonts/` (giấy phép Bitstream Vera, xem `DejaVu-LICENSE.txt`), CSV UTF-8 có BOM và XLSX bằng openpyxl. Không tính lại số dư khi xuất. Thời gian hiển thị theo giờ Việt Nam (UTC+7).
 
 ## Hàng đợi và job nền
 
-Redis + RQ (`app/core/queue.py`, `app/worker/tasks.py`, service `worker` trong compose chạy `rq worker --with-scheduler`). `NotificationService` đưa email (OTP và thông báo) vào hàng đợi **chỉ khi Redis trả lời và có ít nhất một worker đăng ký còn key heartbeat**; nếu không thì gửi trực tiếp như trước, nên Redis/worker chết không chặn luồng tiền. Tên worker có thể còn trong registry sau khi chết; chỉ đếm tên đăng ký bằng `Worker.count` không đủ. Job email retry 3 lần (10/30/60 s), lần cuối thất bại ghi audit `NOTIFICATION_DELIVERY_FAILED`; job email bị xóa khỏi Redis khi thành công vì nội dung có thể chứa OTP. `POST /jobs` xếp job xuất file lớn (tối đa 100.000 dòng, dùng lại code xuất của Đợt 3); trạng thái và file kết quả do RQ lưu trong Redis với TTL `JOB_RESULT_TTL_SECONDS` (mặc định 1 giờ), không có bảng `jobs`. Chỉ người tạo hoặc ADMIN đọc được job. Không có worker thì `POST /jobs` trả 503.
+Redis + RQ (`app/infrastructure/queue.py`, `app/worker/tasks.py`, service `worker` trong compose chạy `rq worker --with-scheduler`). `GuiThongBao` đưa email (OTP và thông báo) vào hàng đợi **chỉ khi Redis trả lời và có ít nhất một worker đăng ký còn key heartbeat**; nếu không thì gửi trực tiếp như trước, nên Redis/worker chết không chặn luồng tiền. Tên worker có thể còn trong registry sau khi chết; chỉ đếm tên đăng ký bằng `Worker.count` không đủ. Job email retry 3 lần (10/30/60 s), lần cuối thất bại ghi audit `NOTIFICATION_DELIVERY_FAILED`; job email bị xóa khỏi Redis khi thành công vì nội dung có thể chứa OTP. `POST /jobs` xếp job xuất file lớn (tối đa 100.000 dòng, dùng lại code xuất của Đợt 3); trạng thái và file kết quả do RQ lưu trong Redis với TTL `JOB_RESULT_TTL_SECONDS` (mặc định 1 giờ), không có bảng `jobs`. Chỉ người tạo hoặc ADMIN đọc được job. Không có worker thì `POST /jobs` trả 503.
 
 Worker dùng `exec` để nhận SIGTERM và hủy đăng ký khi dừng bình thường. Khi worker rảnh bị kill đột ngột, RQ 3.0 đặt TTL key heartbeat bằng `--worker-ttl 60` cộng 60 giây, nên API có thể tiếp tục xếp email cho tới khi TTL còn lại hết hạn. Kiểm chứng Docker local ngày 27/11/2026: trước kill API nhận worker còn hoạt động, TTL còn 99 giây; sau 100,2 giây API trả không có worker dù registry vẫn còn một tên, key heartbeat đã mất. Đây là phép đo khi worker rảnh, không phải cam kết phát hiện ngay mọi kiểu lỗi worker. Email xếp trong khoảng chờ vẫn nằm trong Redis và được gửi khi worker chạy lại; OTP có thể đã hết hạn lúc đó.
 
 ## Logging và truy vết request
 
-Log ghi ra stdout dạng JSON một dòng (`app/core/logging.py`): `time` (UTC), `level`, `logger`, `message`, `request_id`, `user_id` và các trường bổ sung. `RequestContextMiddleware` (`app/core/middleware.py`) nhận `X-Request-ID` hợp lệ từ client hoặc sinh mới, trả lại trong response header và ghi một dòng access log gồm `method`, `path` (không có query string), `status`, `duration_ms`. `user_id` được gắn khi `get_current_user` xác thực xong. Mức log chỉnh bằng `LOG_LEVEL`.
+Log ghi ra stdout dạng JSON một dòng (`app/infrastructure/logging.py`): `time` (UTC), `level`, `logger`, `message`, `request_id`, `user_id` và các trường bổ sung. `RequestContextMiddleware` (`app/infrastructure/http/middleware.py`) nhận `X-Request-ID` hợp lệ từ client hoặc sinh mới, trả lại trong response header và ghi một dòng access log gồm `method`, `path` (không có query string), `status`, `duration_ms`. `user_id` được gắn khi `get_current_user` xác thực xong. Mức log chỉnh bằng `LOG_LEVEL`.
 
 Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện thoại đầy đủ vào logger. Lớp bảo vệ thứ hai che các khóa nhạy cảm trong `extra`, chuỗi `Bearer`/JWT, `password=`/`otp=` và dãy từ 9 chữ số trở lên (chỉ giữ 4 số cuối). Engine SQLAlchemy bật `hide_parameters=True` để lỗi SQL không lộ giá trị bind.
 
@@ -50,24 +55,24 @@ Quy tắc: không truyền mật khẩu, token, OTP, CCCD hay số điện tho�
 
 ### Mã hóa hồ sơ
 
-`app/core/encryption.py` dùng Fernet cho CCCD/SĐT và HMAC-SHA256 có phân biệt tên trường cho hai blind index UNIQUE. `CustomerRepository` mã hóa khi ghi, giải mã khi dựng immutable `CustomerRow`; hash không được đưa vào row/API. Service và các exporter vẫn dùng cùng dữ liệu nghiệp vụ; router che CCCD và service che CCCD/SĐT cho staff. Seed nhỏ/lớn dùng cùng crypto helper. Các khóa độc lập đọc từ môi trường, không có fallback bản rõ. Chi tiết migration/rollback và HTTPS xem [DEPLOYMENT.md](DEPLOYMENT.md).
+`app/infrastructure/security/ma_hoa.py` dùng Fernet cho CCCD/SĐT và HMAC-SHA256 có phân biệt tên trường cho hai blind index UNIQUE. `CustomerRepository` mã hóa khi ghi, giải mã khi dựng immutable `CustomerRow`; hash không được đưa vào row/API. Use case và các exporter vẫn dùng cùng dữ liệu nghiệp vụ; route che CCCD và use case che CCCD/SĐT cho staff. Seed nhỏ/lớn dùng cùng crypto helper. Các khóa độc lập đọc từ môi trường, không có fallback bản rõ. Chi tiết migration/rollback và HTTPS xem [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Ứng dụng vẫn dùng SQLAlchemy để tạo `AsyncEngine`/`AsyncSession` và thực thi câu SQL, nhưng **không dùng ORM model để CRUD**. Alembic và các SQLAlchemy Declarative model trong `app/models/` được giữ để mô tả/kiểm tra schema hiện hữu; runtime API không trả ORM object từ repository.
+Ứng dụng vẫn dùng SQLAlchemy để tạo `AsyncEngine`/`AsyncSession` và thực thi câu SQL, nhưng **không dùng ORM model để CRUD**. Alembic và các SQLAlchemy Declarative model trong `app/infrastructure/db/entities.py` được giữ để mô tả/kiểm tra schema hiện hữu; runtime API không trả ORM object từ repository.
 
 ### Luồng phụ thuộc
 
-`Router → Service → Repository → app/common/db.py → PostgreSQL`
+`Route → Use case → Repository → app/infrastructure/db/sql.py → PostgreSQL`
 
-- `app/api/dependencies.py` cấp một `AsyncSession` cho request và rollback khi có lỗi.
-- `app/services/` kiểm tra nghiệp vụ, phối hợp nhiều repository và quyết định thời điểm `commit`.
-- `app/repositories/` chứa SQL thuần (`SELECT`, `INSERT`, `UPDATE`) cùng tham số bind `:name`; kết quả được ánh xạ sang các `@dataclass(frozen=True)` trong `app/repositories/rows.py`. Repository không commit.
-- `app/common/db.py` tập trung `query`, `query_one`, `scalar`, `execute`, `where` và `update_versioned`.
+- `app/infrastructure/http/phu_thuoc.py` cấp một `AsyncSession` cho request và rollback khi có lỗi.
+- `app/application/use_cases/` kiểm tra nghiệp vụ, phối hợp nhiều repository và quyết định thời điểm `commit`.
+- `app/infrastructure/db/repositories/` chứa SQL thuần (`SELECT`, `INSERT`, `UPDATE`) cùng tham số bind `:name`; kết quả được ánh xạ sang các `@dataclass(frozen=True)` trong `app/domain/models`. Repository không commit.
+- `app/infrastructure/db/sql.py` tập trung `query`, `query_one`, `scalar`, `execute`, `where` và `update_versioned`, và đổi lỗi ràng buộc thành `LoiTrungDuLieu`.
 
 Ví dụ trong `AccountRepository`, `SELECT a.* ... WHERE a.id=:id` nhận `id` qua mapping tham số; không ghép giá trị do người dùng nhập vào chuỗi SQL. Các phần SQL động như cột filter và bảng/cột update chỉ lấy từ whitelist cố định trong code.
 
 ### Transaction và khóa
 
-Chuyển khoản và thanh toán tạo đối tượng `PENDING`, sau đó OTP được xác thực trong request riêng. Khi thực thi, service khóa các dòng liên quan bằng `FOR UPDATE`, kiểm tra lại số dư/trạng thái, cập nhật `accounts.balance` và `version` bằng `UPDATE ... WHERE version=:expected_version`, ghi ledger, cập nhật giao dịch/hóa đơn rồi mới `commit`. Nếu một bước lỗi, dependency rollback toàn bộ transaction đang mở. Hai request cạnh tranh không được trừ tiền hai lần.
+Chuyển khoản và thanh toán tạo đối tượng `PENDING`, sau đó OTP được xác thực trong request riêng. Khi thực thi, use case khóa các dòng liên quan bằng `FOR UPDATE`, kiểm tra lại số dư/trạng thái, cập nhật `accounts.balance` và `version` bằng `UPDATE ... WHERE version=:expected_version`, ghi ledger, cập nhật giao dịch/hóa đơn rồi mới `commit`. Nếu một bước lỗi, dependency rollback toàn bộ transaction đang mở. Hai request cạnh tranh không được trừ tiền hai lần.
 
 Schema hiện tại (head `20261127_0005`) có **13 bảng, 129 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
 
@@ -82,7 +87,7 @@ python -m pytest -q
 
 `tests/integration/test_api_contract.py` đi qua tất cả endpoint nghiệp vụ, kiểm tra hai chuyển khoản cạnh tranh cùng số dư, hai payment cạnh tranh cùng hóa đơn, whitelist filter và version conflict. `alembic check` xác nhận không có thay đổi schema.
 
-`tests/integration/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. `tests/unit/` kiểm tra quy tắc của TransferService, PaymentService, OtpService, CustomerService.review_kyc và AuthService với repository giả. Số test và coverage mới nhất ghi trong [PROGRESS.md](PROGRESS.md).
+`tests/integration/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. `tests/unit/` kiểm tra quy tắc của chuyển tiền, thanh toán, OTP, duyệt KYC, đăng ký/đăng nhập với repository giả. Số test và coverage mới nhất ghi trong [PROGRESS.md](PROGRESS.md).
 
 Chi tiết: [database](DATABASE.md), [luồng nghiệp vụ](FLOWS.md), [hướng dẫn bảo vệ](BAO_VE_BACKEND.md). Sơ đồ: [architecture.mmd](diagrams/architecture.mmd).
 

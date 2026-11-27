@@ -10,9 +10,9 @@ from rq.timeouts import TimerDeathPenalty
 from sqlalchemy import select
 
 from app.config import settings
-from app.core import queue
-from app.db.session import SessionLocal
-from app.models.entities import AuditLog
+from app.infrastructure import queue
+from app.infrastructure.db.session import SessionLocal
+from app.infrastructure.db.entities import AuditLog
 from fakes import RecordingEmailSender
 from test_documents import completed_transfer, login
 from test_transfers import create_transfer
@@ -89,8 +89,8 @@ def test_otp_email_goes_through_the_queue(client, customer_headers, outbox, job_
 
 
 def test_queued_email_retries_then_audits(client, customer_headers, outbox, job_queue, monkeypatch):
-    from app.services import message_sender
-    monkeypatch.setattr(message_sender, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
+    from app.infrastructure.messaging import tin_nhan
+    monkeypatch.setattr(tin_nhan, "email_sender", lambda: RecordingEmailSender(outbox, fail=True))
     monkeypatch.setattr(queue, "EMAIL_RETRY", Retry(max=2))  # no interval: retried within one burst
     assert create_transfer(client, customer_headers).status_code == 201
     job_queue()

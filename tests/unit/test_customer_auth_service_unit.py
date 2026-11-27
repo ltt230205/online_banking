@@ -1,17 +1,18 @@
 from dataclasses import replace
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import AppError
-from app.core.security import decode_access_token, hash_password
-from app.schemas.auth import EmployeeCreateRequest, LoginRequest, RegisterRequest
-from app.services import auth_service as auth_module
-from app.services import customer_service as customer_module
-from app.services.auth_service import AuthService
-from app.services.customer_service import CustomerService
+from app.application.use_cases.auth.dang_ky import DangKy
+from app.application.use_cases.auth.dang_nhap import DangNhap
+from app.application.use_cases.customers.duyet_kyc import DuyetKyc
+from app.application.use_cases.users.tao_nhan_vien import TaoNhanVien
+from app.domain.loi import AppError, LoiTrungDuLieu
+from app.infrastructure.security import bao_mat
+from app.infrastructure.security.bao_mat import decode_access_token, hash_password
+from app.application.schemas.xac_thuc import EmployeeCreateRequest, LoginRequest, RegisterRequest
 from unit_builders import FakeNotificationService, customer, fake_session, role, user
 
 
@@ -24,79 +25,81 @@ async def expect_error(coro, code: str, status: int) -> None:
     assert (error.value.code, error.value.status_code) == (code, status)
 
 
-# ---- CustomerService.review_kyc ---------------------------------------------
+# ---- DuyetKyc -----------------------------------------------------------------
 
 @pytest.fixture
-def kyc(monkeypatch):
+def kyc():
     FakeNotificationService.instances = []
-    monkeypatch.setattr(customer_module, "NotificationService", FakeNotificationService)
     audit = AsyncMock()
-    monkeypatch.setattr(customer_module, "add_audit", audit)
-    owner_repo = MagicMock(get=AsyncMock(return_value=user()))
-    monkeypatch.setattr(customer_module, "UserRepository", lambda session: owner_repo)
-    svc = CustomerService(fake_session())
     pending = customer(kyc_status="PENDING", kyc_verified_at=None)
-    svc.customers = MagicMock(
+    customers = MagicMock(
         get=AsyncMock(return_value=pending), close_pending_kyc=AsyncMock(),
         update_kyc=AsyncMock(side_effect=lambda c, status, at: replace(c, kyc_status=status, kyc_verified_at=at, version=2)),
     )
+    owner_repo = MagicMock(get=AsyncMock(return_value=user()))
+    session = fake_session()
+    svc = DuyetKyc(session, customers, owner_repo, MagicMock(ghi=audit), FakeNotificationService(session))
     svc.audit = audit
     return svc
 
 
 async def test_review_unknown_customer(kyc):
     kyc.customers.get.return_value = None
-    await expect_error(kyc.review_kyc(1, "VERIFIED", None, actor_id=2), "CUSTOMER_NOT_FOUND", 404)
+    await expect_error(kyc.thuc_hien(1, "VERIFIED", None, actor_id=2), "CUSTOMER_NOT_FOUND", 404)
 
 
 async def test_reject_requires_reason(kyc):
-    await expect_error(kyc.review_kyc(1, "REJECTED", None, actor_id=2), "REJECTION_REASON_REQUIRED", 422)
+    await expect_error(kyc.thuc_hien(1, "REJECTED", None, actor_id=2), "REJECTION_REASON_REQUIRED", 422)
     kyc.customers.update_kyc.assert_not_awaited()
 
 
 async def test_review_version_conflict(kyc):
     kyc.customers.update_kyc.side_effect = None
     kyc.customers.update_kyc.return_value = None
-    await expect_error(kyc.review_kyc(1, "VERIFIED", None, actor_id=2), "VERSION_CONFLICT", 409)
-    kyc.session.commit.assert_not_awaited()
+    await expect_error(kyc.thuc_hien(1, "VERIFIED", None, actor_id=2), "VERSION_CONFLICT", 409)
+    kyc.phien.commit.assert_not_awaited()
 
 
 async def test_approve_closes_request_audits_and_emails(kyc):
-    updated = await kyc.review_kyc(1, "VERIFIED", None, actor_id=2)
+    updated = await kyc.thuc_hien(1, "VERIFIED", None, actor_id=2)
     assert updated.kyc_status == "VERIFIED" and updated.kyc_verified_at is not None
     kyc.customers.close_pending_kyc.assert_awaited_once_with(1, "APPROVED", 2, None)
     audit = kyc.audit.await_args.kwargs
     assert audit["action"] == "KYC_APPROVED" and audit["before"]["kyc_status"] == "PENDING"
     assert audit["after"] == {"kyc_status": "VERIFIED", "version": 2}
-    kyc.session.commit.assert_awaited_once()
+    kyc.phien.commit.assert_awaited_once()
     email = FakeNotificationService.all("emails")[0]
     assert email["event_type"] == "KYC_APPROVED" and email["email"] == "customer1@bank.local"
 
 
 async def test_reject_keeps_reason(kyc):
-    updated = await kyc.review_kyc(1, "REJECTED", "Ảnh mờ", actor_id=2)
+    updated = await kyc.thuc_hien(1, "REJECTED", "Ảnh mờ", actor_id=2)
     assert updated.kyc_status == "REJECTED" and updated.kyc_verified_at is None
     kyc.customers.close_pending_kyc.assert_awaited_once_with(1, "REJECTED", 2, "Ảnh mờ")
     assert "Ảnh mờ" in FakeNotificationService.all("emails")[0]["body"]
 
 
-# ---- AuthService --------------------------------------------------------------
+# ---- đăng ký, đăng nhập, tạo nhân viên ----------------------------------------
 
 @pytest.fixture
-def auth(monkeypatch):
+def auth():
     audit = AsyncMock()
-    monkeypatch.setattr(auth_module, "add_audit", audit)
-    svc = AuthService(fake_session())
-    svc.users = MagicMock(
+    nhat_ky = MagicMock(ghi=audit)
+    session = fake_session()
+    users = MagicMock(
         find_duplicate=AsyncMock(return_value=None), get_role=AsyncMock(side_effect=role), set_last_login=AsyncMock(),
         create=AsyncMock(side_effect=lambda role_id, username, email, pw: user(id=50, username=username, email=email,
                                                                                 password_hash=pw, role_id=role_id)),
         get_by_username=AsyncMock(return_value=user(password_hash=hash_password("Customer@123"))),
     )
-    svc.customers = MagicMock(identity_exists=AsyncMock(return_value=False), next_code=AsyncMock(return_value="CUS000099"),
-                              create=AsyncMock(return_value=customer(id=99, user_id=50)))
-    svc.audit = audit
-    return svc
+    customers = MagicMock(identity_exists=AsyncMock(return_value=False), next_code=AsyncMock(return_value="CUS000099"),
+                          create=AsyncMock(return_value=customer(id=99, user_id=50)))
+    return SimpleNamespace(
+        session=session, users=users, customers=customers, audit=audit,
+        register=DangKy(session, users, customers, bao_mat, nhat_ky).thuc_hien,
+        login=DangNhap(session, users, bao_mat, bao_mat, nhat_ky, MagicMock(), MagicMock(), MagicMock()).thuc_hien,
+        create_employee=TaoNhanVien(session, users, bao_mat, nhat_ky).thuc_hien,
+    )
 
 
 def register_request() -> RegisterRequest:
@@ -123,7 +126,7 @@ async def test_register_hashes_password_and_commits(auth):
 
 
 async def test_register_race_on_unique_constraint_rolls_back(auth):
-    auth.customers.create.side_effect = IntegrityError("INSERT", {}, Exception("duplicate"))
+    auth.customers.create.side_effect = LoiTrungDuLieu("duplicate")
     await expect_error(auth.register(register_request()), "DUPLICATE_DATA", 409)
     auth.session.rollback.assert_awaited_once()
 

@@ -25,7 +25,7 @@ Xóa mềm chỉ đổi is_deleted; actor và thời gian được giữ ở aud
 
 ### Tính nhất quán tài chính
 
-Tạo transfer/payment lưu PENDING và OTP, chưa trừ hoặc giữ chỗ tiền. Xác nhận khóa giao dịch, OTP và account; payment còn khóa invoice. Service kiểm tra lại, cập nhật balance, entries, trạng thái, audit và notification trong cùng transaction.
+Tạo transfer/payment lưu PENDING và OTP, chưa trừ hoặc giữ chỗ tiền. Xác nhận khóa giao dịch, OTP và account; payment còn khóa invoice. Use case kiểm tra lại, cập nhật balance, entries, trạng thái, audit và notification trong cùng transaction.
 
 Giữ Decimal/NUMERIC(19,4), version, FOR UPDATE, CHECK số dư không âm, CHECK phép cộng/trừ của entries và partial unique index chỉ cho một payment SUCCESS trên mỗi invoice. Không gộp transactions với transaction_entries vì một chuyển nội bộ tác động hai tài khoản khác nhau.
 

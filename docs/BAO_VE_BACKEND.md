@@ -21,10 +21,10 @@ Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP 
 | Thời gian | Nội dung | Mở file hoặc màn hình |
 |---|---|---|
 | Phút 0 đến 1 | Bài toán và ba vai trò | Swagger và phần giới thiệu trên |
-| Phút 1 đến 3 | Kiến trúc và trách nhiệm từng lớp | `app/main.py`, `app/api/routers/transfers.py` |
-| Phút 3 đến 7 | Tạo chuyển khoản, OTP, khóa và commit | `transfer_service.py`, `account_repository.py` |
+| Phút 1 đến 3 | Kiến trúc và trách nhiệm từng lớp | `app/main.py`, `app/infrastructure/http/routes/chuyen_tien.py` |
+| Phút 3 đến 7 | Tạo chuyển khoản, OTP, khóa và commit | `tao_chuyen_tien.py`, `xac_nhan_chuyen_tien.py`, `kho_tai_khoan.py` |
 | Phút 7 đến 9 | Demo chuyển tiền và kiểm tra số dư | Swagger |
-| Phút 9 đến 10 | Thanh toán hóa đơn và chống trả hai lần | `payment_service.py` |
+| Phút 9 đến 10 | Thanh toán hóa đơn và chống trả hai lần | `tao_thanh_toan.py`, `xac_nhan_thanh_toan.py` |
 | Phút 10 đến 11 | Kiểm thử cạnh tranh dữ liệu | `tests/integration/test_api_contract.py` |
 | Phút 11 đến 12 | Hạn chế và hướng phát triển | Mục 15 của hướng dẫn |
 
@@ -34,23 +34,25 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 
 | Vị trí | Vai trò trong hệ thống | Điều cần giải thích |
 |---|---|---|
-| [app/main.py](../app/main.py) | Tạo FastAPI, đăng ký handler lỗi, include 13 router, cung cấp root, health và dashboard | Điểm vào ứng dụng; `/api/v1` là tiền tố API |
+| [app/main.py](../app/main.py) | Entry point, chỉ gọi `tao_ung_dung()` | Điểm vào ứng dụng |
+| [app/di/ung_dung.py](../app/di/ung_dung.py) | Tạo FastAPI, đăng ký handler lỗi, middleware, 13 router và router hệ thống | `/api/v1` là tiền tố API |
+| [app/di/ket_noi.py](../app/di/ket_noi.py) | Ghép use case với repository, bảo mật, cache, hàng đợi | Một chỗ lắp ráp; use case không tự tạo phụ thuộc |
 | [app/config.py](../app/config.py) | `Settings` đọc biến môi trường và `.env` | Tách cấu hình database, JWT và môi trường khỏi nghiệp vụ |
-| [app/api/dependencies.py](../app/api/dependencies.py) | Cấp session, xác thực token, kiểm tra role | Các router dùng chung dependency thay vì lặp code |
-| [app/api/routers](../app/api/routers) | Các nhóm HTTP endpoint | Đầu vào, quyền truy cập, gọi service, response |
-| [app/schemas](../app/schemas) | Các Pydantic model | Hợp đồng request/response và validation |
-| [app/services](../app/services) | Các quy tắc và luồng nghiệp vụ | KYC, ownership, số dư, OTP, commit |
-| [app/repositories](../app/repositories) | SQL truy vấn và cập nhật | Bind parameters, lọc, phân trang, row lock |
-| [app/repositories/rows.py](../app/repositories/rows.py) | Dataclass chứa kết quả SQL | Snapshot dữ liệu bất biến, không tự ghi xuống database |
-| [app/common/db.py](../app/common/db.py) | Hàm thực thi SQL dùng chung | Mapping row, whitelist filter, cập nhật theo version |
-| [app/models/entities.py](../app/models/entities.py) | Mô tả 13 bảng nghiệp vụ | Khóa ngoại, CHECK, UNIQUE, index và kiểu dữ liệu |
-| [app/db/session.py](../app/db/session.py) | Engine và session đồng bộ/bất đồng bộ | API dùng AsyncSession; migration, seed và một phần test dùng đồng bộ |
-| [app/db/base.py](../app/db/base.py) | Base và quy tắc tên constraint | Metadata cho schema và Alembic |
-| [app/core/encryption.py](../app/core/encryption.py), [scripts/generate_local_keys.py](../scripts/generate_local_keys.py) | Fernet, blind index và tạo khóa local | Secret ngoài Git; phân biệt hash/mã hóa |
+| [app/infrastructure/http/phu_thuoc.py](../app/infrastructure/http/phu_thuoc.py) | Cấp session, xác thực token, kiểm tra role | Các route dùng chung dependency thay vì lặp code |
+| [app/infrastructure/http/routes](../app/infrastructure/http/routes) | Các nhóm HTTP endpoint | Đầu vào, quyền truy cập, gọi use case, response |
+| [app/application/schemas](../app/application/schemas) | Các Pydantic model | Hợp đồng request/response và validation |
+| [app/application/use_cases](../app/application/use_cases) | Mỗi file một luồng nghiệp vụ | KYC, ownership, số dư, OTP, commit |
+| [app/application/services](../app/application/services) | Logic nhiều use case dùng chung | OTP, thông báo, audit, sao kê, xuất file |
+| [app/domain](../app/domain) | Model, quy tắc, giao diện phụ thuộc và lỗi nghiệp vụ | Không phụ thuộc FastAPI hay SQLAlchemy |
+| [app/infrastructure/db/repositories](../app/infrastructure/db/repositories) | SQL truy vấn và cập nhật | Bind parameters, lọc, phân trang, row lock |
+| [app/infrastructure/db/sql.py](../app/infrastructure/db/sql.py) | Hàm thực thi SQL dùng chung | Mapping row, whitelist filter, cập nhật theo version |
+| [app/infrastructure/db/entities.py](../app/infrastructure/db/entities.py) | Mô tả 13 bảng nghiệp vụ | Khóa ngoại, CHECK, UNIQUE, index và kiểu dữ liệu |
+| [app/infrastructure/db/session.py](../app/infrastructure/db/session.py) | Engine và session đồng bộ/bất đồng bộ | API dùng AsyncSession; migration, seed và một phần test dùng đồng bộ |
+| [app/infrastructure/db/base.py](../app/infrastructure/db/base.py) | Base và quy tắc tên constraint | Metadata cho schema và Alembic |
+| [app/infrastructure/security/ma_hoa.py](../app/infrastructure/security/ma_hoa.py), [scripts/generate_local_keys.py](../scripts/generate_local_keys.py) | Fernet, blind index và tạo khóa local | Secret ngoài Git; phân biệt hash/mã hóa |
 | [app/templates/dashboard.html](../app/templates/dashboard.html), [app/static/dashboard.js](../app/static/dashboard.js) | HTML tĩnh, token trong bộ nhớ | API tính số liệu, không frontend build |
-| [app/core/security.py](../app/core/security.py) | Hash mật khẩu, JWT, OTP | Băm, chữ ký, hết hạn, so sánh hash |
-| [app/core/exceptions.py](../app/core/exceptions.py) | Lỗi nghiệp vụ và handler HTTP | Mã lỗi ổn định, cấu trúc JSON thống nhất |
-| `app/core/config.py`, `app/core/database.py` | Export lại cấu hình/database từ vị trí chính | Lớp tương thích import; không phải kết nối database khác |
+| [app/infrastructure/security/bao_mat.py](../app/infrastructure/security/bao_mat.py) | Hash mật khẩu, JWT, OTP | Băm, chữ ký, hết hạn, so sánh hash |
+| [app/domain/loi.py](../app/domain/loi.py), [app/infrastructure/http/xu_ly_loi.py](../app/infrastructure/http/xu_ly_loi.py) | Lỗi nghiệp vụ và handler HTTP | Mã lỗi ổn định, cấu trúc JSON thống nhất |
 | [app/seed.py](../app/seed.py) | Điểm gọi seed | Cho phép chạy `python -m app.seed` |
 | [alembic/env.py](../alembic/env.py) | Cấu hình migration | Đọc URL database và metadata |
 | [migration schema gọn](../alembic/versions/20261126_0002_compact_backend_schema.py) | Bỏ bảng/cột chưa được API sử dụng | Nâng cấp từ migration ban đầu, giữ dữ liệu tài chính |
@@ -75,7 +77,7 @@ flowchart LR
     E --> F[(PostgreSQL)]
 ```
 
-Đây là một backend triển khai chung, được chia module theo nghiệp vụ. Tính hướng dịch vụ thể hiện ở các năng lực như AuthService, TransferService, PaymentService và ReportService với trách nhiệm rõ, giao tiếp qua API và lời gọi giữa các lớp. Các module chưa được triển khai thành những tiến trình độc lập.
+Đây là một backend triển khai chung, được chia module theo nghiệp vụ. Tính hướng dịch vụ thể hiện ở các năng lực như xác thực, chuyển tiền, thanh toán và báo cáo (mỗi luồng là một use case) với trách nhiệm rõ, giao tiếp qua API và lời gọi giữa các lớp. Các module chưa được triển khai thành những tiến trình độc lập.
 
 **FastAPI** ánh xạ URL và HTTP method vào hàm Python. **Uvicorn** chạy ứng dụng ASGI để nhận kết nối HTTP. **Pydantic** phân tích, kiểm tra dữ liệu và tạo schema OpenAPI. **psycopg** là driver kết nối PostgreSQL. **SQLAlchemy** quản lý engine/session, thực thi SQL và mô tả model. **Alembic** quản lý thay đổi schema.
 
@@ -87,7 +89,7 @@ Một **engine** quản lý kết nối/pool. Một **session** là ngữ cảnh
 
 ## 5 Đọc một router và schema bằng lời
 
-Mở [app/api/routers/transfers.py](../app/api/routers/transfers.py), hàm `create_transfer()`:
+Mở [app/infrastructure/http/routes/chuyen_tien.py](../app/infrastructure/http/routes/chuyen_tien.py), hàm `create_transfer()`:
 
 ```python
 @router.post("", response_model=PendingActionResponse, status_code=201)
@@ -98,24 +100,24 @@ async def create_transfer(
 ) -> PendingActionResponse:
 ```
 
-Cách giải thích: router có prefix `/transfers`, được main gắn thêm `/api/v1`, nên URL đầy đủ là `POST /api/v1/transfers`. FastAPI dùng `TransferRequest` để phân tích body. Dependency kiểm tra người gọi có role CUSTOMER và cấp session. Router gọi service rồi trả dữ liệu theo `PendingActionResponse`, với HTTP 201 khi tạo thành công.
+Cách giải thích: router có prefix `/transfers`, được main gắn thêm `/api/v1`, nên URL đầy đủ là `POST /api/v1/transfers`. FastAPI dùng `TransferRequest` để phân tích body. Dependency kiểm tra người gọi có role CUSTOMER và cấp session. Route gọi use case rồi trả dữ liệu theo `PendingActionResponse`, với HTTP 201 khi tạo thành công.
 
 `Depends` là cơ chế cung cấp phụ thuộc. Trong cấu hình mặc định của FastAPI, cùng dependency trong một request được tái sử dụng; session dùng cho xác thực và nghiệp vụ đi qua `get_db()`.
 
-Mở [app/schemas/transaction.py](../app/schemas/transaction.py):
+Mở [app/application/schemas/giao_dich.py](../app/application/schemas/giao_dich.py):
 
 ```python
 amount: Decimal = Field(gt=0, max_digits=19, decimal_places=4)
 otp: str = Field(pattern=r"^\d{6}$")
 ```
 
-Số tiền phải dương và phù hợp độ chính xác. OTP được biểu diễn bằng chuỗi để giữ số 0 ở đầu. Schema kiểm tra hình dạng dữ liệu; service mới kiểm tra tài khoản thuộc ai, KYC và số dư.
+Số tiền phải dương và phù hợp độ chính xác. OTP được biểu diễn bằng chuỗi để giữ số 0 ở đầu. Schema kiểm tra hình dạng dữ liệu; use case mới kiểm tra tài khoản thuộc ai, KYC và số dư.
 
 `response_model` giới hạn các trường trả ra ngoài. `ConfigDict(from_attributes=True)` cho phép Pydantic đọc thuộc tính từ dataclass, không buộc dữ liệu đầu vào phải là dict. Ví dụ `UserRow` có `password_hash`, nhưng `SessionUserResponse` chỉ công khai id, username, email, status và role_name.
 
 ## 6 Xác thực và phân quyền
 
-Đọc theo thứ tự [router auth](../app/api/routers/auth.py) → [AuthService](../app/services/auth_service.py) → [security.py](../app/core/security.py) → [dependencies.py](../app/api/dependencies.py).
+Đọc theo thứ tự [route xác thực](../app/infrastructure/http/routes/xac_thuc.py) → [đăng nhập](../app/application/use_cases/auth/dang_nhap.py) → [bao_mat.py](../app/infrastructure/security/bao_mat.py) → [phu_thuoc.py](../app/infrastructure/http/phu_thuoc.py) → [xác thực token](../app/application/use_cases/auth/xac_thuc_token.py).
 
 Đăng ký kiểm tra trùng username/email/định danh, băm mật khẩu, tạo user role CUSTOMER với trạng thái ACTIVE, tạo customer và KYC request PENDING, ghi audit rồi commit. Unique constraint vẫn là lớp bảo vệ cuối nếu hai request cùng vượt qua bước kiểm tra trùng. Đăng ký chưa mở tài khoản ngân hàng.
 
@@ -129,7 +131,7 @@ Với request có bảo vệ, `OAuth2PasswordBearer` lấy Bearer token. `get_cu
 
 **Authentication** xác định người gọi là ai. **Authorization** xác định người đó được làm gì. **Ownership** xác định bản ghi có thuộc người gọi không. Có role CUSTOMER vẫn phải kiểm tra source account thuộc customer đó.
 
-`POST /auth/login` nhận JSON. `POST /auth/token` nhận form cho OAuth2 Swagger và ẩn khỏi OpenAPI; user bật 2FA nhận 401 TWO_FACTOR_REQUIRED, phải dùng login JSON và login/2fa. Cả hai dùng chung AuthService. `GET /auth/me` trả phiên hiện tại. Chưa có API refresh hoặc logout/revoke từng phiên; đổi/reset mật khẩu thu hồi JWT có iat trước password_changed_at (độ phân giải 1 giây).
+`POST /auth/login` nhận JSON. `POST /auth/token` nhận form cho OAuth2 Swagger và ẩn khỏi OpenAPI; user bật 2FA nhận 401 TWO_FACTOR_REQUIRED, phải dùng login JSON và login/2fa. Cả hai dùng chung use case `DangNhap`. `GET /auth/me` trả phiên hiện tại. Chưa có API refresh hoặc logout/revoke từng phiên; đổi/reset mật khẩu thu hồi JWT có iat trước password_changed_at (độ phân giải 1 giây).
 
 ## 7 Database và ý nghĩa các bảng
 
@@ -155,7 +157,7 @@ Các quan hệ nên vẽ được: user gắn một role; user có tối đa m�
 
 Tiền dùng `Decimal` và PostgreSQL `NUMERIC(19,4)`, tránh sai số biểu diễn kiểu float nhị phân. 19 là tổng số chữ số, 4 là số chữ số sau dấu thập phân. Mã API hiện cho phép đến bốn chữ số thập phân; chưa có rule riêng ép VND phải nguyên đồng.
 
-Các constraint tiêu biểu trong [entities.py](../app/models/entities.py) và migration:
+Các constraint tiêu biểu trong [entities.py](../app/infrastructure/db/entities.py) và migration:
 
 - `accounts.balance >= 0` bảo vệ số dư không âm.
 - `transaction_entries` kiểm tra số dư sau bằng số dư trước cộng/trừ amount đúng theo CREDIT/DEBIT.
@@ -168,19 +170,19 @@ Index hỗ trợ truy vấn theo account/thời gian/trạng thái; index cũng 
 
 ## 8 Giải thích chuyển tiền nội bộ từ đầu đến cuối
 
-Mở [transfer_service.py](../app/services/transfer_service.py). Ba phần cần nắm là `_customer()`, `create()` và `verify_and_execute()`.
+Mở [tao_chuyen_tien.py](../app/application/use_cases/transfers/tao_chuyen_tien.py) và [xac_nhan_chuyen_tien.py](../app/application/use_cases/transfers/xac_nhan_chuyen_tien.py). Ba phần cần nắm là kiểm tra KYC (`HoSoKhachHang.lay_da_xac_minh`), tạo yêu cầu và xác nhận.
 
 ### Bước tạo yêu cầu
 
-`create()` kiểm tra customer tồn tại và KYC VERIFIED. Source account phải thuộc khách hàng, ACTIVE và đủ tiền cho amount. Nếu bank code là LOCAL hoặc OUR_BANK, backend tìm tài khoản đích, ngăn chuyển cho chính mình, kiểm tra trạng thái và loại tiền của đích.
+`TaoChuyenTien.thuc_hien()` kiểm tra customer tồn tại và KYC VERIFIED. Source account phải thuộc khách hàng, ACTIVE và đủ tiền cho amount. Nếu bank code là LOCAL hoặc OUR_BANK, backend tìm tài khoản đích, ngăn chuyển cho chính mình, kiểm tra trạng thái và loại tiền của đích.
 
-Service tạo `transactions` với status PENDING, fee 0; tạo OTP purpose TRANSFER gắn transaction_id; ghi audit TRANSFER_CREATED rồi commit. Response có transaction_id và development_otp khi đang development. **Bước tạo yêu cầu chưa cập nhật balance và chưa giữ chỗ tiền.**
+Use case tạo `transactions` với status PENDING, fee 0; tạo OTP purpose TRANSFER gắn transaction_id; ghi audit TRANSFER_CREATED rồi commit. Response có transaction_id và development_otp khi đang development. **Bước tạo yêu cầu chưa cập nhật balance và chưa giữ chỗ tiền.**
 
 Kết quả có thể diễn giải như sau: hệ thống đã lưu đề nghị chuyển tiền và thông tin để xác thực; tiền chỉ được xử lý ở request xác nhận sau đó.
 
 ### Bước xác nhận và chuyển tiền
 
-`verify_and_execute()` thực hiện theo thứ tự:
+`XacNhanChuyenTien.thuc_hien()` thực hiện theo thứ tự:
 
 1. Kiểm tra lại customer và KYC.
 2. Đọc transaction với `FOR UPDATE`, xác nhận source thuộc người gọi.
@@ -196,7 +198,7 @@ Kết quả có thể diễn giải như sau: hệ thống đã lưu đề ngh�
 ```mermaid
 sequenceDiagram
     participant C as API client
-    participant S as TransferService
+    participant S as Use case chuyển tiền
     participant D as PostgreSQL
     C->>S: Tạo yêu cầu chuyển tiền
     S->>D: INSERT PENDING, OTP hash, audit
@@ -236,7 +238,7 @@ Giả sử A có 20 triệu, hai yêu cầu cùng muốn chuyển 15 triệu. N�
 
 Khi xác nhận, request thứ nhất lấy khóa account A. Request thứ hai phải chờ. Request thứ nhất chuyển thành công và commit, A còn 5 triệu. Request thứ hai đọc lại account sau khi có khóa, phát hiện không đủ 15 triệu và trả 409. Đây là tình huống được test trực tiếp.
 
-Trong [account_repository.py](../app/repositories/account_repository.py), `lock_accounts()` dùng:
+Trong [kho_tai_khoan.py](../app/infrastructure/db/repositories/kho_tai_khoan.py), `lock_accounts()` dùng:
 
 ```sql
 SELECT a.*, c.full_name AS customer_name
@@ -249,7 +251,7 @@ ORDER BY a.id FOR UPDATE OF a
 
 Khóa transaction bảo vệ hai request xác nhận cùng transaction_id. Khóa account bảo vệ nhiều transaction_id khác nhau cùng sử dụng một số dư. Khóa OTP bảo vệ việc kiểm tra/consume cùng mã. Khóa invoice trong thanh toán bảo vệ nhiều payment attempt cùng nhắm một hóa đơn.
 
-Kiểm soát version trong [app/common/db.py](../app/common/db.py) tương đương:
+Kiểm soát version trong [app/infrastructure/db/sql.py](../app/infrastructure/db/sql.py) tương đương:
 
 ```sql
 UPDATE accounts
@@ -265,7 +267,7 @@ Một transaction đã SUCCESS sẽ bị từ chối khi verify lại. Nhưng g�
 
 ## 10 OTP và các chi tiết hay bị hỏi
 
-Đọc [OtpService](../app/services/otp_service.py), [OtpRepository](../app/repositories/otp_repository.py) và các hàm OTP trong [security.py](../app/core/security.py).
+Đọc [DichVuOtp](../app/application/services/otp.py), [OtpRepository](../app/infrastructure/db/repositories/kho_otp.py) và các hàm OTP trong [bao_mat.py](../app/infrastructure/security/bao_mat.py).
 
 `secrets.randbelow(1_000_000)` sinh số, định dạng `:06d` giữ đủ sáu chữ số. Hệ thống lưu v2$ + HMAC-SHA256 bằng OTP_HASH_KEY riêng; mã legacy dùng JWT secret cũ đến hết hạn; không lưu mã rõ trong bảng. `hmac.compare_digest` dùng để so sánh hash theo cách hạn chế lộ thông tin thời gian.
 
@@ -273,11 +275,11 @@ OTP có hạn năm phút, tối đa năm lần sai. Truy vấn chọn mã chưa 
 
 Khi sai OTP, service tăng failed_attempts và commit trước khi ném INVALID_OTP để số lần sai vẫn được giữ. Vì thế không thể nói mọi request trả lỗi đều không commit gì. Khi đúng OTP, chỉ cập nhật consumed_at và để service tài chính commit cùng luồng tiền.
 
-Development trả thêm mã qua `development_otp` để demo; môi trường khác trả `null`. Sau khi commit bước tạo, `NotificationService.send_otp` gửi mã qua kênh `OTP_CHANNEL` (email tới Mailpit http://127.0.0.1:8025, hoặc SMS mô phỏng). Gửi lỗi không rollback giao dịch PENDING, chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`. Mã OTP không được ghi vào log hay database dạng rõ.
+Development trả thêm mã qua `development_otp` để demo; môi trường khác trả `null`. Sau khi commit bước tạo, `GuiThongBao.send_otp` gửi mã qua kênh `OTP_CHANNEL` (email tới Mailpit http://127.0.0.1:8025, hoặc SMS mô phỏng). Gửi lỗi không rollback giao dịch PENDING, chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`. Mã OTP không được ghi vào log hay database dạng rõ.
 
 ## 11 Thanh toán hóa đơn và chuyển liên ngân hàng
 
-[PaymentService](../app/services/payment_service.py) lấy số tiền từ invoice trong database. Client chỉ gửi invoice_id và account_id, nên không tự sửa amount thanh toán bằng request.
+[Use case tạo thanh toán](../app/application/use_cases/payments/tao_thanh_toan.py) lấy số tiền từ invoice trong database. Client chỉ gửi invoice_id và account_id, nên không tự sửa amount thanh toán bằng request.
 
 Bước tạo kiểm tra KYC, invoice thuộc customer và UNPAID, account thuộc customer, ACTIVE và đủ tiền. Sau đó tạo transaction BILL_PAYMENT, payment PENDING, OTP purpose BILL_PAYMENT gắn payment_id rồi commit.
 
@@ -285,7 +287,7 @@ Bước xác nhận khóa payment, xác minh ownership và OTP, khóa account r�
 
 Một invoice có thể có hai payment PENDING, nhưng khi xác nhận, khóa invoice khiến request sau thấy hóa đơn đã PAID. Partial unique index là lớp ràng buộc bổ sung ở database. Bộ test cạnh tranh kiểm tra chỉ một request thành công và số dư bị trừ đúng một lần.
 
-[InterbankGateway](../app/services/transfer_service.py) hiện trả `success=True` và mã tham chiếu giả. Không có tài khoản đích nội bộ để cộng tiền, nên luồng liên ngân hàng chỉ ghi tác động giảm tiền nguồn trong database này. Các entry hiện là sổ phát sinh tài khoản khách hàng; chưa phải hệ thống kế toán ngân hàng đầy đủ với tài khoản đối ứng cho mọi luồng ngoài.
+[InterbankGateway](../app/infrastructure/gateway/lien_ngan_hang.py) hiện trả `success=True` và mã tham chiếu giả. Không có tài khoản đích nội bộ để cộng tiền, nên luồng liên ngân hàng chỉ ghi tác động giảm tiền nguồn trong database này. Các entry hiện là sổ phát sinh tài khoản khách hàng; chưa phải hệ thống kế toán ngân hàng đầy đủ với tài khoản đối ứng cho mọi luồng ngoài.
 
 Nếu thay mock bằng ngân hàng thật, PostgreSQL rollback không thể tự thu hồi tác động bên hệ thống ngoài. Cần thiết kế trạng thái xử lý, idempotency phía tích hợp, timeout, đối soát và cơ chế xử lý khi không rõ kết quả. Đây là hướng mở rộng; implementation hiện gọi mock trong bước xác nhận đang giữ transaction database.
 
@@ -293,18 +295,18 @@ Nếu thay mock bằng ngân hàng thật, PostgreSQL rollback không thể tự
 
 | Module | File chính | Cách hoạt động |
 |---|---|---|
-| Tài khoản và sao kê | [AccountService](../app/services/account_service.py) | Kiểm tra ownership với CUSTOMER; đọc balance; dựng sao kê từ entries SUCCESS theo thời gian |
-| Hồ sơ và KYC | [CustomerService](../app/services/customer_service.py) | Đọc hồ sơ; review cập nhật customer theo version, đóng yêu cầu KYC PENDING mới nhất, ghi audit và notification |
-| Hóa đơn | [InvoiceService](../app/services/invoice_service.py) | Liệt kê hóa đơn theo customer; khi đọc một hóa đơn kiểm tra ownership |
-| Người thụ hưởng | [PayeeService](../app/services/payee_service.py) | Lưu/xem danh sách theo customer; kiểm tra quyền khi xóa; soft delete và audit |
-| Lịch sử | [TransactionService](../app/services/transaction_service.py) | CUSTOMER được giới hạn theo tài khoản nguồn hoặc đích của mình; staff xem phạm vi rộng hơn |
-| Báo cáo | [ReportService](../app/services/report_service.py) | Lấy customer rồi gọi các truy vấn tổng hợp trong ReportRepository |
-| Audit | [audit_service.py](../app/services/audit_service.py) | Lưu actor, action, tài nguyên, before/after; che các khóa nhạy cảm ở cấp đầu của dict |
-| Thông báo | [NotificationService](../app/services/notification_service.py) | Ghi IN_APP vào database; các hàm gửi SMS/email chỉ ghi log mô phỏng |
-| Health | [SystemService](../app/services/system_service.py) | Gọi repository kiểm tra database bằng truy vấn đơn giản |
-| Quản trị | [admin.py](../app/api/routers/admin.py) | Phân quyền theo endpoint, gọi service cho mutation và gọi repository trực tiếp ở một số danh sách đọc |
+| Tài khoản và sao kê | [LapSaoKe](../app/application/services/sao_ke.py), [QuyenTaiKhoan](../app/application/services/quyen_tai_khoan.py) | Kiểm tra ownership với CUSTOMER; đọc balance; dựng sao kê từ entries SUCCESS theo thời gian |
+| Hồ sơ và KYC | [use_cases/customers](../app/application/use_cases/customers) | Đọc hồ sơ; review cập nhật customer theo version, đóng yêu cầu KYC PENDING mới nhất, ghi audit và notification |
+| Hóa đơn | [use_cases/invoices](../app/application/use_cases/invoices) | Liệt kê hóa đơn theo customer; khi đọc một hóa đơn kiểm tra ownership; staff tạo và nhập file |
+| Người thụ hưởng | [use_cases/payees](../app/application/use_cases/payees) | Lưu/xem danh sách theo customer; kiểm tra quyền khi xóa; soft delete và audit |
+| Lịch sử | [use_cases/transactions](../app/application/use_cases/transactions) | CUSTOMER được giới hạn theo tài khoản nguồn hoặc đích của mình; staff xem phạm vi rộng hơn |
+| Báo cáo | [use_cases/reports](../app/application/use_cases/reports) | Lấy customer rồi gọi các truy vấn tổng hợp trong ReportRepository |
+| Audit | [GhiNhatKy](../app/application/services/nhat_ky.py) | Lưu actor, action, tài nguyên, before/after; che các khóa nhạy cảm ở cấp đầu của dict |
+| Thông báo | [GuiThongBao](../app/application/services/thong_bao.py) | Ghi IN_APP vào database; gửi email/SMS mô phỏng sau commit |
+| Health | [KiemTraSucKhoe](../app/application/use_cases/system/kiem_tra_suc_khoe.py) | Gọi repository kiểm tra database bằng truy vấn đơn giản |
+| Quản trị | [quan_tri.py](../app/infrastructure/http/routes/quan_tri.py) | Phân quyền theo endpoint rồi gọi use case |
 
-Sao kê lấy balance_before của entry đầu và balance_after của entry cuối trong kỳ. Khi không có entry trong kỳ, code tìm entry trước kỳ; nếu không có thì dùng account.balance làm fallback. Muốn hỗ trợ lịch sử hoàn chỉnh cần có dữ liệu số dư đầu kỳ đầy đủ; không nên khẳng định fallback luôn đúng cho mọi trường hợp dữ liệu lịch sử thiếu.
+Sao kê lấy balance_before của entry đầu và balance_after của entry cuối trong kỳ. Khi không có entry trong kỳ, code tìm entry trước kỳ, rồi đến balance_before của entry đầu tiên sau kỳ; chỉ khi tài khoản không có cả hai mới dùng account.balance. Muốn hỗ trợ lịch sử hoàn chỉnh cần có dữ liệu số dư đầu kỳ đầy đủ; không nên khẳng định fallback luôn đúng cho mọi trường hợp dữ liệu lịch sử thiếu.
 
 Báo cáo summary dùng tổng balance tài khoản, tổng CREDIT/DEBIT của giao dịch SUCCESS. `transaction_count` hiện đếm entry, không phải COUNT DISTINCT transaction. Phân loại chi tiêu đang theo transaction_type, ví dụ BILL_PAYMENT và INTERNAL_TRANSFER, chưa phải phân loại sinh hoạt như ăn uống/du lịch.
 
@@ -329,7 +331,7 @@ await query_one(
 
 `query()` trả danh sách dataclass; `query_one()` trả một dataclass hoặc None; `scalar()` trả một giá trị; `execute()` thực thi câu SQL. `_map()` lấy các trường tương ứng dataclass từ result mapping.
 
-Repository không commit; phần lớn commit nằm ở service. OtpService có commit riêng cho lần nhập sai, và AuthService cũng commit audit login thất bại. Một số endpoint quản trị đọc trực tiếp repository vì chỉ đọc dữ liệu đơn giản.
+Repository không commit; phần lớn commit nằm ở use case. `DichVuOtp` có commit riêng cho lần nhập sai, và use case đăng nhập cũng commit audit đăng nhập thất bại.
 
 `AppError` mang code, message và status_code. Handler đổi lỗi nghiệp vụ sang JSON nhất quán. ValidationError của Pydantic thành HTTP 422. Mã trạng thái thường gặp:
 
@@ -416,7 +418,7 @@ Refresh và idempotency chưa triển khai; schema gọn đã bỏ các bảng d
 
 Demo này có tạo giao dịch và thay đổi số dư trên database local. Ghi lại số dư thực tế trước khi bắt đầu; không lấy số dư seed làm kết quả bắt buộc. Dùng một khoản nhỏ phù hợp số dư. OTP phải được tạo ngay trước bước xác nhận vì chỉ có hạn năm phút.
 
-**Chuẩn bị trước giờ trình bày.** Mở Swagger, editor ở transfer_service.py và tests/integration/test_api_contract.py. Chạy GET /health để kiểm tra database. Backend hiện chạy ở cổng 8000; không khởi động thêm một backend khác cùng cổng. Nếu phải mở lại local:
+**Chuẩn bị trước giờ trình bày.** Mở Swagger, editor ở xac_nhan_chuyen_tien.py và tests/integration/test_api_contract.py. Chạy GET /health để kiểm tra database. Backend hiện chạy ở cổng 8000; không khởi động thêm một backend khác cùng cổng. Nếu phải mở lại local:
 
 ```powershell
 docker compose up -d db
@@ -571,9 +573,9 @@ ORDER BY i.id, p.id;
 2. Mở schemas/transaction.py: giải thích Decimal, gt=0 và OTP sáu chữ số.
 3. Mở api/dependencies.py: session theo request, rollback, xác thực và role.
 4. Mở routers/transfers.py: ánh xạ HTTP và gọi service.
-5. Mở transfer_service.py: đọc create rồi verify_and_execute, chỉ đúng commit ở mỗi bước.
-6. Mở otp_service.py: expiry, max attempts, commit lần sai và consume lần đúng.
-7. Mở account_repository.py: FOR UPDATE, thứ tự ID, set_balance và add_entry.
+5. Mở tao_chuyen_tien.py rồi xac_nhan_chuyen_tien.py, chỉ đúng commit ở mỗi bước.
+6. Mở application/services/otp.py: expiry, max attempts, commit lần sai và consume lần đúng.
+7. Mở kho_tai_khoan.py: FOR UPDATE, thứ tự ID, set_balance và add_entry.
 8. Mở common/db.py: bind parameters và UPDATE theo version.
 9. Mở models/entities.py: balance CHECK và constraint của entries/payment.
 10. Mở tests/integration/test_api_contract.py: giải thích input, chạy đồng thời, kết quả và số dư sau.

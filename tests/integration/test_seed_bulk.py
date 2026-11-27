@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import text
 
-from app.db.session import engine
+from app.infrastructure.db.session import engine
 from scripts.reconcile_balances import reconcile
 from scripts.seed_bulk import build_plan, seed_bulk
 

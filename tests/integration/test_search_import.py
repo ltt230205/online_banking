@@ -6,9 +6,9 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import select
 
-from app.db.session import SessionLocal
-from app.models.entities import AuditLog, Invoice
-from app.services import document_service
+from app.infrastructure.db.session import SessionLocal
+from app.infrastructure.db.entities import AuditLog, Invoice
+from app.application.services import xuat_file
 from test_documents import completed_transfer, login
 
 
@@ -81,7 +81,7 @@ def test_transaction_and_customer_exports(client, customer_headers):
 
 
 def test_export_row_limit(client, customer_headers, monkeypatch):
-    monkeypatch.setattr(document_service, "EXPORT_MAX_ROWS", 0)
+    monkeypatch.setattr(xuat_file, "EXPORT_MAX_ROWS", 0)
     completed_transfer(client, customer_headers)
     response = client.get("/api/v1/transactions", headers=customer_headers, params={"format": "csv"})
     assert response.status_code == 422 and response.json()["error"]["code"] == "EXPORT_TOO_LARGE"

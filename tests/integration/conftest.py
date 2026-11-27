@@ -34,9 +34,9 @@ os.environ["POSTGRES_HOST"] = test_host
 os.environ["POSTGRES_PORT"] = str(test_port)
 os.environ["APP_ENV"] = "development"
 
-from app.db.base import Base  # noqa: E402
-from app.db.session import engine  # noqa: E402
-import app.models  # noqa: E402,F401
+from app.infrastructure.db.base import Base  # noqa: E402
+from app.infrastructure.db.session import engine  # noqa: E402
+import app.infrastructure.db.entities  # noqa: E402,F401
 from app.main import app as fastapi_app  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from scripts.seed_data import seed  # noqa: E402
@@ -74,8 +74,8 @@ def customer_headers(client: TestClient) -> dict[str, str]:
 
 @pytest.fixture(autouse=True)
 def outbox(monkeypatch) -> list:
-    from app.services import message_sender
+    from app.infrastructure.messaging import tin_nhan
 
     messages: list = []
-    monkeypatch.setattr(message_sender, "email_sender", lambda: RecordingEmailSender(messages))
+    monkeypatch.setattr(tin_nhan, "email_sender", lambda: RecordingEmailSender(messages))
     return messages

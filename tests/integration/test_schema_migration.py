@@ -4,8 +4,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect, select, text
 
-from app.db.base import Base
-from app.db.session import engine
+from app.infrastructure.db.base import Base
+from app.infrastructure.db.session import engine
 
 
 def financial_snapshot():

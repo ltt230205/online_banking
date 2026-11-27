@@ -19,7 +19,7 @@ import sys
 
 from sqlalchemy import text
 
-from app.db.session import engine
+from app.infrastructure.db.session import engine
 
 
 @dataclass

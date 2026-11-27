@@ -16,25 +16,35 @@ Database hiện tại có **13 bảng nghiệp vụ, 129 cột và 21 khóa ngo�
 ## Kiến trúc
 
 ```text
-Client → FastAPI Router → Service → Repository → SQLAlchemy → PostgreSQL
-                            ├── OTP / Notification
-                            ├── Audit
-                            └── Mock Interbank Gateway
+Client → Route (infrastructure/http) → Use case (application) → Port (domain) ← Repository/adapter (infrastructure) → PostgreSQL
 ```
 
-Router chỉ nhận/validate request, kiểm tra dependency và gọi service. Business rule, transaction boundary và orchestration nằm trong `app/services`; query persistence nằm trong `app/repositories`.
+Route nhận request, kiểm tra dữ liệu và quyền rồi gọi một use case. Use case điều phối nghiệp vụ và quyết định thời điểm commit, chỉ biết giao diện trong `app/domain/ports`. `app/di` ghép use case với triển khai cụ thể. `domain` không import lớp nào khác; `application` chỉ import `domain` và chính nó.
 
 ```text
 app/
-├── api/routers/       # HTTP endpoints
-├── core/              # security, config, exceptions, database
-├── models/            # SQLAlchemy entities
-├── schemas/           # Pydantic request/response
-├── repositories/      # database queries
-├── services/          # business logic
-├── db/                # engine/session/base
-├── main.py
-└── seed.py
+├── main.py            # gọi tao_ung_dung()
+├── config.py
+├── seed.py
+├── application/
+│   ├── use_cases/     # mỗi file một use case, nhóm theo nghiệp vụ
+│   ├── services/      # logic nhiều use case dùng chung
+│   └── schemas/       # Pydantic request/response
+├── domain/
+│   ├── models/        # giá trị nghiệp vụ bất biến
+│   ├── policies/      # quy tắc thuần
+│   ├── ports/         # giao diện phụ thuộc
+│   └── loi.py
+├── infrastructure/
+│   ├── http/          # routes, dependency, middleware, xử lý lỗi
+│   ├── db/            # session, SQL, entities, repositories
+│   ├── security/      # mật khẩu, JWT, OTP, mã hóa
+│   ├── messaging/     # SMTP, SMS mô phỏng
+│   └── gateway/       # liên ngân hàng giả lập
+├── di/                # lắp ráp: ung_dung.py, ket_noi.py, xuat_file_nen.py
+├── worker/tasks.py    # hàm RQ
+├── static/
+└── templates/
 ```
 
 Tài liệu chi tiết:

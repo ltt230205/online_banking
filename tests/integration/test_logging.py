@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from app.core.logging import JsonFormatter, redact_text
+from app.infrastructure.logging import JsonFormatter, redact_text
 from test_transfers import create_transfer
 
 

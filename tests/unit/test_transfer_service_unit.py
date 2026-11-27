@@ -1,12 +1,16 @@
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.exceptions import AppError
-from app.schemas.transaction import TransferRequest
-from app.services import transfer_service as module
-from app.services.transfer_service import TransferService
+from app.application.schemas.giao_dich import TransferRequest
+from app.application.services.khach_hang_hien_tai import HoSoKhachHang
+from app.application.services.otp import otp_cho_moi_truong_phat_trien
+from app.application.use_cases.transfers.tao_chuyen_tien import TaoChuyenTien
+from app.application.use_cases.transfers.xac_nhan_chuyen_tien import XacNhanChuyenTien
+from app.domain.loi import AppError
+from app.infrastructure.gateway.lien_ngan_hang import InterbankGateway
 from unit_builders import FakeNotificationService, account, customer, fake_session, transaction, user, with_balance
 
 
@@ -14,25 +18,29 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-def service(monkeypatch):
+def service():
     FakeNotificationService.instances = []
-    monkeypatch.setattr(module, "NotificationService", FakeNotificationService)
+    session = fake_session()
     audit = AsyncMock()
-    monkeypatch.setattr(module, "add_audit", audit)
-    svc = TransferService(fake_session())
-    svc.customers = MagicMock(get_by_user_id=AsyncMock(return_value=customer()))
-    svc.accounts = MagicMock(
+    customers = MagicMock(get_by_user_id=AsyncMock(return_value=customer()))
+    accounts = MagicMock(
         get=AsyncMock(return_value=account()),
         get_by_number=AsyncMock(return_value=account(id=2, customer_id=2, account_number="1000000002", customer_name="Tran Thi B")),
         lock_accounts=AsyncMock(), set_balance=AsyncMock(return_value=True), add_entry=AsyncMock(),
     )
-    svc.transactions = MagicMock(
+    transactions = MagicMock(
         create=AsyncMock(return_value=transaction()), get=AsyncMock(return_value=transaction()),
         set_status=AsyncMock(side_effect=lambda tid, status, **kw: transaction(status=status)),
     )
-    svc.otp = MagicMock(create=AsyncMock(return_value="123456"), verify=AsyncMock())
-    svc.audit = audit
-    return svc
+    otp = MagicMock(create=AsyncMock(return_value="123456"), verify=AsyncMock())
+    common = (session, HoSoKhachHang(customers), accounts, transactions, otp, MagicMock(ghi=audit),
+              FakeNotificationService(session))
+    return SimpleNamespace(
+        session=session, customers=customers, accounts=accounts, transactions=transactions, otp=otp, audit=audit,
+        create=TaoChuyenTien(*common).thuc_hien,
+        verify_and_execute=XacNhanChuyenTien(
+            *common, InterbankGateway(), MagicMock(delete=AsyncMock(), key=lambda *p: ":".join(map(str, p)))).thuc_hien,
+    )
 
 
 def request(**overrides) -> TransferRequest:
@@ -182,15 +190,13 @@ async def test_verify_interbank_rejected_by_gateway_marks_failed(service, monkey
         transaction_type="INTERBANK_TRANSFER", destination_account_id=None, destination_bank_code="VCB",
     )
     service.accounts.lock_accounts.return_value = {1: account()}
-    monkeypatch.setattr(module.InterbankGateway, "transfer", lambda self, **kw: {"success": False})
+    monkeypatch.setattr(InterbankGateway, "transfer", lambda self, **kw: {"success": False})
     result = await service.verify_and_execute(user(), 100, "123456")
     assert result.status == "FAILED"
     service.accounts.set_balance.assert_not_awaited()
     assert [c.kwargs["action"] for c in service.audit.await_args_list] == ["TRANSFER_FAILED"]
 
 
-async def test_expose_otp_only_in_development(monkeypatch):
-    monkeypatch.setattr(module.settings, "app_env", "development")
-    assert TransferService.expose_otp("123456") == "123456"
-    monkeypatch.setattr(module.settings, "app_env", "production")
-    assert TransferService.expose_otp("123456") is None
+async def test_expose_otp_only_in_development():
+    assert otp_cho_moi_truong_phat_trien("123456", "development") == "123456"
+    assert otp_cho_moi_truong_phat_trien("123456", "production") is None

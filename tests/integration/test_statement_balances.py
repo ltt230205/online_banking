@@ -6,8 +6,8 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import select, text
 
-from app.db.session import SessionLocal
-from app.models.entities import Account
+from app.infrastructure.db.session import SessionLocal
+from app.infrastructure.db.entities import Account
 
 
 FIRST = datetime(2020, 3, 10, tzinfo=UTC)

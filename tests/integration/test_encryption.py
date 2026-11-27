@@ -4,9 +4,9 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 
-from app.core.encryption import blind_index, decrypt_field
-from app.core.security import legacy_otp_hash
-from app.db.session import engine
+from app.infrastructure.security.ma_hoa import blind_index, decrypt_field
+from app.infrastructure.security.bao_mat import legacy_otp_hash
+from app.infrastructure.db.session import engine
 from scripts.seed_bulk import seed_bulk
 from test_password_2fa import reset_token_from
 from test_schema_migration import financial_snapshot

@@ -1,6 +1,6 @@
 from sqlalchemy import text
 
-from app.db.session import engine
+from app.infrastructure.db.session import engine
 from scripts.seed_bulk import seed_bulk
 
 
