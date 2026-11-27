@@ -12,7 +12,7 @@ Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP 
 >
 > Phần trọng tâm là tính nhất quán khi xử lý tiền. Tạo yêu cầu chuyển khoản chỉ ghi giao dịch chờ và OTP. Khi xác thực OTP, hệ thống khóa giao dịch và các tài khoản, kiểm tra lại số dư, cập nhật số dư, ghi sổ phát sinh, cập nhật trạng thái và commit trong cùng một transaction database. Bộ test có tình huống chuyển tiền và thanh toán đồng thời.
 >
-> Phiên bản này phục vụ học tập và demo. Chuyển liên ngân hàng, email và SMS còn mô phỏng. Refresh/reset token và job nền chưa triển khai; các bảng dự phòng của chúng đã được bỏ khỏi schema hiện tại.
+> Phiên bản này phục vụ học tập và demo. Chuyển liên ngân hàng và SMS còn mô phỏng; email gửi qua SMTP tới Mailpit chạy local. Refresh/reset token và job nền chưa triển khai; các bảng dự phòng của chúng đã được bỏ khỏi schema hiện tại.
 
 Điểm cần giữ khi nói: phân biệt chức năng đang chạy với thiết kế mở rộng, và dùng ví dụ chuyển tiền để chứng minh cách tổ chức code.
 
@@ -271,7 +271,7 @@ OTP có hạn năm phút, tối đa năm lần sai. Truy vấn chọn mã chưa 
 
 Khi sai OTP, service tăng failed_attempts và commit trước khi ném INVALID_OTP để số lần sai vẫn được giữ. Vì thế không thể nói mọi request trả lỗi đều không commit gì. Khi đúng OTP, chỉ cập nhật consumed_at và để service tài chính commit cùng luồng tiền.
 
-Development trả mã qua response để demo. Thông điệp `OTP has been sent` trong response không chứng minh đã gửi SMS: luồng tạo OTP hiện chưa gọi nhà cung cấp SMS/email. Hàm tạo OTP còn có lệnh logger.info ghi mã rõ mà chưa kiểm tra APP_ENV; cần gỡ hoặc kiểm soát trước khi triển khai thực tế.
+Development trả thêm mã qua `development_otp` để demo; môi trường khác trả `null`. Sau khi commit bước tạo, `NotificationService.send_otp` gửi mã qua kênh `OTP_CHANNEL` (email tới Mailpit http://127.0.0.1:8025, hoặc SMS mô phỏng). Gửi lỗi không rollback giao dịch PENDING, chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`. Mã OTP không được ghi vào log hay database dạng rõ.
 
 ## 11 Thanh toán hóa đơn và chuyển liên ngân hàng
 

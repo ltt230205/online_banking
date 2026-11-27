@@ -5,12 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppError, not_found
 from app.repositories.customer_repository import CustomerRepository
 from app.repositories.rows import CustomerRow
+from app.repositories.user_repository import UserRepository
 from app.services.audit_service import add_audit
+from app.core.masking import mask_identity
 from app.services.notification_service import NotificationService
 
 
-def mask_identity(value: str) -> str:
-    return "*" * max(len(value) - 4, 0) + value[-4:]
+__all__ = ["CustomerService", "mask_identity"]
 
 
 class CustomerService:
@@ -40,9 +41,22 @@ class CustomerService:
             resource_type="customers", resource_id=customer.id, before=before,
             after={"kyc_status": updated.kyc_status, "version": updated.version},
         )
-        await NotificationService(self.session).create_in_app(
-            customer.user_id, "KYC_APPROVED" if status == "VERIFIED" else "KYC_REJECTED",
+        event_type = "KYC_APPROVED" if status == "VERIFIED" else "KYC_REJECTED"
+        notifications = NotificationService(self.session)
+        await notifications.create_in_app(
+            customer.user_id, event_type,
             "Kết quả KYC", "Hồ sơ KYC đã được duyệt." if status == "VERIFIED" else "Hồ sơ KYC bị từ chối.",
         )
         await self.session.commit()
+        owner = await UserRepository(self.session).get(customer.user_id)
+        if owner is not None:
+            body = (
+                f"Xin chào {customer.full_name},\n"
+                + ("Hồ sơ KYC của bạn đã được duyệt. Bạn có thể chuyển khoản và thanh toán hóa đơn."
+                   if status == "VERIFIED" else f"Hồ sơ KYC của bạn bị từ chối. Lý do: {reason}")
+            )
+            await notifications.send_email(
+                user_id=owner.id, email=owner.email, event_type=event_type, body=body,
+                subject="Hồ sơ KYC đã được duyệt" if status == "VERIFIED" else "Hồ sơ KYC bị từ chối",
+            )
         return updated

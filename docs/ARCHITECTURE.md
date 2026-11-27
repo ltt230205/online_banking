@@ -22,7 +22,7 @@ OTP sai commit failed_attempts trước khi trả lỗi. OTP đúng consume tron
 
 Auth, Customer/KYC, Account, Transfer, Invoice/Payment, Payee, Transaction, OTP, Report, Notification, Audit và System. KYC giữ lịch sử review trong kyc_requests. Notification chỉ lưu sự kiện nội bộ; audit giữ actor, thời gian và snapshot.
 
-InterbankGateway luôn trả thành công từ mock. Email/SMS chưa tích hợp nhà cung cấp thật. Refresh/reset token, idempotency tạo yêu cầu và worker nền chưa triển khai; không giữ bảng dự phòng cho chúng.
+InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua adapter `MessageSender` (`app/services/message_sender.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Refresh/reset token, idempotency tạo yêu cầu và worker nền chưa triển khai; không giữ bảng dự phòng cho chúng.
 
 ## Triển khai
 

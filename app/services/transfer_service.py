@@ -12,7 +12,7 @@ from app.repositories.rows import TransactionRow, UserRow
 from app.repositories.transaction_repository import TransactionRepository
 from app.schemas.transaction import TransferRequest
 from app.services.audit_service import add_audit
-from app.services.notification_service import NotificationService
+from app.services.notification_service import NotificationService, format_vnd
 from app.services.otp_service import OtpService
 
 
@@ -69,6 +69,10 @@ class TransferService:
             resource_id=transaction.id, after={"status": transaction.status, "amount": str(transaction.amount)},
         )
         await self.session.commit()
+        await NotificationService(self.session).send_otp(
+            user_id=user.id, email=user.email, phone=customer.phone, purpose="TRANSFER", code=code,
+            reference=f"giao dịch {transaction.transaction_code} ({format_vnd(transaction.amount)} {transaction.currency})",
+        )
         return transaction, code
 
     async def verify_and_execute(self, user: UserRow, transaction_id: int, otp_code: str) -> TransactionRow:
@@ -119,10 +123,20 @@ class TransferService:
             )
         completed = await self.transactions.set_status(transaction.id, "SUCCESS", completed_at=datetime.now(UTC))
         await add_audit(self.session, user_id=user.id, action="TRANSFER_SUCCESS", resource_type="transactions", resource_id=transaction.id)
-        await NotificationService(self.session).create_in_app(
+        notifications = NotificationService(self.session)
+        await notifications.create_in_app(
             user.id, "TRANSFER_SUCCESS", "Chuyển khoản thành công", f"Giao dịch {transaction.transaction_code} đã thành công.",
         )
         await self.session.commit()
+        await notifications.send_email(
+            user_id=user.id, email=user.email, subject="Chuyển khoản thành công", event_type="TRANSFER_SUCCESS",
+            body=(
+                f"Giao dịch {transaction.transaction_code} đã thành công.\n"
+                f"Số tiền: {format_vnd(transaction.amount)} {transaction.currency}\n"
+                f"Tài khoản nhận: {transaction.destination_account_number} ({transaction.destination_bank_code})\n"
+                f"Số dư tài khoản nguồn sau giao dịch: {format_vnd(source_before - debit_amount)} {transaction.currency}"
+            ),
+        )
         return completed
 
     @staticmethod

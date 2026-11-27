@@ -1,5 +1,4 @@
 from datetime import UTC, datetime, timedelta
-import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,8 +7,6 @@ from app.core.security import generate_otp, hash_otp, verify_otp_hash
 from app.repositories.otp_repository import OtpRepository
 from app.repositories.rows import OtpRow
 
-
-logger = logging.getLogger(__name__)
 
 
 class OtpService:
@@ -23,7 +20,6 @@ class OtpService:
             user_id=user_id, purpose=purpose, code_hash=hash_otp(code),
             transaction_id=transaction_id, payment_id=payment_id, expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
-        logger.info("Development OTP generated for user_id=%s purpose=%s: %s", user_id, purpose, code)
         return code
 
     async def verify(self, *, user_id: int, purpose: str, code: str,

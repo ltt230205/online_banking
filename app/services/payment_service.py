@@ -12,7 +12,7 @@ from app.repositories.customer_repository import CustomerRepository
 from app.repositories.rows import PaymentRow, UserRow
 from app.repositories.transaction_repository import TransactionRepository
 from app.services.audit_service import add_audit
-from app.services.notification_service import NotificationService
+from app.services.notification_service import NotificationService, format_vnd
 from app.services.otp_service import OtpService
 
 
@@ -61,6 +61,10 @@ class PaymentService:
         code = await self.otp.create(user_id=user.id, purpose="BILL_PAYMENT", payment_id=payment.id)
         await add_audit(self.session, user_id=user.id, action="PAYMENT_CREATED", resource_type="payments", resource_id=payment.id)
         await self.session.commit()
+        await NotificationService(self.session).send_otp(
+            user_id=user.id, email=user.email, phone=customer.phone, purpose="BILL_PAYMENT", code=code,
+            reference=f"hóa đơn {invoice.invoice_code} ({format_vnd(invoice.amount)} {invoice.currency})",
+        )
         return payment, code
 
     async def verify_and_execute(self, user: UserRow, payment_id: int, otp_code: str) -> PaymentRow:
@@ -96,10 +100,20 @@ class PaymentService:
         if not await self.billing.mark_invoice_paid(locked_invoice, now):
             raise AppError("VERSION_CONFLICT", "Invoice was modified concurrently", 409)
         await add_audit(self.session, user_id=user.id, action="PAYMENT_SUCCESS", resource_type="payments", resource_id=payment.id)
-        await NotificationService(self.session).create_in_app(
+        notifications = NotificationService(self.session)
+        await notifications.create_in_app(
             user.id, "PAYMENT_SUCCESS", "Thanh toán thành công", f"Hóa đơn {locked_invoice.invoice_code} đã được thanh toán.",
         )
         await self.session.commit()
+        await notifications.send_email(
+            user_id=user.id, email=user.email, subject="Thanh toán hóa đơn thành công", event_type="PAYMENT_SUCCESS",
+            body=(
+                f"Hóa đơn {locked_invoice.invoice_code} ({locked_invoice.provider_code}"
+                f"{', kỳ ' + locked_invoice.billing_period if locked_invoice.billing_period else ''}) đã được thanh toán.\n"
+                f"Số tiền: {format_vnd(debit)} {locked_invoice.currency}\n"
+                f"Mã thanh toán: #{completed.id}"
+            ),
+        )
         return completed
 
     @staticmethod

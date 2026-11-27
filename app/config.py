@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
@@ -19,6 +21,16 @@ class Settings(BaseSettings):
     seed_admin_password: SecretStr = SecretStr("Admin@123")
     seed_employee_password: SecretStr = SecretStr("Employee@123")
     seed_customer_password: SecretStr = SecretStr("Customer@123")
+    # Outbound messages. Defaults target the local Mailpit container; Gmail works with
+    # SMTP_HOST=smtp.gmail.com, SMTP_PORT=587, SMTP_USE_TLS=true and an App Password.
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = False
+    smtp_from: str = "Online Banking <no-reply@onlinebanking.local>"
+    smtp_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    otp_channel: Literal["email", "sms", "both"] = "email"
 
     @property
     def database_url(self) -> str:

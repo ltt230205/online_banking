@@ -63,6 +63,7 @@ Sau khi backend healthy:
 - OpenAPI: <http://localhost:8000/openapi.json>
 - Health: <http://localhost:8000/health>
 - PostgreSQL từ máy host: `127.0.0.1:5433`
+- Mailpit (hộp thư nhận OTP/thông báo): <http://127.0.0.1:8025>
 
 Container backend tự chạy `alembic upgrade head` trước khi khởi động Uvicorn.
 

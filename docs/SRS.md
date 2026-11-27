@@ -16,11 +16,11 @@ CUSTOMER thao tác trên dữ liệu của mình, chuyển tiền/thanh toán kh
 
 Schema gọn gồm 13 bảng, 124 cột, 21 khóa ngoại sau migration 20261126_0002. Tiền dùng Decimal/NUMERIC(19,4). Service kiểm tra ownership, trạng thái và số dư; khi xác nhận phải khóa và kiểm tra lại. Balance, entries và kết quả commit cùng nhau. Một invoice có nhiều payment attempt nhưng chỉ một SUCCESS.
 
-OTP sáu số, hạn năm phút, tối đa năm lần sai; database lưu HMAC. development_otp chỉ được trả trong development. Log mã OTP rõ trong code hiện vẫn cần được gỡ/kiểm soát trước vận hành thực tế.
+OTP sáu số, hạn năm phút, tối đa năm lần sai; database lưu HMAC. development_otp chỉ được trả trong development. OTP gửi qua email SMTP (Mailpit local) hoặc SMS mô phỏng theo `OTP_CHANNEL`; email báo chuyển khoản/thanh toán thành công và kết quả KYC. Không log mã OTP.
 
 ## Ngoài phạm vi
 
-Ngân hàng/email/SMS thật, upload giấy tờ KYC, mở/khóa/đóng account, tạo invoice qua API, refresh/reset token, 2FA đăng nhập, revoke/logout, idempotency bước tạo, job nền và export file backend. Các bảng dự phòng không dùng đã được loại khỏi schema.
+Ngân hàng/SMS thật (email thật chỉ cần đổi cấu hình SMTP), upload giấy tờ KYC, mở/khóa/đóng account, tạo invoice qua API, refresh/reset token, 2FA đăng nhập, revoke/logout, idempotency bước tạo, job nền và export file backend. Các bảng dự phòng không dùng đã được loại khỏi schema.
 
 ## Kiểm thử
 

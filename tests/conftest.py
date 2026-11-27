@@ -40,6 +40,7 @@ import app.models  # noqa: E402,F401
 from app.main import app as fastapi_app  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from scripts.seed_data import seed  # noqa: E402
+from fakes import RecordingEmailSender  # noqa: E402
 
 
 command.upgrade(Config("alembic.ini"), "head")
@@ -68,3 +69,13 @@ def customer_headers(client: TestClient) -> dict[str, str]:
     )
     assert response.status_code == 200
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch) -> list:
+    from app.services import message_sender
+
+    messages: list = []
+    monkeypatch.setattr(message_sender, "email_sender", lambda: RecordingEmailSender(messages))
+    return messages
