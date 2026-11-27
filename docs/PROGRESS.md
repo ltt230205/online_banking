@@ -15,20 +15,20 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 3 | 6 | Template sao kê và PDF | Xong | `79c5a48` | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | `eff9c28` | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
-| 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | (commit Phần 9) | Migration `20261127_0004`; RQ worker; worker chết đột ngột cần ~2 phút để API chuyển về gửi email trực tiếp |
+| 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c` + bản sửa worker ở phiên tiếp nối | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Chưa làm | | |
 | 5 | 11 | Dashboard tài chính | Chưa làm | | |
 | 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026, cuối Đợt 4 (sau commit Phần 9).
+Đo ngày 27/11/2026, phiên tiếp nối sau Đợt 4 (bản sửa kiểm tra worker).
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 124/124 đạt: 47 unit + 77 integration (18 test cũ đạt) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
-| Coverage `app/` | 88,2% (toàn bộ) | `pytest --cov`; ngưỡng CI 40% |
-| Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Lượt cuối Đợt 4 (`postman/results/latest.md`), backend local + worker RQ trong Docker |
+| pytest | 125/125 đạt: 47 unit + 78 integration (18 test cũ đạt) | `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy; gồm test hồi quy worker chết |
+| Coverage `app/` | 88,24% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
+| Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Chạy lại ở phiên tiếp nối (`postman/results/latest.md`), backend local + worker RQ trong Docker |
 | Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
 | Cột | 127 (+3: `users.two_factor_enabled`, `users.password_changed_at`, `notifications.read_at`) | như trên |
 | Khóa ngoại | 21 | như trên |
@@ -100,4 +100,34 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 - Hạn chế: thu hồi JWT theo giây (token phát hành trong cùng giây với lần đổi mật khẩu vẫn hợp lệ); quên mật khẩu có chênh lệch thời gian phản hồi giữa email tồn tại/không tồn tại (gửi email) cho tới khi email đi qua hàng đợi ở Phần 9; các con số "124 cột" trong README/SRS/ARCHITECTURE/DATABASE/BAO_VE sẽ cập nhật một lượt ở cuối Phần 9.
 - Phần 9 xong có hạn chế. Migration `20261127_0004` (`notifications.read_at` + partial index), chạy trên DB demo, `alembic check` sạch, test hạ về `0003` rồi nâng lại (trạng thái đã đọc mất khi hạ cấp, đã ghi trong test). API `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`. RQ 3.0.0: `app/core/queue.py` (kết nối, `worker_available` = Redis trả lời và có worker đăng ký trên queue, backoff 30 s), `app/worker/tasks.py` (`send_email_task` đồng bộ, retry 3 lần 10/30/60 s, lần cuối ghi audit; `run_export_job`). `NotificationService` xếp email vào hàng đợi khi có worker, ngược lại gửi trực tiếp; job email `result_ttl=0`. `JobService` + `POST /jobs`, `GET /jobs/{id}` (`?download=true`), tối đa 100.000 dòng, meta `owner_id`, chỉ chủ hoặc ADMIN; không có worker trả 503. Job chạy bằng engine async riêng `NullPool` trong `asyncio.run`. Compose: service `worker` dùng chung biến môi trường với backend (YAML anchor), `exec rq worker --with-scheduler --worker-ttl 60 default`. `MessageSender` thêm `send_sync`. Test: 7 test integration (inbox, email qua hàng đợi, retry + audit đúng 1 lần, gửi trực tiếp khi Redis chết, vòng đời job, phân quyền job, 503) + 1 test migration; worker trong test là `SimpleWorker` + `TimerDeathPenalty` (Windows không có SIGALRM); queue test dùng tên riêng để worker Docker không lấy job. pytest 124/124.
 - Newman: thêm folder 12 (97–104). Lượt đầu 104/104 request nhưng coverage 45/46 vì `postman/run_collection.cjs` chỉ chuẩn hóa id dạng số, không nhận UUID của job → sửa regex; lượt 2 đạt 104/104, 46/46, 218/218. Trong lượt chạy, 26 email được API xếp hàng và worker Docker gửi tới Mailpit (0 email gửi trực tiếp). 2 lượt trừ tổng 850.000 VND trên DB demo.
-- Sự cố phát hiện khi thử dừng worker: `sh -c "rq worker ..."` không chuyển SIGTERM nên Docker kill cứng, worker không hủy đăng ký và còn được tính là "sống" tới hết TTL mặc định 420 s → API vẫn xếp email vào hàng đợi không ai xử lý. Sửa: `exec` + `--worker-ttl 60`. Hạn chế còn lại: worker chết đột ngột (kill -9, mất điện) vẫn được tính là sống tới ~2 phút; email xếp trong khoảng đó nằm chờ trong Redis và được gửi khi worker chạy lại (OTP có thể đã hết hạn 5 phút). Log của worker là log văn bản của RQ, chưa phải JSON như API.
+- Sự cố phát hiện khi thử dừng worker: `sh -c "rq worker ..."` không chuyển SIGTERM nên Docker kill cứng, worker không hủy đăng ký và còn được tính là "sống" tới hết TTL mặc định 420 s → API vẫn xếp email vào hàng đợi không ai xử lý. Sửa khi đó: `exec` + `--worker-ttl 60`. Khẳng định khi đó rằng tự phát hiện worker chết sau ~2 phút chưa được kiểm chứng và chưa đúng với `Worker.count`; bản sửa và phép đo ở phiên tiếp nối bên dưới thay thế khẳng định này. Log của worker là log văn bản của RQ, chưa phải JSON như API.
+
+### 27/11/2026, phiên tiếp nối bằng Codex
+
+- Đọc prompt gốc, `HANDOFF_AGENT.md`, tiến độ và lịch sử Git. Nhánh vẫn là `feature/missing-requirements`, HEAD `003189c`, chưa push. Đợt 5 chưa gửi kế hoạch, chưa được duyệt và chưa triển khai. Hai file bàn giao chưa track được giữ nguyên, không đưa vào commit.
+- Có sẵn hai thay đổi chưa commit: `app/core/queue.py` và `tests/integration/test_notifications_jobs.py`. Đã báo tình trạng trước khi sửa tiếp. Hoàn tất bản sửa bằng cách kiểm tra key heartbeat còn tồn tại trong Redis thay vì `Worker.count`, không xóa registry dùng chung.
+- Xác minh DB thật: 13 bảng / 127 cột / 21 FK, head `20261127_0004`; OpenAPI có 45 operation + `POST /auth/token` ẩn = 46 endpoint. Không thay đổi schema hay API trong bản sửa này.
+- Pytest toàn bộ: **125/125 đạt**, 47 unit + 78 integration, không skip; coverage **88,24%** (ngưỡng 40%). Test hồi quy xác nhận registry rỗng → không có worker; tên còn sót nhưng mất key → không có worker; key heartbeat còn TTL → có worker.
+- Kiểm chứng worker Docker thật: trước kill `worker_available=True`, TTL còn 99 s; sau `docker compose kill worker`, `worker_available=False` sau **100,2 s**, registry vẫn còn 1 tên và không còn key heartbeat. Đã khởi động lại worker. Sửa comment compose và mô tả kiến trúc theo phép đo; không khẳng định phát hiện ngay worker chết. Với worker rảnh, mã RQ 3.0 đặt TTL heartbeat = `worker_ttl + 60` (120 s khi cấu hình 60).
+- Newman chạy lại một lượt: **104/104 request, 46/46 endpoint, 218/218 assertion**, không lỗi; gồm email reset qua Mailpit, 2FA và job xuất file qua worker Docker. Báo cáo `postman/results/latest.*` đã cập nhật. Lượt chạy tạo hóa đơn riêng và trừ thêm 425.000 VND từ tài khoản demo theo thiết kế collection; không reset số dư. Cảnh báo deprecation Node/Newman không làm thất bại lượt chạy. Không có migration hay biến môi trường mới trong bản sửa này.
+
+## Kế hoạch Đợt 5 — chờ người dùng duyệt
+
+Theo prompt gốc, chỉ triển khai Phần 10–12 sau khi được duyệt kế hoạch dưới đây. Chưa tạo migration, bảng, cột hoặc endpoint nào của Đợt 5.
+
+| Phần | File dự kiến | Nội dung và kiểm chứng |
+|---|---|---|
+| 10 | `app/core/` (mã hóa và OTP), `app/config.py`, `app/models/entities.py`, `app/repositories/customer_repository.py`, các repository đọc hồ sơ liên quan, `scripts/seed_data.py`, `scripts/seed_bulk.py`, `alembic/versions/20261127_0005_*.py`, `.env.example`, `compose.yaml`, CI, test | Thêm thư viện mã nguồn mở `cryptography`; Fernet cho CCCD/SĐT, HMAC-SHA256 cho tra cứu/UNIQUE. Khóa riêng `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY` đọc từ môi trường. Mã OTP/token reset mới dùng khóa riêng, mã cũ chỉ được xác minh trong thời hạn vốn có. Kiểm tra dữ liệu cũ/seed lớn, trùng CCCD/SĐT, masking, upgrade/downgrade trên DB test trước khi nâng DB demo. |
+| 11 | `app/templates/dashboard.html`, `app/static/dashboard.js`, `app/static/dashboard.css`, `app/main.py`, `app/core/middleware.py`, router/service/repository/schema báo cáo, test | HTML do FastAPI phục vụ, Chart.js CDN cố định phiên bản, không React/Node/build. Dùng lại báo cáo/tài khoản/giao dịch/sao kê hiện có; JWT chỉ trong bộ nhớ; xử lý 2FA và đăng xuất. Báo cáo tổng hợp do backend tính; DOM dùng `textContent`, CSP riêng cho dashboard. ADMIN/EMPLOYEE có biểu đồ giao dịch và số khách chờ KYC. |
+| 12 | README, `docs/API_GUIDE.md`, `DATABASE.md`, `ARCHITECTURE.md`, `SRS.md`, `USE_CASES.md`, `FLOWS.md`, `BAO_VE_BACKEND.md`, `DEPLOYMENT.md`, sơ đồ, `docs/DEMO_SCRIPT.md`, script/collection Postman | Sửa thông tin lỗi thời, xuất lại ERD từ DB, phân biệt hash/mã hóa và hướng dẫn HTTPS/khóa; kịch bản demo 5–10 phút. Thêm request/assertion cho endpoint mới, pytest sau từng phần, Newman cuối đợt; mỗi phần commit riêng, không push. |
+
+Thay đổi schema/API đề xuất và lý do (cần duyệt trước migration):
+
+| Loại | Tên | Lý do |
+|---|---|---|
+| Đổi kiểu cột hiện có | `customers.identity_number`, `customers.phone` → `TEXT` | Ciphertext Fernet dài hơn giới hạn 30/20 ký tự hiện tại; giữ tên cột, chuyển dữ liệu cũ và có downgrade giải mã. |
+| Hai cột mới, UNIQUE/NOT NULL | `customers.identity_number_hash`, `customers.phone_hash` (`CHAR(64)`) | Fernet sinh ciphertext ngẫu nhiên nên UNIQUE/tra cứu phải chuyển sang blind index HMAC; giữ quy tắc không trùng CCCD/SĐT. Không thêm bảng. |
+| Endpoint HTML | `GET /dashboard` | Đề Phần 11 yêu cầu giao diện duy nhất do FastAPI phục vụ. |
+| Endpoint báo cáo tổng hợp | `GET /api/v1/reports/staff/dashboard` (ADMIN/EMPLOYEE) | Trả số liệu theo loại/tháng và số khách chờ KYC từ các repository hiện có. Báo cáo admin hiện chỉ cho ADMIN và JSON chỉ có tổng; endpoint này đáp ứng dashboard nhân viên mà giữ nguyên quyền của API admin hiện có, không gửi toàn bộ giao dịch về JS để tự tính. |
+
+Dự kiến sau duyệt và triển khai: **13 bảng / 129 cột / 21 FK / 48 endpoint**, head `20261127_0005`. Đây là dự kiến, chưa phải số liệu đã đo.

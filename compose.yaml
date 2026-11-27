@@ -109,8 +109,9 @@ services:
     # RQ worker: queued e-mail (OTP and notifications, 3 retries) and large exports.
     # The scheduler runs retry intervals. Same image and settings as the backend.
     build: .
-    # exec: rq receives SIGTERM and unregisters; --worker-ttl 60: a crashed worker disappears from
-    # Redis within ~60 s, after which the API sends e-mail inline again.
+    # exec lets rq receive SIGTERM and unregister. Availability checks the heartbeat key,
+    # not stale registry entries. For an idle worker RQ adds 60 s to --worker-ttl 60,
+    # so a crash can delay inline e-mail fallback until the remaining heartbeat TTL expires.
     command: ["sh", "-c", "exec rq worker --url \"$$REDIS_URL\" --with-scheduler --worker-ttl 60 default"]
     environment: *app-environment
     restart: unless-stopped

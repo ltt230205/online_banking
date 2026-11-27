@@ -149,3 +149,24 @@ def test_jobs_answer_503_without_worker(client, customer_headers, monkeypatch):
     monkeypatch.setattr(queue, "worker_available", lambda: False)
     response = client.post("/api/v1/jobs", headers=customer_headers, json={"kind": "transactions_export", "format": "csv"})
     assert response.status_code == 503 and response.json()["error"]["code"] == "QUEUE_UNAVAILABLE"
+
+
+def test_dead_worker_left_in_registry_is_not_available(monkeypatch):
+    """A killed worker stays in the registry set after its heartbeat key expired."""
+    if not redis_available():
+        pytest.skip("Redis is not running")
+    monkeypatch.setattr(settings, "queue_enabled", True)
+    monkeypatch.setattr(settings, "queue_name", f"ob-test-{uuid4().hex[:8]}")
+    queue.reset()
+    redis = queue.connection()
+    registry, key = f"rq:workers:{settings.queue_name}", f"rq:worker:{uuid4().hex}"
+    try:
+        assert queue.worker_available() is False  # nobody registered
+        redis.sadd(registry, key)
+        assert queue.worker_available() is False  # registered but dead
+        redis.hset(key, "state", "idle")
+        redis.expire(key, 30)
+        assert queue.worker_available() is True   # heartbeat key present
+    finally:
+        redis.delete(registry, key)
+        queue.reset()

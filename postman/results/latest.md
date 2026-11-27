@@ -1,6 +1,6 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:12:13.547291+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:29:16.442942+07:00.
 
 - Request: 104/104 đạt.
 - Endpoint: 46/46 đạt.

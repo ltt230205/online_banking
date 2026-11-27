@@ -9,7 +9,7 @@ import time
 
 from redis import Redis
 from redis.exceptions import RedisError
-from rq import Queue, Retry, Worker
+from rq import Queue, Retry, worker_registration
 
 from app.config import settings
 
@@ -36,12 +36,17 @@ def get_queue() -> Queue:
 
 
 def worker_available() -> bool:
-    """True when the queue is enabled, Redis answers and at least one worker listens on our queue."""
+    """True when the queue is enabled, Redis answers and at least one LIVE worker listens on our queue.
+
+    The registry set keeps the names of killed workers until another worker cleans it up, so
+    ``Worker.count`` is not enough: only a worker whose heartbeat key still exists is alive.
+    """
     global _skip_until
     if not settings.queue_enabled or time.monotonic() < _skip_until:
         return False
     try:
-        return Worker.count(connection=connection(), queue=get_queue()) > 0
+        keys = worker_registration.get_keys(queue=get_queue(), connection=connection())
+        return bool(keys) and connection().exists(*keys) > 0
     except (RedisError, OSError) as exc:
         _skip_until = time.monotonic() + BACKOFF_SECONDS
         logger.warning("Queue unavailable, working inline", extra={"error": type(exc).__name__})
