@@ -224,3 +224,11 @@ class NotificationRow:
     content: str
     created_at: datetime
     read_at: datetime | None
+
+
+@dataclass(frozen=True)
+class StaffDashboardRow:
+    summary: AdminTransactionReportRow
+    breakdown: list[AdminBreakdownRow]
+    monthly: list[AdminMonthlyRow]
+    pending_kyc_count: int

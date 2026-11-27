@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,3 +94,9 @@ async def health(session: AsyncSession = Depends(get_db)) -> dict[str, str]:
     except SQLAlchemyError as exc:
         raise AppError("DATABASE_UNAVAILABLE", "Database is unavailable", 503) from exc
     return {"status": "ok", "database": "connected"}
+
+
+@app.get("/dashboard", response_class=HTMLResponse, tags=["System"])
+def dashboard():
+    """Static dashboard; authentication and role checks are enforced on each API request."""
+    return FileResponse(Path(__file__).parent / "templates" / "dashboard.html", media_type="text/html")

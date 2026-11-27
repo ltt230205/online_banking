@@ -18,7 +18,7 @@ def build() -> dict:
         return result["item"]
 
     def add(items, name, method, path, status=200, *, token="customer_token", body=None, form=None, checks="", error=None, pre="",
-            binary=None, upload=None):
+            binary=None, upload=None, html=False):
         request = {
             "method": method, "url": path if path.startswith("{{mailpit_url}}") else "{{base_url}}" + path,
             "header": [{"key": "Accept", "value": "application/json"}],
@@ -35,7 +35,9 @@ def build() -> dict:
         if upload:  # (form key, file path relative to the repo root, where Newman runs)
             request["body"] = {"mode": "formdata", "formdata": [{"key": upload[0], "type": "file", "src": upload[1]}]}
         script = f'pm.test("HTTP {status}", () => pm.response.to.have.status({status}));\n'
-        if binary:  # downloadable file: check type and attachment header, no JSON parsing
+        if html:
+            script += 'pm.test("HTML dashboard",()=>{pm.expect(pm.response.headers.get("Content-Type")).to.include("text/html");pm.expect(pm.response.text()).to.include(\'id="login-form"\');});\n' + checks
+        elif binary:  # downloadable file: check type and attachment header, no JSON parsing
             script += (f'pm.test("Content-Type {binary}", () => pm.expect(pm.response.headers.get("Content-Type")).to.include("{binary}"));\n'
                        'pm.test("Attachment download", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("filename"));\n'
                        + checks)
@@ -290,6 +292,15 @@ pm.expect(pm.response.headers.get("X-Frame-Options")).to.eql("DENY");pm.expect(p
         checks='pm.test("Finished with rows",()=>{pm.expect(data.status).to.eql("finished");pm.expect(data.rows).to.be.above(0);});')
     add(inbox, "103 Download job file", "GET", "/api/v1/jobs/{{job_id}}?download=true", binary="text/csv")
     add(inbox, "104 Job hidden from other users", "GET", "/api/v1/jobs/{{job_id}}", 404, token="employee_token", error="JOB_NOT_FOUND")
+
+    dashboard = folder("13 Dashboard")
+    add(dashboard, "105 Dashboard HTML", "GET", "/dashboard", token=None, html=True,
+        checks='pm.test("Dashboard CSP",()=>{const csp=pm.response.headers.get("Content-Security-Policy");pm.expect(csp).to.include("cdn.jsdelivr.net");pm.expect(csp).not.to.include("unsafe-inline");});')
+    staff_checks = 'pm.test("Staff aggregates",()=>{pm.expect(data.summary.total_transactions).to.be.a("number");pm.expect(data.pending_kyc_count).to.be.at.least(0);pm.expect(data.breakdown).to.be.an("array");pm.expect(data.monthly).to.be.an("array");});'
+    add(dashboard, "106 Admin dashboard", "GET", "/api/v1/reports/staff/dashboard", token="admin_token", checks=staff_checks)
+    add(dashboard, "107 Employee dashboard", "GET", "/api/v1/reports/staff/dashboard", token="employee_token", checks=staff_checks)
+    add(dashboard, "108 Customer cannot read staff dashboard", "GET", "/api/v1/reports/staff/dashboard", 403, error="PERMISSION_DENIED")
+    add(dashboard, "109 Staff dashboard requires login", "GET", "/api/v1/reports/staff/dashboard", 401, token=None, error="AUTHENTICATION_REQUIRED")
 
     collection = {
         "info": {"name": "Online Banking — API regression", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",

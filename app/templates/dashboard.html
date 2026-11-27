@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Banking · Tổng quan tài chính</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+  <script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar"><a href="/dashboard" class="brand"><span class="brand-mark">OB</span><span>ONLINE BANKING<small>Rõ từng chuyển động tài chính</small></span></a><span class="demo-tag">MÔI TRƯỜNG DEMO</span></header>
+  <main>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <section id="login-view" class="login-grid">
+      <div class="intro"><p class="eyebrow">TÀI CHÍNH TRONG TẦM NHÌN</p><h1>Một góc nhìn.<br>Mọi chuyển động.</h1><p>Theo dõi số dư, hiểu dòng tiền và xem lại giao dịch của bạn trong một không gian rõ ràng.</p><div class="intro-lines"><span>01<span>Tài khoản &amp; số dư</span></span><span>02<span>Báo cáo trực quan</span></span><span>03<span>Sao kê khi bạn cần</span></span></div><p class="intro-note">Bản demo phục vụ học tập · Chuyển liên ngân hàng và SMS được mô phỏng.</p></div>
+      <section class="login-card"><p class="eyebrow">CHÀO MỪNG TRỞ LẠI</p><h2>Đăng nhập</h2><p id="login-hint" class="muted">Kết nối với tài khoản của bạn.</p>
+        <form id="login-form">
+          <div id="credentials"><label for="username">Tên đăng nhập</label><input id="username" name="username" autocomplete="username" required maxlength="50"><label for="password">Mật khẩu</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></div>
+          <div id="second-factor" hidden><label for="otp">Mã xác thực từ email</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled><p class="muted">Nhập mã 6 số được gửi đến kênh OTP đã cấu hình. Demo email: xem hộp thư Mailpit.</p></div>
+          <button id="login-submit" class="primary" type="submit">Đăng nhập <span aria-hidden="true">→</span></button><button id="cancel-otp" type="button" class="text-button" hidden>Quay lại đăng nhập</button>
+        </form><p class="privacy-note">Phiên đăng nhập chỉ tồn tại trong bộ nhớ trang. Đóng hoặc tải lại trang để kết thúc phiên trên dashboard.</p><a href="/docs" class="subtle-link">Khám phá tài liệu API ↗</a>
+      </section>
+    </section>
+    <section id="workspace" hidden>
+      <div class="workspace-head"><div><p id="role-label" class="eyebrow"></p><h1 id="welcome">Tổng quan tài chính</h1><p id="updated" class="muted"></p></div><div class="actions"><button id="refresh" type="button">Làm mới ↻</button><button id="logout" type="button" class="text-button">Đăng xuất</button></div></div>
+      <div id="metrics" class="metrics"></div>
+      <div class="charts-grid"><section class="panel"><div class="panel-heading"><div><p class="eyebrow">CƠ CẤU</p><h2 id="category-title">Chi tiêu theo loại</h2></div><span class="chart-mark">◌</span></div><div class="chart-wrap"><canvas id="category-chart" role="img" aria-label="Biểu đồ cơ cấu"></canvas><p id="category-empty" class="empty" hidden>Chưa có dữ liệu.</p></div><div id="category-legend" class="data-legend"></div></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">THEO THỜI GIAN</p><h2 id="monthly-title">Chi tiêu theo tháng</h2></div><span class="chart-mark">▥</span></div><div class="chart-wrap"><canvas id="monthly-chart" role="img" aria-label="Biểu đồ theo tháng"></canvas><p id="monthly-empty" class="empty" hidden>Chưa có dữ liệu.</p></div><div id="monthly-values" class="data-legend"></div></section></div>
+      <p id="chart-warning" class="muted" hidden>Không tải được thư viện biểu đồ từ CDN. Số liệu vẫn được hiển thị bên dưới mỗi biểu đồ.</p>
+      <div id="customer-tools" class="tools-grid"><section class="panel"><div class="panel-heading"><div><p class="eyebrow">SẴN SÀNG CHO KẾ HOẠCH MỚI</p><h2>Tài khoản của bạn</h2></div></div><div id="accounts"></div></section><section class="panel"><p class="eyebrow">LƯU LẠI KHI CẦN</p><h2>Tải sao kê</h2><form id="statement-form"><label for="statement-account">Tài khoản</label><select id="statement-account" required></select><div class="date-grid"><div><label for="from-date">Từ ngày</label><input id="from-date" type="date" required></div><div><label for="to-date">Đến ngày</label><input id="to-date" type="date" required></div></div><div class="download-row"><select id="statement-format" aria-label="Định dạng sao kê"><option value="pdf">PDF</option><option value="xlsx">Excel</option><option value="csv">CSV</option><option value="html">HTML</option></select><button type="submit" class="primary">Tải sao kê ↓</button></div></form></section></div>
+      <section id="recent-panel" class="panel recent"><div class="panel-heading"><div><p class="eyebrow">NHẬT KÝ TÀI CHÍNH</p><h2>Giao dịch gần đây</h2></div><span class="muted">10 giao dịch mới nhất</span></div><div class="table-scroll"><table><thead><tr><th>Thời điểm</th><th>Mã / nội dung</th><th>Loại</th><th>Số tiền</th><th>Trạng thái</th></tr></thead><tbody id="transactions"></tbody></table></div><p id="transactions-empty" class="empty" hidden>Chưa có giao dịch.</p></section>
+    </section>
+  </main>
+  <footer><span>ONLINE BANKING</span><span>Dữ liệu từ hệ thống · Số tiền hiển thị theo đơn vị VND trong demo</span></footer>
+</body>
+</html>

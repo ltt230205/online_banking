@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.db import query, query_one
+from app.common.db import query, query_one, scalar
 from app.repositories.rows import (
     AdminBreakdownRow, AdminMonthlyRow, AdminTransactionReportRow, CategoryExpenseRow, MonthlyExpenseRow, SummaryRow,
 )
@@ -9,6 +9,9 @@ from app.repositories.rows import (
 class ReportRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def pending_kyc_count(self) -> int:
+        return int(await scalar(self.session, "SELECT count(*) FROM customers WHERE kyc_status='PENDING' AND is_deleted=false") or 0)
 
     async def summary(self, customer_id: int) -> SummaryRow:
         return await query_one(

@@ -16,8 +16,8 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | `eff9c28` | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
 | 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c` + bản sửa worker ở phiên tiếp nối | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
-| 5 | 10 | Mã hóa dữ liệu khi lưu | Xong | commit Phần 10 | Migration `20261127_0005`; Fernet + 2 blind index; OTP key riêng, tương thích mã cũ còn hạn; pytest 135/135 |
-| 5 | 11 | Dashboard tài chính | Chưa làm | | |
+| 5 | 10 | Mã hóa dữ liệu khi lưu | Xong | `229cf9c` | Migration `20261127_0005`; Fernet + 2 blind index; OTP key riêng, tương thích mã cũ còn hạn; pytest 135/135 |
+| 5 | 11 | Dashboard tài chính | Xong | commit Phần 11 | HTML tĩnh, Chart.js CDN có SRI; 2 endpoint đã duyệt; pytest 137/137; Chromium 3 vai trò/2FA/PDF/mobile/XSS/CDN lỗi đạt |
 | 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
 
 ## Số liệu mới nhất
@@ -26,13 +26,13 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 135/135 đạt: 52 unit + 83 integration (18 test cũ đạt) | Sau Phần 10; `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
-| Coverage `app/` | 88,25% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
+| pytest | 137/137 đạt: 52 unit + 85 integration (18 test cũ đạt) | Sau Phần 11; `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| Coverage `app/` | 88,37% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
 | Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Chạy lại ở phiên tiếp nối (`postman/results/latest.md`), backend local + worker RQ trong Docker |
 | Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
 | Cột | 129 (+5 so với baseline, gồm 2 blind index khách hàng) | Migration `20261127_0005`, `alembic check` sạch |
 | Khóa ngoại | 21 | như trên |
-| Endpoint | 46 | 45 trong OpenAPI + `/auth/token` ẩn |
+| Endpoint | 48 | 47 trong OpenAPI + `/auth/token` ẩn; collection mới 109 request, Newman Đợt 5 chưa chạy |
 | Migration head | `20261127_0005` | DB demo và DB test đã nâng |
 
 ## Bảng, cột, endpoint mới và lý do
@@ -140,3 +140,12 @@ Dự kiến sau duyệt và triển khai: **13 bảng / 129 cột / 21 FK / 48 e
 - Migration test với 510 khách bulk + 20 demo: 530 hồ sơ qua nhiều lô, hạ/nâng giữ nguyên bản rõ và toàn bộ năm bảng tài chính. DB demo đã nâng: **138 hồ sơ được mã hóa**, kiểm tra giải mã khớp trước nâng và năm bảng tài chính không đổi; `alembic check` không có operation mới. Worker cũ được dừng trước khi nâng; sẽ build lại cùng backend mới.
 - Test thêm 5 unit + 5 integration. Lượt đầy đủ hợp lệ đầu: 134 đạt, 1 lỗi do fixture test expiry vi phạm CHECK `expires_at > created_at`; sửa fixture (lùi cả created_at), chạy lại **135/135 đạt, 52 unit + 83 integration, coverage 88,25%**. Các test cũ vẫn đạt.
 - Sự cố kiểm thử: một lượt chạy bị khởi động chồng trên cùng DB test, gây deadlock fixture; đã dừng lượt chồng và chạy lại tuần tự. Không dùng kết quả lượt đó để báo đạt, không ảnh hưởng DB demo. Phần 11 có một số file giao diện chuẩn bị riêng, chưa đưa vào commit Phần 10.
+
+### 27/11/2026, Đợt 5 — Phần 11
+
+- Thêm `GET /dashboard` (HTML tĩnh, JS/CSS riêng, Chart.js 4.5.1 từ jsDelivr có SRI) và `GET /api/v1/reports/staff/dashboard` (ADMIN/EMPLOYEE, tổng/loại/tháng/KYC chờ). Dùng lại ReportRepository/ReportService, tài khoản/giao dịch/báo cáo cá nhân/sao kê; API admin hiện có vẫn giữ quyền ADMIN. Không migration/bảng/cột mới.
+- JWT chỉ trong closure JavaScript, không cookie/localStorage/sessionStorage; xử lý 2FA, logout và reload, bỏ qua response của phiên đã thoát. DOM dữ liệu dùng `textContent`; CSP cho dashboard chỉ cho script từ self/jsDelivr, không inline. Các phép tổng hợp tài chính ở backend; JavaScript chỉ định dạng và vẽ biểu đồ.
+- Customer có 4 chỉ số, biểu đồ loại/tháng, tài khoản/số dư, 10 giao dịch gần đây và tải sao kê PDF/XLSX/CSV/HTML; staff có chỉ số giao dịch và KYC chờ, biểu đồ loại/trạng thái và theo tháng. Nếu CDN lỗi, vẫn hiện số liệu bằng chữ và cảnh báo.
+- Pytest **137/137**, 52 unit + 85 integration, coverage **88,37%**. Hai test mới kiểm HTML/CSP và số liệu/quyền staff, xác nhận EMPLOYEE vẫn không gọi được báo cáo admin cũ. Postman đã thêm 5 request + assertion, collection hiện 109 request phủ 48 endpoint (chạy Newman ở cuối Phần 12).
+- Chromium headless thực tế: 3 vai trò, Chart.js CDN thật, tải PDF có chữ ký `%PDF-`, mobile 390 px không tràn trang, storage rỗng, bật/xác nhận/tắt 2FA cho kh0001 (đã trả về tắt), reload yêu cầu đăng nhập lại; không lỗi JavaScript. Test CDN bị chặn vẫn có số liệu, nội dung giao dịch có `<img onerror>` hiện nguyên văn, không tạo node ảnh/thực thi script. Đã xem ảnh desktop/mobile để kiểm tra bố cục. Lượt đầu phát hiện grid biểu đồ tràn mobile, đã sửa `min-width:0` và chạy lại đạt. Sửa lỗi thiếu ngoặc cấu hình chart được phát hiện bởi `node --check` trước QA.
+- Docker build backend + worker mới thành công; worker được tạo lại với bộ khóa mới. Playwright/Chromium chỉ cài trong môi trường local phục vụ QA, không thêm vào dependency runtime hoặc dựng frontend Node.

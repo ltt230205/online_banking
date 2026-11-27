@@ -6,7 +6,7 @@ from app.common.cache import (
 from app.core.exceptions import not_found
 from app.repositories.customer_repository import CustomerRepository
 from app.repositories.report_repository import ReportRepository
-from app.repositories.rows import AdminTransactionReportRow, CategoryExpenseRow, MonthlyExpenseRow, SummaryRow
+from app.repositories.rows import AdminTransactionReportRow, CategoryExpenseRow, MonthlyExpenseRow, StaffDashboardRow, SummaryRow
 
 
 class ReportService:
@@ -46,4 +46,10 @@ class ReportService:
     async def admin_transactions(self) -> AdminTransactionReportRow:
         return await cache.remember_row(
             admin_report_key(), ADMIN_REPORT_TTL_SECONDS, AdminTransactionReportRow, self.reports.admin_transactions,
+        )
+
+    async def staff_dashboard(self) -> StaffDashboardRow:
+        return StaffDashboardRow(
+            summary=await self.admin_transactions(), breakdown=await self.reports.admin_breakdown(),
+            monthly=await self.reports.admin_monthly(12), pending_kyc_count=await self.reports.pending_kyc_count(),
         )

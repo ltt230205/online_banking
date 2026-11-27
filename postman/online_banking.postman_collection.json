@@ -4523,6 +4523,187 @@
           ]
         }
       ]
+    },
+    {
+      "name": "13 Dashboard",
+      "item": [
+        {
+          "name": "105 Dashboard HTML",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/dashboard",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"HTML dashboard\",()=>{pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");pm.expect(pm.response.text()).to.include('id=\"login-form\"');});",
+                  "pm.test(\"Dashboard CSP\",()=>{const csp=pm.response.headers.get(\"Content-Security-Policy\");pm.expect(csp).to.include(\"cdn.jsdelivr.net\");pm.expect(csp).not.to.include(\"unsafe-inline\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "106 Admin dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/staff/dashboard",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Staff aggregates\",()=>{pm.expect(data.summary.total_transactions).to.be.a(\"number\");pm.expect(data.pending_kyc_count).to.be.at.least(0);pm.expect(data.breakdown).to.be.an(\"array\");pm.expect(data.monthly).to.be.an(\"array\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "107 Employee dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/staff/dashboard",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employee_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Staff aggregates\",()=>{pm.expect(data.summary.total_transactions).to.be.a(\"number\");pm.expect(data.pending_kyc_count).to.be.at.least(0);pm.expect(data.breakdown).to.be.an(\"array\");pm.expect(data.monthly).to.be.an(\"array\");});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "108 Customer cannot read staff dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/staff/dashboard",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error PERMISSION_DENIED\", () => pm.expect(data.error.code).to.eql(\"PERMISSION_DENIED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "109 Staff dashboard requires login",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/reports/staff/dashboard",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Error AUTHENTICATION_REQUIRED\", () => pm.expect(data.error.code).to.eql(\"AUTHENTICATION_REQUIRED\"));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

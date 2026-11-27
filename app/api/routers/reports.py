@@ -3,11 +3,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, require_roles
 from app.repositories.rows import UserRow
-from app.schemas.report import CategoryExpense, MonthlyExpense, SummaryResponse
+from app.schemas.report import CategoryExpense, MonthlyExpense, StaffDashboard, SummaryResponse
 from app.services.report_service import ReportService
 
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+@router.get("/staff/dashboard", response_model=StaffDashboard)
+async def staff_dashboard(
+    _: UserRow = Depends(require_roles("ADMIN", "EMPLOYEE")), session: AsyncSession = Depends(get_db),
+):
+    """Aggregate report for staff charts; no customer identities or individual account details."""
+    return await ReportService(session).staff_dashboard()
 
 
 @router.get("/me/summary", response_model=SummaryResponse)

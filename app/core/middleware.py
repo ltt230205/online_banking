@@ -62,6 +62,11 @@ DOCS_CSP = (
     "worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 )
 DOCS_PATHS = ("/docs", "/redoc")
+DASHBOARD_CSP = (
+    "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; "
+    "connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
 
 
 class SecurityHeadersMiddleware:
@@ -83,8 +88,9 @@ class SecurityHeadersMiddleware:
                 headers.setdefault("X-Frame-Options", "DENY")
                 headers.setdefault("Referrer-Policy", "no-referrer")
                 if headers.get("content-type", "").startswith("text/html"):
-                    headers.setdefault("Content-Security-Policy", DOCS_CSP if path.startswith(DOCS_PATHS) else STRICT_CSP)
-                if path.startswith("/api/"):
+                    policy = DASHBOARD_CSP if path == "/dashboard" else DOCS_CSP if path.startswith(DOCS_PATHS) else STRICT_CSP
+                    headers.setdefault("Content-Security-Policy", policy)
+                if path.startswith("/api/") or path == "/dashboard":
                     headers.setdefault("Cache-Control", "no-store")
             await send(message)
 
