@@ -42,22 +42,24 @@ Table customers {
   customer_code varchar(30) [not null, unique]
   full_name varchar(150) [not null]
   date_of_birth date [not null]
-  identity_number varchar(30) [not null, unique]
-  phone varchar(20) [not null, unique]
+  identity_number text [not null]
+  phone text [not null]
   address text [null]
   kyc_status varchar(20) [not null, default: `'NOT_SUBMITTED'::character varying`]
   kyc_verified_at "timestamp with time zone" [null]
   version integer [not null, default: `1`]
   is_deleted boolean [not null, default: `false`]
+  identity_number_hash char(64) [not null, unique]
+  phone_hash char(64) [not null, unique]
   indexes {
     (id) [pk, name: 'customers_pkey']
     (kyc_status) [name: 'ix_customers_kyc_status']
     (customer_code) [name: 'uq_customers_customer_code', unique]
-    (identity_number) [name: 'uq_customers_identity_number', unique]
-    (phone) [name: 'uq_customers_phone', unique]
+    (identity_number_hash) [name: 'uq_customers_identity_number_hash', unique]
+    (phone_hash) [name: 'uq_customers_phone_hash', unique]
     (user_id) [name: 'uq_customers_user_id', unique]
   }
-  Note: 'Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.\nCHECK ck_customers_positive_version: version > 0\nCHECK ck_customers_valid_kyc_status: kyc_status::text = ANY (ARRAY[\'NOT_SUBMITTED\'::character varying, \'PENDING\'::character varying, \'VERIFIED\'::character varying, \'REJECTED\'::character varying]::text[])'
+  Note: 'Hồ sơ khách hàng; CCCD/SĐT là ciphertext Fernet, hai blind index HMAC giữ UNIQUE.\nCHECK ck_customers_positive_version: version > 0\nCHECK ck_customers_valid_kyc_status: kyc_status::text = ANY (ARRAY[\'NOT_SUBMITTED\'::character varying, \'PENDING\'::character varying, \'VERIFIED\'::character varying, \'REJECTED\'::character varying]::text[])'
 }
 
 Table kyc_requests {
@@ -216,7 +218,7 @@ Table otp_codes {
     (id) [pk, name: 'otp_codes_pkey']
     (user_id, purpose, created_at) [name: 'ix_otp_codes_user_purpose_created']
   }
-  Note: 'OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY[\'LOGIN_2FA\'::character varying, \'TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'PASSWORD_RESET\'::character varying]::text[])\nPARTIAL INDEX ix_otp_codes_active_password_reset (code_hash) WHERE (((purpose)::text = \'PASSWORD_RESET\'::text) AND (consumed_at IS NULL))'
+  Note: 'OTP/token reset chỉ lưu HMAC; mã mới v2$ dùng OTP_HASH_KEY riêng; không đồng thời có transaction_id và payment_id.\nCHECK ck_otp_codes_positive_max_attempts: max_attempts > 0\nCHECK ck_otp_codes_single_business_target: num_nonnulls(transaction_id, payment_id) <= 1\nCHECK ck_otp_codes_valid_attempts: failed_attempts >= 0 AND failed_attempts <= max_attempts\nCHECK ck_otp_codes_valid_expiry: expires_at > created_at\nCHECK ck_otp_codes_valid_purpose: purpose::text = ANY (ARRAY[\'LOGIN_2FA\'::character varying, \'TRANSFER\'::character varying, \'BILL_PAYMENT\'::character varying, \'PASSWORD_RESET\'::character varying]::text[])\nPARTIAL INDEX ix_otp_codes_active_password_reset (code_hash) WHERE (((purpose)::text = \'PASSWORD_RESET\'::text) AND (consumed_at IS NULL))'
 }
 
 Table notifications {
@@ -231,7 +233,7 @@ Table notifications {
     (id) [pk, name: 'notifications_pkey']
     (user_id, created_at) [name: 'ix_notifications_user_created']
   }
-  Note: 'Thông báo của người dùng.\nPARTIAL INDEX ix_notifications_user_unread (user_id, created_at) WHERE (read_at IS NULL)'
+  Note: 'Thông báo người dùng; read_at NULL là chưa đọc, API tính is_read.\nPARTIAL INDEX ix_notifications_user_unread (user_id, created_at) WHERE (read_at IS NULL)'
 }
 
 Table audit_logs {

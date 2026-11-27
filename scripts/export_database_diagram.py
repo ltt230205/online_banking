@@ -39,7 +39,7 @@ GROUPS = [
 NOTES = {
     "roles": "Vai trò ADMIN / EMPLOYEE / CUSTOMER.",
     "users": "Tài khoản đăng nhập; password_hash là mật khẩu đã băm.",
-    "customers": "Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.",
+    "customers": "Hồ sơ khách hàng; CCCD/SĐT là ciphertext Fernet, hai blind index HMAC giữ UNIQUE.",
     "kyc_requests": "Lịch sử yêu cầu KYC và nhân viên xét duyệt.",
     "accounts": "Tài khoản ngân hàng; balance là số dư hiện tại.",
     "payees": "Danh bạ người thụ hưởng; linked_account_id chỉ liên kết tài khoản nội bộ.",
@@ -47,8 +47,8 @@ NOTES = {
     "transaction_entries": "Sổ giao dịch DEBIT/CREDIT với số dư trước và sau của từng account.",
     "invoices": "Hóa đơn cần thanh toán của khách hàng.",
     "payments": "Mỗi invoice có nhiều lần thử; tối đa một payment SUCCESS nhờ partial unique index.",
-    "otp_codes": "OTP chỉ lưu hash; transaction_id và payment_id không được đồng thời có giá trị.",
-    "notifications": "Thông báo của người dùng.",
+    "otp_codes": "OTP/token reset chỉ lưu HMAC; mã mới v2$ dùng OTP_HASH_KEY riêng; không đồng thời có transaction_id và payment_id.",
+    "notifications": "Thông báo người dùng; read_at NULL là chưa đọc, API tính is_read.",
     "audit_logs": "Nhật ký thao tác; user_id có thể NULL cho sự kiện hệ thống.",
 }
 
@@ -197,8 +197,28 @@ def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "online_banking.dbml").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (OUTPUT / "online_banking.chartdb.json").write_text(json.dumps(diagram, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    export_mermaid(diagram)
     count = sum(len(table["fields"]) for table in diagram["tables"])
     print(f"Exported {len(names)} tables, {count} columns, {len(foreign_keys)} foreign keys to {OUTPUT}")
+
+
+def export_mermaid(diagram: dict) -> None:
+    """Keep the repository's Mermaid ERD generated from the same inspected catalog."""
+    foreign_fields = {edge["sourceFieldId"] for edge in diagram["relationships"]}
+    lines = ["%% Generated from PostgreSQL by scripts/export_database_diagram.py; no customer data.", "erDiagram"]
+    for table in diagram["tables"]:
+        lines.append(f"    {table['name']} {{")
+        for field in table["fields"]:
+            kind = field["type"]["name"].replace(" ", "_")
+            keys = (["PK"] if field["primaryKey"] else []) + (["FK"] if field["id"] in foreign_fields else [])
+            if field["unique"] and not field["primaryKey"]:
+                keys.append("UK")
+            lines.append(f"        {kind} {field['name']}" + (" " + ", ".join(keys) if keys else ""))
+        lines.append("    }")
+    for edge in diagram["relationships"]:
+        cardinality = "o|" if edge["sourceCardinality"] == "one" else "o{"
+        lines.append(f"    {edge['targetTableId']} ||--{cardinality} {edge['sourceTableId']} : {edge['sourceFieldId'].split('.')[-1]}")
+    (OUTPUT / "erd.mmd").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

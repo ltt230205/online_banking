@@ -11,7 +11,7 @@ Backend ngân hàng phục vụ bài tập lớn **Phát triển phần mềm h�
 - pytest và FastAPI TestClient
 - Docker Compose
 
-Database hiện tại có **13 bảng nghiệp vụ, 127 cột và 21 khóa ngoại** (migration head `20261127_0004`), khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng; `20261127_0003` thêm 2FA/thu hồi token cho `users`, `20261127_0004` thêm trạng thái đã đọc cho `notifications`. Xem [tài liệu database](docs/DATABASE.md).
+Database hiện tại có **13 bảng nghiệp vụ, 129 cột và 21 khóa ngoại** (migration head `20261127_0005`), khớp với các API đang triển khai. Migration `20261126_0002` bỏ năm bảng mở rộng chưa dùng; `20261127_0003` thêm 2FA/thu hồi token cho `users`, `20261127_0004` thêm trạng thái đã đọc cho `notifications`; `20261127_0005` mã hóa CCCD/SĐT và thêm hai blind index UNIQUE. Xem [tài liệu database](docs/DATABASE.md).
 
 ## Kiến trúc
 
@@ -39,17 +39,20 @@ app/
 
 Tài liệu chi tiết:
 
+- [Kịch bản demo 5–10 phút](docs/DEMO_SCRIPT.md) — thao tác, URL và lời thoại
 - [SRS](docs/SRS.md) — yêu cầu và phạm vi
 - [Use Cases](docs/USE_CASES.md)
 - [Business Flows](docs/FLOWS.md) — luồng nghiệp vụ, kèm sơ đồ Mermaid trong `docs/diagrams/`
 - [Architecture](docs/ARCHITECTURE.md) — các lớp, transaction tài chính và Data Access Layer
 - [Database](docs/DATABASE.md) — thiết kế, ERD, sơ đồ ChartDB (http://127.0.0.1:8080) và từ điển cột
-- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 46 endpoint, kịch bản sử dụng và request mẫu
+- [Hướng dẫn API](docs/API_GUIDE.md) — danh mục 48 endpoint, kịch bản sử dụng và request mẫu
 - [Triển khai và CI/CD](docs/DEPLOYMENT.md) — biến môi trường, Docker, HTTPS qua reverse proxy, GitHub Actions
-- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 104 request, bao phủ 46 endpoint và kiểm tra số dư thực tế
+- [Collection Postman và báo cáo kiểm thử API](postman/README.md) — 109 request, bao phủ 48 endpoint và kiểm tra số dư thực tế
 - [Hướng dẫn bảo vệ backend và luồng xử lý tiền](docs/BAO_VE_BACKEND.md) — giải thích code, demo Swagger và câu hỏi phản biện
 
 ## Chạy bằng Docker
+
+Các bước cấu hình dưới đây dành cho cài mới. Nếu `.env` đã có, giữ nguyên file và khóa của DB đang dùng; chỉ chạy lệnh tạo khóa để bổ sung giá trị còn thiếu.
 
 ```powershell
 Copy-Item .env.example .env
@@ -63,6 +66,7 @@ docker compose ps
 Sau khi backend healthy:
 
 - API: <http://localhost:8000>
+- Dashboard: <http://localhost:8000/dashboard> (CUSTOMER: ví dụ `kh0001/Customer@123`; ADMIN/EMPLOYEE dùng tài khoản demo tương ứng)
 - Swagger: <http://localhost:8000/docs>
 - OpenAPI: <http://localhost:8000/openapi.json>
 - Health: <http://localhost:8000/health>
@@ -232,3 +236,9 @@ docker compose down
 ```
 
 Volume PostgreSQL vẫn được giữ. `docker compose down -v` sẽ xóa toàn bộ dữ liệu local và chỉ nên dùng khi chủ động reset database.
+
+## Dashboard và bảo vệ dữ liệu
+
+`/dashboard` là HTML tĩnh do FastAPI phục vụ, không React/Node/build. CUSTOMER xem báo cáo cá nhân, tài khoản, lịch sử và tải sao kê; ADMIN/EMPLOYEE xem biểu đồ tổng hợp và số khách chờ KYC. Token chỉ trong bộ nhớ trang; hỗ trợ OTP 2FA, tải lại trang cần đăng nhập lại. Chart.js 4.5.1 dùng CDN cố định và SRI, nếu CDN lỗi vẫn hiện số liệu. Đăng xuất dashboard xóa phiên trên trang, không thu hồi JWT phía server.
+
+CCCD/SĐT trong PostgreSQL được mã hóa Fernet; hai blind index HMAC giữ UNIQUE. `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY` là khóa riêng, bắt buộc từ môi trường. Lệnh tạo khóa chỉ bổ sung giá trị thiếu, không thay khóa đã có. Giữ bản sao khóa trước migration; không ghi khóa thật vào Git. Xem [quản lý khóa, downgrade và HTTPS](docs/DEPLOYMENT.md#mã-hóa-khi-lưu-và-quản-lý-khóa).

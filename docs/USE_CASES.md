@@ -15,6 +15,9 @@ Các use case dưới đây tương ứng API đã triển khai, kiểm tra role
 | Người thụ hưởng | CUSTOMER | Thêm/xem danh sách riêng; xóa mềm, actor/thời gian ở audit |
 | Lịch sử | User đã đăng nhập | CUSTOMER giới hạn theo account mình; staff xem rộng; lọc và phân trang |
 | Báo cáo | CUSTOMER hoặc ADMIN theo endpoint | Tổng hợp số dư và các giao dịch SUCCESS |
+| Dashboard | CUSTOMER, ADMIN, EMPLOYEE | Tổng quan, biểu đồ, số dư/lịch sử và tải sao kê theo vai trò; staff xem KYC chờ |
+| Mật khẩu và 2FA | Mọi user | Token reset một lần, thu hồi JWT cũ theo thời điểm; bật/tắt và xác thực OTP đăng nhập |
+| Thông báo và job | User có quyền | Hộp thư riêng, đánh dấu đã đọc, tạo/theo dõi/tải file job trong Redis |
 | Quản trị | ADMIN | Danh sách user, tạo employee, báo cáo và audit |
 
 Register/review KYC chưa mở account. Code KYC chưa chặn mọi lần xét duyệt lại theo trạng thái; version chỉ phát hiện snapshot cũ. Gửi lại OTP, hủy PENDING và refresh token chưa có API. Đã có: quên/đặt lại/đổi mật khẩu, 2FA đăng nhập, hộp thông báo, job xuất file nền (Đợt 4).

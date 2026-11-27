@@ -4,8 +4,12 @@ flowchart LR
     C --> T[Chuyển tiền và thanh toán qua OTP]
     C --> P[Người thụ hưởng và lịch sử]
     C --> R[Báo cáo cá nhân]
+    C --> D[Dashboard và tải sao kê PDF/CSV/XLSX/HTML]
+    C --> N[Reset/đổi mật khẩu, 2FA, thông báo và job xuất file]
     E[Nhân viên] --> K[Tra cứu và review KYC]
     E --> S[Xem tài khoản và giao dịch]
+    E --> F[Dashboard giao dịch và khách chờ KYC]
+    M --> F
     M[Quản trị viên] --> K
     M --> S
     M --> U[Danh sách user và tạo employee]

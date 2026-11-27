@@ -1,11 +1,11 @@
 # Kết quả kiểm thử Postman collection
 
-Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:29:16.442942+07:00.
+Chạy bằng Newman 6.2.3 tại http://127.0.0.1:8000. Bắt đầu 2026-11-27T21:45:01.958235+07:00.
 
-- Request: 104/104 đạt.
-- Endpoint: 46/46 đạt.
-- Assertion: 218/218 đạt.
-- Schema: 13 bảng, 127 cột, 21 khóa ngoại.
+- Request: 109/109 đạt.
+- Endpoint: 48/48 đạt.
+- Assertion: 229/229 đạt.
+- Schema: 13 bảng, 129 cột, 21 khóa ngoại.
 
 Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu token, OTP, mật khẩu hoặc body đăng nhập.
 
@@ -115,3 +115,8 @@ Xem [báo cáo HTML](latest.html) và [JSON](latest.json). Báo cáo không lưu
 | 102 Job finished | 200 | 200 | PASS |
 | 103 Download job file | 200 | 200 | PASS |
 | 104 Job hidden from other users | 404 | 404 | PASS |
+| 105 Dashboard HTML | 200 | 200 | PASS |
+| 106 Admin dashboard | 200 | 200 | PASS |
+| 107 Employee dashboard | 200 | 200 | PASS |
+| 108 Customer cannot read staff dashboard | 403 | 403 | PASS |
+| 109 Staff dashboard requires login | 401 | 401 | PASS |

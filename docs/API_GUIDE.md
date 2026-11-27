@@ -1,20 +1,20 @@
 # Hướng dẫn API — Online Banking
 
-Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 29 endpoint nghiệp vụ dưới `/api/v1` (trong đó `/auth/token` bị ẩn khỏi OpenAPI) và 2 endpoint hệ thống, tổng cộng 46 (Đợt 2 thêm `GET /api/v1/catalogs`; Đợt 3 thêm xuất sao kê, biên lai, tạo và nhập hóa đơn; Đợt 4 thêm mật khẩu/2FA, thông báo in-app và job nền). Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
+Tài liệu mô tả **các endpoint đang được triển khai trong mã nguồn** ([`app/main.py`](../app/main.py), [`app/api/routers/`](../app/api/routers/)): mỗi API dùng để làm gì, ai được gọi, dữ liệu cần gửi, kết quả nhận được và kịch bản sử dụng theo nghiệp vụ. Phạm vi gồm 45 endpoint nghiệp vụ dưới `/api/v1` (kể cả `/auth/token` ẩn khỏi OpenAPI) và ba endpoint hệ thống (`/`, `/health`, `/dashboard`), tổng cộng 48. Kiểm thử tự động toàn bộ API: [collection Postman](../postman/README.md).
 
 ## Quy ước chung
 
 - URL mặc định khi chạy Docker: `http://localhost:8000`; nếu đổi cổng thì thay phần host tương ứng. Swagger UI: `/docs`; đặc tả OpenAPI: `/openapi.json`.
 - Trừ những API ghi rõ **Công khai**, client cần đăng nhập rồi gửi header `Authorization: Bearer <access_token>`. Role: `CUSTOMER` (khách hàng), `EMPLOYEE` (nhân viên), `ADMIN` (quản trị viên).
-- Body request/response dùng JSON, trừ `POST /api/v1/auth/token` dùng form `application/x-www-form-urlencoded`. ID trong API là **số nguyên**, số tiền là JSON number (kiểu `Decimal` trong Python); ngày dùng `YYYY-MM-DD`, thời điểm dùng ISO 8601.
+- Body request/response dùng JSON, trừ `POST /api/v1/auth/token` dùng form `application/x-www-form-urlencoded`. ID nghiệp vụ là **số nguyên**, job_id là UUID; số tiền Decimal được trả thành chuỗi JSON để giữ chính xác (client cũng có thể gửi chuỗi thập phân); ngày dùng `YYYY-MM-DD`, thời điểm dùng ISO 8601.
 - Các danh sách `/transactions`, `/invoices`, `/admin/customers`, `/admin/users`, `/admin/accounts` dùng `page` (mặc định 1), `page_size` (mặc định 20, tối đa 100) và trả `{items, page, page_size, total}`; `total` đếm mọi dòng khớp bộ lọc. Cùng hỗ trợ `q` (tìm không phân biệt hoa thường, tối đa 100 ký tự; `%` và `_` được hiểu theo nghĩa đen) và `sort=field` hoặc `sort=-field` (giảm dần) với danh sách cột cho phép ghi trong Swagger; cột ngoài danh sách trả `422 INVALID_QUERY`.
 - Xuất file bằng tham số `format=` trên endpoint có sẵn: `/transactions` và `/admin/customers` nhận `csv|xlsx` (giữ bộ lọc/sắp xếp, bỏ phân trang, tối đa 10.000 dòng, quá thì `422 EXPORT_TOO_LARGE`); `/admin/reports/transactions` nhận `pdf|csv|xlsx`. CSV là UTF-8 có BOM để Excel đọc đúng tiếng Việt.
 - `POST` tạo bản ghi thường trả `201`, `DELETE /payees/{payee_id}` trả `204` không có body; những GET/PUT/POST còn lại thường trả `200`.
 - Đăng ký chỉ tạo hồ sơ `KYC=PENDING`, **không tự tạo tài khoản ngân hàng hoặc hóa đơn**. Muốn thử chuyển khoản/thanh toán cần dữ liệu seed hoặc dữ liệu được tạo sẵn trong DB; xem [README](../README.md#seed-data).
 
-## Danh mục 46 endpoint
+## Danh mục 48 endpoint
 
-### Hệ thống và xác thực (6)
+### Hệ thống và xác thực (11)
 
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
@@ -22,12 +22,11 @@ Tài liệu mô tả **các endpoint đang được triển khai trong mã ngu�
 | 2 | `GET /health` | Công khai | Kiểm tra kết nối DB; trả `status: ok`, `database: connected`, hoặc lỗi `503`. |
 | 3 | `POST /api/v1/auth/register` | Công khai | Đăng ký khách hàng. Body: `username`, `password`, `email`, `phone`, `full_name`, `date_of_birth`, `identity_number`, `address?`. Trả `user_id`, `customer_id`, `username`, `kyc_status`. |
 | 4 | `POST /api/v1/auth/login` | Công khai, 10 lần/phút/IP | Đăng nhập bằng JSON `{username, password}`; trả `access_token`, `token_type: bearer`. Nếu user đã bật 2FA: `access_token: null`, `two_factor_required: true`, `challenge_id` và OTP được gửi qua kênh `OTP_CHANNEL` (development có thêm `development_otp`); gọi tiếp #41. |
-| 5 | `POST /api/v1/auth/token` | Công khai | Đăng nhập bằng form `username`, `password` cho nút **Authorize** của Swagger; kết quả giống `/auth/login`. Endpoint này có trong code nhưng **ẩn khỏi OpenAPI/Swagger**. |
+| 5 | `POST /api/v1/auth/token` | Công khai | Đăng nhập bằng form `username`, `password` cho nút **Authorize** của Swagger; user bật 2FA nhận 401 TWO_FACTOR_REQUIRED và phải dùng login JSON + login/2fa. Endpoint này có trong code nhưng **ẩn khỏi OpenAPI/Swagger**. |
 | 31 | `GET /api/v1/auth/me` | Đã đăng nhập | Trả `id`, `username`, `email`, `status`, `role_name` từ database hiện tại; không trả hash mật khẩu. Số 31 giữ nguyên thứ tự đánh số các API đã có trong tài liệu. |
-
 | 37 | `POST /api/v1/auth/forgot-password` | Công khai, 3 lần/phút/IP | Body `{email}`. **Luôn trả 200 cùng một thông điệp** dù email có tồn tại hay không. Nếu là tài khoản ACTIVE: thu hồi token reset cũ, tạo token mới (lưu HMAC trong `otp_codes`, purpose `PASSWORD_RESET`, 15 phút, dùng một lần) và gửi qua email. |
-| 38 | `POST /api/v1/auth/reset-password` | Công khai, 5 lần/phút/IP | Body `{token, new_password}` (chính sách mật khẩu như đăng ký). Token sai/đã dùng `400 INVALID_RESET_TOKEN`, hết hạn `400 RESET_TOKEN_EXPIRED`. Thành công: đặt `password_changed_at`, **mọi JWT cũ bị từ chối** (`401 TOKEN_REVOKED`), gửi email thông báo. |
-| 39 | `POST /api/v1/auth/change-password` | Đã đăng nhập, 5 lần/phút/IP | Body `{current_password, new_password}`. Sai mật khẩu hiện tại `401`, trùng mật khẩu cũ `422 PASSWORD_UNCHANGED`. Trả **token mới**; token cũ và các phiên khác bị thu hồi. |
+| 38 | `POST /api/v1/auth/reset-password` | Công khai, 5 lần/phút/IP | Body `{token, new_password}` (chính sách mật khẩu như đăng ký). Token sai/đã dùng `400 INVALID_RESET_TOKEN`, hết hạn `400 RESET_TOKEN_EXPIRED`. Thành công: đặt `password_changed_at`, **JWT có iat trước password_changed_at bị từ chối** (`401 TOKEN_REVOKED`, độ phân giải 1 giây; JWT cùng giây vẫn có thể hợp lệ), gửi email thông báo. |
+| 39 | `POST /api/v1/auth/change-password` | Đã đăng nhập, 5 lần/phút/IP | Body `{current_password, new_password}`. Sai mật khẩu hiện tại `401`, trùng mật khẩu cũ `422 PASSWORD_UNCHANGED`. Trả **token mới**; JWT cũ hơn password_changed_at bị thu hồi (độ phân giải 1 giây). |
 | 40 | `PUT /api/v1/auth/2fa` | Đã đăng nhập | Body `{enabled, password}`; trả `{two_factor_enabled}`. Gửi email thông báo. |
 | 41 | `POST /api/v1/auth/login/2fa` | Công khai, 10 lần/phút/IP | Body `{challenge_id, otp}` lấy từ response đăng nhập; đúng OTP thì trả `access_token`. Mã dùng một lần, tối đa 5 lần sai. |
 
@@ -75,7 +74,7 @@ Mật khẩu đăng ký dài 8–128 ký tự, có chữ hoa, chữ thường v�
 
 `transaction_count` trong báo cáo cá nhân đếm các dòng ledger thuộc tài khoản của khách hàng; một lần chuyển khoản có thể tạo dòng ghi nợ và ghi có ở hai tài khoản khác nhau. Dữ liệu báo cáo không nhất thiết trùng `total` của danh sách giao dịch.
 
-### Quản trị và KYC (7)
+### Quản trị và KYC (9)
 
 | # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
 |---:|---|---|---|
@@ -104,6 +103,13 @@ Từ Đợt 3, các danh sách quản trị trả object phân trang có `total`
 | 33 | `GET /api/v1/accounts/{account_id}/statement/export` | `CUSTOMER` chủ tài khoản | Tham số `from_date`, `to_date` (như `/statement`) và `format=pdf` (mặc định) `\|html\|csv\|xlsx`. Dùng lại số liệu của `/statement`: tên ngân hàng, chủ tài khoản, CCCD đã che, số tài khoản, kỳ, số dư đầu kỳ, bảng giao dịch (ngày, mã, nội dung, ghi nợ, ghi có, số dư), tổng, số dư cuối kỳ, thời điểm xuất. PDF dùng font DejaVu Sans (tiếng Việt); CSV có BOM UTF-8; HTML từ template Jinja2 autoescape. Nhân viên nhận 403. |
 | 34 | `GET /api/v1/payments/{payment_id}/receipt` | `CUSTOMER` chủ payment | Biên lai PDF: mã thanh toán, mã giao dịch, thời điểm, tài khoản trích nợ, hóa đơn, số tiền, phí. Payment chưa SUCCESS trả `409 PAYMENT_NOT_COMPLETED`. |
 | 29 | `GET /api/v1/admin/reports/transactions?format=pdf\|xlsx\|csv` | `ADMIN` | Không có `format` (hoặc `json`) trả JSON như cũ. File gồm tổng quan, thống kê theo loại + trạng thái và 12 tháng gần nhất. |
+
+### Dashboard (2)
+
+| # | Method và đường dẫn | Quyền | Ý nghĩa và dữ liệu chính |
+|---:|---|---|---|
+| 47 | `GET /dashboard` | Công khai | HTML đăng nhập/dashboard; không chứa dữ liệu cá nhân trước xác thực. Token trong bộ nhớ; hỗ trợ 2FA và tải sao kê. |
+| 48 | `GET /api/v1/reports/staff/dashboard` | ADMIN, EMPLOYEE | `{summary, breakdown, monthly, pending_kyc_count}`. Breakdown có loại/trạng thái/số lượng/tổng tiền; monthly có tháng/số lượng/tổng tiền thành công trong 12 tháng gần nhất; không trả hồ sơ cá nhân. |
 
 ### Thông báo và job nền (5)
 
@@ -189,7 +195,7 @@ Chuyển liên ngân hàng dùng `bank_code` khác `OUR_BANK`/`LOCAL`; phần c�
 4. Gọi `POST /api/v1/payments/{payment_id}/verify-otp`. Kiểm tra hóa đơn chuyển `PAID`, số dư giảm, giao dịch xuất hiện trong lịch sử/sao kê.
 5. Gọi ba API `/reports/me/...` để xem tổng quan, chi theo loại giao dịch và theo tháng.
 
-Nếu không còn hóa đơn `UNPAID`, cần bổ sung dữ liệu mẫu trong database/seed trước khi chạy kịch bản; repo **không có endpoint tạo hóa đơn**. Không gửi lại OTP cho payment đã hoàn tất.
+Nếu không còn hóa đơn UNPAID, ADMIN/EMPLOYEE tạo qua POST /api/v1/admin/invoices hoặc nhập CSV/XLSX qua /admin/invoices/import. Không gửi lại OTP cho payment đã hoàn tất.
 
 ### Kịch bản D — Quản trị và kiểm tra sau giao dịch
 
@@ -273,3 +279,7 @@ Gọi lại những API đã dùng (không làm tăng số endpoint khác nhau):
 4. Gọi lại `GET /api/v1/payees`: người thụ hưởng đã xóa không còn trong danh sách.
 
 Nếu cần chạy lại kịch bản từ đầu, dùng username/email/identity/phone mới, nhân viên mới và số tài khoản người thụ hưởng mới. Không gọi seed lại để “đặt lại” giao dịch: seed idempotent không hoàn tác các khoản chuyển hoặc thanh toán đã thực hiện.
+
+## Bảo vệ dữ liệu khi lưu
+
+Fernet không đổi contract: CCCD che; staff và file khách hàng che cả SĐT. Không trả blind index/ciphertext/key qua API. OTP/token reset mới dùng HMAC OTP_HASH_KEY, prefix v2$; legacy chỉ dùng trong TTL hiện có, không gia hạn. Xem [DEPLOYMENT.md](DEPLOYMENT.md).

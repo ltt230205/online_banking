@@ -1,10 +1,10 @@
 # Luồng nghiệp vụ backend hiện tại
 
-Mô tả implementation trên schema 13 bảng. Các sơ đồ reset password/job nền chỉ tham khảo mở rộng.
+Mô tả implementation trên schema 13 bảng. Sơ đồ reset mật khẩu, 2FA và job RQ phản ánh code đã triển khai.
 
 ## Đăng ký và KYC
 
-Register validate, hash, tạo user ACTIVE, customer/KYC request PENDING, audit và commit. Review cập nhật customer theo version, đóng request PENDING mới nhất, lưu reviewer/thời gian/lý do, audit/notification và commit. Chưa có bước tự mở account.
+Register validate, hash mật khẩu, mã hóa CCCD/SĐT và tạo blind index UNIQUE, tạo user ACTIVE, customer/KYC request PENDING, audit và commit. Review cập nhật customer theo version, đóng request PENDING mới nhất, lưu reviewer/thời gian/lý do, audit/notification và commit. Chưa có bước tự mở account.
 
 ## Đăng nhập
 
@@ -39,5 +39,9 @@ Audit và notification nội bộ được ghi trong transaction nghiệp vụ. 
 | Chuyển nội bộ | [transfer-flow.mmd](diagrams/transfer-flow.mmd) | [transfer-sequence.mmd](diagrams/transfer-sequence.mmd) |
 | Chuyển liên ngân hàng mock | [interbank-flow.mmd](diagrams/interbank-flow.mmd) | [interbank-sequence.mmd](diagrams/interbank-sequence.mmd) |
 | Thanh toán hóa đơn | [payment-flow.mmd](diagrams/payment-flow.mmd) | [payment-sequence.mmd](diagrams/payment-sequence.mmd) |
-| Đặt lại mật khẩu (chưa triển khai) | [reset-password-flow.mmd](diagrams/reset-password-flow.mmd) | |
-| Job nền (chưa triển khai) | [background-job-flow.mmd](diagrams/background-job-flow.mmd) | |
+| Đặt lại mật khẩu | [reset-password-flow.mmd](diagrams/reset-password-flow.mmd) | |
+| Job nền RQ | [background-job-flow.mmd](diagrams/background-job-flow.mmd) | |
+
+## Dashboard
+
+Trang /dashboard gọi API đã xác thực. CUSTOMER đọc báo cáo/account/history, staff đọc thống kê theo role. Tổng do repository tính; JavaScript chỉ hiển thị. Logout/reload xóa token trong bộ nhớ trang, không phải API thu hồi JWT.

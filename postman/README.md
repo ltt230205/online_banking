@@ -1,6 +1,6 @@
 # Kiểm thử Online Banking bằng Postman
 
-Collection gồm **104 request**, bao phủ **46 cặp method/path** của backend hiện tại và **218 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật, file PDF/XLSX/CSV tải về, tìm kiếm/sắp xếp, tạo hóa đơn và nhập file mẫu ở chế độ `dry_run`. Request 81 tạo một hóa đơn thật cho `CUS000020` mỗi lượt chạy. Folder 11 cần Mailpit chạy ở `mailpit_url` (mặc định http://127.0.0.1:8025): request 86–87 đọc email đặt lại mật khẩu thật từ API của Mailpit, rồi đặt lại/đổi mật khẩu và bật/tắt 2FA cho **customer vừa đăng ký trong lượt chạy**, không đổi mật khẩu tài khoản seed. Folder 12 cần worker RQ (`docker compose up -d worker`) để job xuất file chạy xong. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
+Collection gồm **109 request**, bao phủ **48 cặp method/path** của backend hiện tại và **229 assertion**. Có ca thành công, validation, đăng nhập sai, role/ownership, KYC, OTP sai, xác nhận lặp, số dư, sao kê, audit, danh mục, header bảo mật, file PDF/XLSX/CSV tải về, tìm kiếm/sắp xếp, tạo hóa đơn và nhập file mẫu ở chế độ `dry_run`. Request 81 tạo một hóa đơn thật cho `CUS000020` mỗi lượt chạy. Folder 11 cần Mailpit chạy ở `mailpit_url` (mặc định http://127.0.0.1:8025): request 86–87 đọc email đặt lại mật khẩu thật từ API của Mailpit, rồi đặt lại/đổi mật khẩu và bật/tắt 2FA cho **customer vừa đăng ký trong lượt chạy**, không đổi mật khẩu tài khoản seed. Folder 12 cần worker RQ (`docker compose up -d worker`) để job xuất file chạy xong. Folder 13 kiểm dashboard HTML/CSP, tổng hợp ADMIN/EMPLOYEE, từ chối CUSTOMER/thiếu token. Các HTTP 400/401/403/404/409/422 trong ca âm là kết quả mong đợi.
 
 ## Chạy tự động
 
@@ -48,3 +48,7 @@ Báo cáo được lấy từ kết quả thực thi collection qua Newman, khô
 ```
 
 Script build chỉ tạo collection và environment mẫu, không thay đổi database. Các test cạnh tranh dữ liệu nằm trong pytest; collection này kiểm thử tuần tự qua HTTP thật.
+
+## Đợt 5 và trình duyệt
+
+Schema 13 bảng / 129 cột / 21 FK, head 20261127_0005. Newman không thay kiểm tra JavaScript: dashboard còn được kiểm Chromium với ba vai trò, 2FA, PDF, mobile, storage trống và XSS/CDN lỗi; xem [PROGRESS.md](../docs/PROGRESS.md). Mã hóa được kiểm bằng pytest và migration round-trip, không xuất bản rõ/khóa trong báo cáo HTTP.

@@ -1,12 +1,21 @@
-%% CHƯA TRIỂN KHAI: sơ đồ tham khảo, sẽ cập nhật theo cách làm thực tế ở Phần 12 (docs/PROGRESS.md).
+%% Implementation: Redis + RQ; no jobs table in PostgreSQL.
 flowchart TD
-    A[User yêu cầu export report] --> B[Tạo jobs PENDING]
-    B --> C[Đẩy Celery task với job_id]
-    C --> D[Worker nhận task]
-    D --> E[Job PROCESSING]
-    E --> F[Query dữ liệu theo quyền + tạo file]
-    F --> G{Thành công?}
-    G -- Có --> H[Lưu result_location; SUCCESS]
-    G -- Không --> I[Lưu lỗi an toàn; FAILED]
-    H --> J[Notification]
-    I --> J
+    A[POST jobs: kind, format, filters] --> B[Kiểm tra user, role, định dạng]
+    B --> C{Redis và worker có heartbeat?}
+    C -- Không --> D[503 QUEUE_UNAVAILABLE; dùng format= để xuất đồng bộ]
+    C -- Có --> E[Enqueue RQ; meta owner_id; audit commit; trả 202 job_id]
+    E --> F[Worker kiểm tra lại user ACTIVE và quyền]
+    F --> G[Service và repository cũ truy vấn theo ownership; tối đa 100000 dòng]
+    G --> H{Xuất file thành công?}
+    H -- Có --> I[RQ finished; file và metadata trong Redis TTL 1 giờ]
+    H -- Không --> J[Retry tối đa 2 lần: 15 và 60 giây; sau đó failed]
+    K[GET jobs/id hoặc download=true] --> L{Người tạo hoặc ADMIN?}
+    L -- Không --> M[404 JOB_NOT_FOUND]
+    L -- Có --> N[Trả trạng thái; tải file khi finished; chưa xong trả 409]
+    I --> N
+    J --> N
+    O[Email sau commit nghiệp vụ] --> P{Có worker heartbeat?}
+    P -- Có --> Q[RQ gửi email; retry 3 lần 10/30/60 giây; xóa job khi thành công]
+    P -- Không --> R[Gửi SMTP trực tiếp]
+    Q --> S[Lỗi cuối ghi audit; không rollback giao dịch tài chính]
+    R --> S

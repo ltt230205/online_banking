@@ -2,6 +2,17 @@ flowchart TD
     A[Nhập username và password] --> B{User ACTIVE và password đúng?}
     B -- Không --> C[Ghi audit LOGIN_FAILED và commit]
     C --> D[Trả INVALID_CREDENTIALS]
-    B -- Có --> E[Cập nhật last_login_at và audit LOGIN_SUCCESS]
-    E --> F[Commit]
+    B -- Có --> E{User bật 2FA?}
+    E -- Không --> F[last_login_at, audit LOGIN_SUCCESS, commit]
     F --> G[Phát hành access JWT]
+    E -- Có --> H[Thu hồi challenge cũ; lưu OTP LOGIN_2FA; commit]
+    H --> I[Gửi OTP; trả challenge_id, chưa cấp JWT]
+    I --> J[POST auth/login/2fa: challenge_id và OTP]
+    J --> K{Đúng, chưa dùng, còn hạn, còn lượt thử?}
+    K -- Không --> L[Từ chối; sai mã tăng attempts và commit]
+    K -- Có --> M[Consume OTP; last_login_at; audit; commit]
+    M --> G
+    G --> N[Dependency đọc user ACTIVE, role hiện tại và password_changed_at]
+    T[POST auth/token của Swagger] --> U{Bật 2FA?}
+    U -- Có --> V[401 TWO_FACTOR_REQUIRED; dùng login JSON và login/2fa]
+    U -- Không --> F

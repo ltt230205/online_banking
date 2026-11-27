@@ -1,7 +1,7 @@
 /* Update only this project's existing ChartDB diagram, once per browser. */
 (() => {
     "use strict";
-    const REVISION = "bank-compact-20261126-v1";
+    const REVISION = "bank-encrypted-20261127-0005-v1";
     const TARGET_ID = "k98w5ebksbms";
     const STORES = ["diagrams", "db_tables", "db_relationships", "db_dependencies", "areas", "diagram_filters"];
     const request = (operation) => new Promise((resolve, reject) => {
@@ -21,7 +21,7 @@
         if (!response.ok) throw new Error("Không tải được schema backend");
         const schema = await response.json();
         const fields = new Set(schema.tables.flatMap((table) => table.fields.map((field) => field.id)));
-        if (schema.tables.length !== 13 || fields.size !== 124 || schema.relationships.length !== 21 ||
+        if (schema.tables.length !== 13 || fields.size !== 129 || schema.relationships.length !== 21 ||
             schema.relationships.some((edge) => !fields.has(edge.sourceFieldId) || !fields.has(edge.targetFieldId))) {
             throw new Error("Schema không khớp bản backend 13 bảng");
         }

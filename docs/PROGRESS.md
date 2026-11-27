@@ -15,24 +15,24 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | 3 | 6 | Template sao kê và PDF | Xong | `79c5a48` | ReportLab + DejaVu Sans; 2 endpoint mới + `format=` cho báo cáo admin |
 | 3 | 7 | Nhập/xuất Excel/CSV, tìm kiếm, sắp xếp | Xong | `44b3605` | 4 danh sách đổi sang object phân trang (phá tương thích, đã duyệt) |
 | 4 | 8 | Đặt lại/đổi mật khẩu, 2FA | Xong | `eff9c28` | Migration `20261127_0003`; 5 endpoint; JWT cũ bị thu hồi sau đổi mật khẩu |
-| 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c` + bản sửa worker ở phiên tiếp nối | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
+| 4 | 9 | Thông báo in-app và hàng đợi | Xong có hạn chế | `003189c`, `8657dd9` | Migration `20261127_0004`; kiểm tra key heartbeat để bỏ qua tên worker chết; đo fallback sau kill worker rảnh: 100,2 s với TTL còn 99 s |
 | 5 | 10 | Mã hóa dữ liệu khi lưu | Xong | `229cf9c` | Migration `20261127_0005`; Fernet + 2 blind index; OTP key riêng, tương thích mã cũ còn hạn; pytest 135/135 |
-| 5 | 11 | Dashboard tài chính | Xong | commit Phần 11 | HTML tĩnh, Chart.js CDN có SRI; 2 endpoint đã duyệt; pytest 137/137; Chromium 3 vai trò/2FA/PDF/mobile/XSS/CDN lỗi đạt |
-| 5 | 12 | Tài liệu, Postman, kịch bản demo | Chưa làm | | |
+| 5 | 11 | Dashboard tài chính | Xong | `128ba12` | HTML tĩnh, Chart.js CDN có SRI; 2 endpoint đã duyệt; pytest 137/137; Chromium 3 vai trò/2FA/PDF/mobile/XSS/CDN lỗi đạt |
+| 5 | 12 | Tài liệu, Postman, kịch bản demo | Xong | commit Phần 12 | Tài liệu/ERD/ChartDB và kịch bản 8–9 phút; pytest 137/137, Newman 109/109 request, 48/48 endpoint, 229/229 assertion |
 
 ## Số liệu mới nhất
 
-Đo ngày 27/11/2026, phiên tiếp nối sau Đợt 4 (bản sửa kiểm tra worker).
+Đo ngày 27/11/2026, Đợt 5.
 
 | Chỉ số | Giá trị | Cách đo |
 |---|---|---|
-| pytest | 137/137 đạt: 52 unit + 85 integration (18 test cũ đạt) | Sau Phần 11; `TEST_POSTGRES_DB=online_banking_test_claude`, Redis local đang chạy |
+| pytest | 137/137 đạt: 52 unit + 85 integration (18 test cũ đạt) | Cuối Phần 12; lượt cuối 118,50 s, không skip; 52 unit chạy riêng không DB cũng đạt |
 | Coverage `app/` | 88,37% (toàn bộ) | `pytest --cov=app --cov-fail-under=40`; ngưỡng CI 40% |
-| Postman/Newman | 104/104 request, 46/46 endpoint, 218/218 assertion | Chạy lại ở phiên tiếp nối (`postman/results/latest.md`), backend local + worker RQ trong Docker |
+| Postman/Newman | 109/109 request, 48/48 endpoint, 229/229 assertion | Cuối Đợt 5 (`postman/results/latest.md`), backend local + worker RQ trong Docker |
 | Bảng | 13 (không tính `alembic_version`) | `scripts.export_database_diagram` |
 | Cột | 129 (+5 so với baseline, gồm 2 blind index khách hàng) | Migration `20261127_0005`, `alembic check` sạch |
 | Khóa ngoại | 21 | như trên |
-| Endpoint | 48 | 47 trong OpenAPI + `/auth/token` ẩn; collection mới 109 request, Newman Đợt 5 chưa chạy |
+| Endpoint | 48 | 47 trong OpenAPI + `/auth/token` ẩn; gồm 45 nghiệp vụ và 3 route hệ thống |
 | Migration head | `20261127_0005` | DB demo và DB test đã nâng |
 
 ## Bảng, cột, endpoint mới và lý do
@@ -50,6 +50,10 @@ Trạng thái: Chưa làm / Đang làm / Xong / Xong có hạn chế / Bị ch�
 | Endpoint | `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`, `PUT /auth/2fa`, `POST /auth/login/2fa` | 8 | Đề Phần 8 chỉ định 3 endpoint mật khẩu; 2 endpoint 2FA cho bật/tắt và bước xác nhận OTP đăng nhập. Duyệt 27/11/2026 | Đã tạo |
 | Cột | `notifications.read_at TIMESTAMPTZ NULL` (không thêm `is_read`, API tính `is_read = read_at IS NOT NULL`) | 9 | Đề yêu cầu trạng thái đã đọc; 1 cột thay 2 để tránh lệch dữ liệu. Migration `20261127_0004` + partial index `ix_notifications_user_unread`. Duyệt 27/11/2026 | Đã tạo |
 | Endpoint | `GET /notifications/me`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /jobs`, `GET /jobs/{id}` | 9 | Đề Phần 9 chỉ định; trạng thái/file job trong Redis (RQ), không có bảng `jobs` | Đã tạo |
+| Đổi kiểu 2 cột | `customers.identity_number`, `customers.phone` → TEXT | 10 | Ciphertext Fernet dài hơn VARCHAR cũ; giữ tên cột, chuyển dữ liệu cũ và có downgrade. Duyệt trước migration 0005 | Đã tạo |
+| 2 cột UNIQUE NOT NULL | `customers.identity_number_hash`, `customers.phone_hash` CHAR(64) | 10 | HMAC blind index giữ UNIQUE/tra cứu vì Fernet ngẫu nhiên; không thêm bảng. Duyệt trước migration 0005 | Đã tạo |
+| Endpoint HTML | `GET /dashboard` | 11 | Giao diện HTML tĩnh theo yêu cầu, do FastAPI phục vụ; đã duyệt | Đã tạo |
+| Endpoint | `GET /api/v1/reports/staff/dashboard` | 11 | Tổng hợp theo loại/tháng và KYC chờ cho ADMIN/EMPLOYEE, giữ nguyên quyền báo cáo admin cũ; đã duyệt | Đã tạo |
 
 ## Nhật ký
 
@@ -130,7 +134,7 @@ Thay đổi schema/API đề xuất và lý do (cần duyệt trước migration
 | Endpoint HTML | `GET /dashboard` | Đề Phần 11 yêu cầu giao diện duy nhất do FastAPI phục vụ. |
 | Endpoint báo cáo tổng hợp | `GET /api/v1/reports/staff/dashboard` (ADMIN/EMPLOYEE) | Trả số liệu theo loại/tháng và số khách chờ KYC từ các repository hiện có. Báo cáo admin hiện chỉ cho ADMIN và JSON chỉ có tổng; endpoint này đáp ứng dashboard nhân viên mà giữ nguyên quyền của API admin hiện có, không gửi toàn bộ giao dịch về JS để tự tính. |
 
-Dự kiến sau duyệt và triển khai: **13 bảng / 129 cột / 21 FK / 48 endpoint**, head `20261127_0005`. Đây là dự kiến, chưa phải số liệu đã đo.
+Kết quả triển khai khớp kế hoạch: **13 bảng / 129 cột / 21 FK / 48 endpoint**, head `20261127_0005` (đã đo từ PostgreSQL và OpenAPI, đối chiếu collection).
 
 ### 27/11/2026, Đợt 5 — Phần 10
 
@@ -149,3 +153,24 @@ Dự kiến sau duyệt và triển khai: **13 bảng / 129 cột / 21 FK / 48 e
 - Pytest **137/137**, 52 unit + 85 integration, coverage **88,37%**. Hai test mới kiểm HTML/CSP và số liệu/quyền staff, xác nhận EMPLOYEE vẫn không gọi được báo cáo admin cũ. Postman đã thêm 5 request + assertion, collection hiện 109 request phủ 48 endpoint (chạy Newman ở cuối Phần 12).
 - Chromium headless thực tế: 3 vai trò, Chart.js CDN thật, tải PDF có chữ ký `%PDF-`, mobile 390 px không tràn trang, storage rỗng, bật/xác nhận/tắt 2FA cho kh0001 (đã trả về tắt), reload yêu cầu đăng nhập lại; không lỗi JavaScript. Test CDN bị chặn vẫn có số liệu, nội dung giao dịch có `<img onerror>` hiện nguyên văn, không tạo node ảnh/thực thi script. Đã xem ảnh desktop/mobile để kiểm tra bố cục. Lượt đầu phát hiện grid biểu đồ tràn mobile, đã sửa `min-width:0` và chạy lại đạt. Sửa lỗi thiếu ngoặc cấu hình chart được phát hiện bởi `node --check` trước QA.
 - Docker build backend + worker mới thành công; worker được tạo lại với bộ khóa mới. Playwright/Chromium chỉ cài trong môi trường local phục vụ QA, không thêm vào dependency runtime hoặc dựng frontend Node.
+
+### 27/11/2026, Đợt 5 — Phần 12
+
+- Cập nhật README, API_GUIDE (tên sau gộp API_USAGE_GUIDE), DATABASE (tên sau gộp DATABASE_DICTIONARY), ARCHITECTURE, SRS, USE_CASES, FLOWS, BAO_VE_BACKEND và Postman README. Sửa các khẳng định lỗi thời về reset/2FA/RQ, số endpoint, quyền của OAuth2 khi bật 2FA, biểu diễn Decimal và giới hạn thu hồi JWT theo giây. DEPLOYMENT đã được cập nhật khóa/upgrade/downgrade/HTTPS trong Phần 10.
+- Thêm `docs/DEMO_SCRIPT.md`: video 8–9 phút, từng bước có thời gian, URL, thao tác và lời thoại. Bao gồm dashboard, sao kê, chuyển tiền/OTP, hóa đơn, staff/KYC, 2FA, job/thông báo, giải thích mã hóa, bằng chứng test và giới hạn.
+- Xuất từ DB thật: DBML + ChartDB JSON + Mermaid ERD cùng exporter, **13 bảng / 129 cột / 21 FK**. Thêm renderer PNG từ metadata (Playwright tùy chọn ở local), đã xem ảnh đầy đủ 13 bảng. PNG là sơ đồ dựng từ metadata, không phải screenshot tab ChartDB của người dùng. Từ điển đủ 129 tên cột, kiểu timezone là TIMESTAMPTZ.
+- Cập nhật reset-password-flow/background-job-flow theo `otp_codes` và Redis/RQ, sửa login 2FA, kiến trúc và use case. Chromium tải Mermaid 11.12.2 và parse **14/14 sơ đồ đạt**. Rà **12 tài liệu Markdown, 0 link local chết**; API_GUIDE mô tả đủ **48/48 operation**.
+- Phát hiện lỗi cũ ngoài mã hóa: `chartdb-sync.js` còn kiểm 124 cột và revision cũ nên từ chối schema mới. Sửa sang 129 và revision 0005. Kiểm trong IndexedDB thật của Chromium (context riêng): 13/129/21, FK hợp lệ, giữ ID table/field cũ, backup trước thay, chạy lại không đổi và không ảnh hưởng sơ đồ khác. Không thao tác profile/trang ChartDB đang mở của người dùng.
+- Newman cuối đợt: **109/109 request, 48/48 endpoint, 229/229 assertion**. Báo cáo mới trong `postman/results/latest.*`. Một lượt Đợt 5 trừ thêm **425.000 VND** từ tài khoản demo và tạo dữ liệu kiểm thử như thiết kế; không reset số dư. Các lượt browser QA chỉ đọc/xuất file, bật/tắt 2FA kh0001 đã trả về tắt.
+- Pytest cuối Phần 12: **137/137 đạt**, 52 unit + 85 integration, coverage **88,37%**; chạy riêng `pytest tests/unit` **52/52** không cần DB. Các 18 test baseline vẫn đạt. Docker build backend/worker thành công; container image health và dashboard đều 200. Job customers_export chạy qua worker Docker thật: CSV có thông tin đã che, không có ciphertext hoặc blind index.
+- Đối soát DB demo: **116 tài khoản / 10.090 bút toán khớp**, có 20 cảnh báo lịch sử demo (2 tài khoản có opening balance trước ledger, 18 tài khoản không có ledger); không phải lỗi đối soát. Lệnh đầu lỗi encoding stdout CP1252, chạy lại bằng `python -X utf8 -m scripts.reconcile_balances` đạt. Khi cập nhật tài liệu qua pipeline PowerShell đã phát hiện dấu tiếng Việt bị thay bằng `?`; hủy đúng các sửa tài liệu của phiên và áp dụng lại từ script UTF-8, đã kiểm lại nội dung. Không thay file bàn giao chưa track.
+- Secret scan các file mới/sửa: không có giá trị 3 khóa local hoặc JWT thật; `git diff --check` đạt. Không commit `.env`, dump DB, token, ảnh có dữ liệu cá nhân hoặc file download QA; các artifact QA này chỉ ở `.venv` bị ignore.
+
+## Bàn giao sau Đợt 5
+
+- Code hoàn thành Phần 0–12; những mục Xong có hạn chế ở các đợt cũ vẫn giữ ghi chú, không tự tuyên bố CI đã chạy trên GitHub.
+- Commit theo phần: `229cf9c` (mã hóa), `128ba12` (dashboard), commit tài liệu của Phần 12. Nhánh `feature/missing-requirements`, **không push**.
+- Migration: `python -m alembic upgrade head`; hạ mã hóa bằng `python -m alembic downgrade 20261127_0004` với đúng khóa, dừng app/worker và backup trước. Hạ cấp trả CCCD/SĐT về bản rõ và thu hồi OTP v2 chưa dùng. Schema và các cột mới đã được duyệt trước migration.
+- Biến mới: `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `OTP_HASH_KEY`. Lệnh `python -m scripts.generate_local_keys` đã chạy local; chỉ điền khóa thiếu, không in/đổi khóa cũ. Khi cài mới sau pip install, copy mẫu .env một lần rồi chạy lệnh này; khi DB đã mã hóa không tạo lại hoặc chép đè khóa. Khóa thật không nằm trong Git.
+- Demo: mở `/dashboard`, dùng kh0001 để thấy biểu đồ 12 tháng, dùng admin/employee để xem báo cáo/KYC chờ; hướng dẫn đầy đủ ở `DEMO_SCRIPT.md`. API export và các luồng reset/2FA/job còn dùng Swagger/Postman theo API_GUIDE, không mở rộng dashboard thành app giao dịch.
+- Giới hạn: CI GitHub chưa chạy vì chưa push; liên ngân hàng/SMS là mock; chưa có xoay khóa tự động; Chart.js cần CDN để vẽ (mất CDN vẫn có số liệu); JWT thu hồi theo giây; worker chết có độ trễ heartbeat, log RQ còn văn bản; chưa refresh token, idempotency hoặc tự dọn PENDING. Đây là các giới hạn có ghi rõ, không phải hạng mục Đợt 5 bị bỏ dở.

@@ -1,6 +1,6 @@
 # Hướng dẫn bảo vệ backend Online Banking
 
-Chuẩn bị cho buổi bảo vệ ngày 27/11/2026, tập trung vào backend và luồng xử lý tiền. Schema hiện có **13 bảng, 127 cột và 21 khóa ngoại** (migration head `20261127_0004`), khớp backend và bản JSON ChartDB. Repo hiện cung cấp API FastAPI và PostgreSQL; thao tác demo qua Swagger tại http://127.0.0.1:8000/docs.
+Chuẩn bị cho buổi bảo vệ ngày 27/11/2026, tập trung vào backend và luồng xử lý tiền. Schema hiện có **13 bảng, 129 cột và 21 khóa ngoại** (migration head `20261127_0005`), khớp backend và bản JSON ChartDB. Repo hiện cung cấp API FastAPI và PostgreSQL; thao tác demo qua Swagger tại http://127.0.0.1:8000/docs.
 
 Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP đến database, chỉ đúng đoạn code thực hiện, nêu lý do thiết kế và nhận biết giới hạn của phiên bản hiện tại. Hãy ưu tiên luồng chuyển tiền nội bộ trước các module phụ.
 
@@ -12,7 +12,7 @@ Mục tiêu ôn tập là giải thích được một yêu cầu đi từ HTTP 
 >
 > Phần trọng tâm là tính nhất quán khi xử lý tiền. Tạo yêu cầu chuyển khoản chỉ ghi giao dịch chờ và OTP. Khi xác thực OTP, hệ thống khóa giao dịch và các tài khoản, kiểm tra lại số dư, cập nhật số dư, ghi sổ phát sinh, cập nhật trạng thái và commit trong cùng một transaction database. Bộ test có tình huống chuyển tiền và thanh toán đồng thời.
 >
-> Phiên bản này phục vụ học tập và demo. Chuyển liên ngân hàng và SMS còn mô phỏng; email gửi qua SMTP tới Mailpit chạy local. Refresh/reset token và job nền chưa triển khai; các bảng dự phòng của chúng đã được bỏ khỏi schema hiện tại.
+> Phiên bản này phục vụ học tập và demo. Chuyển liên ngân hàng và SMS còn mô phỏng; email gửi qua SMTP tới Mailpit chạy local. Đã có reset mật khẩu, 2FA, thông báo in-app và RQ job nền; dùng lại otp_codes và Redis. Refresh token/idempotency chưa có. CCCD/SĐT được mã hóa khi lưu; dashboard là HTML tĩnh.
 
 Điểm cần giữ khi nói: phân biệt chức năng đang chạy với thiết kế mở rộng, và dùng ví dụ chuyển tiền để chứng minh cách tổ chức code.
 
@@ -34,7 +34,7 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 
 | Vị trí | Vai trò trong hệ thống | Điều cần giải thích |
 |---|---|---|
-| [app/main.py](../app/main.py) | Tạo FastAPI, đăng ký handler lỗi, include 10 router, cung cấp root và health | Điểm vào ứng dụng; `/api/v1` là tiền tố API |
+| [app/main.py](../app/main.py) | Tạo FastAPI, đăng ký handler lỗi, include 13 router, cung cấp root, health và dashboard | Điểm vào ứng dụng; `/api/v1` là tiền tố API |
 | [app/config.py](../app/config.py) | `Settings` đọc biến môi trường và `.env` | Tách cấu hình database, JWT và môi trường khỏi nghiệp vụ |
 | [app/api/dependencies.py](../app/api/dependencies.py) | Cấp session, xác thực token, kiểm tra role | Các router dùng chung dependency thay vì lặp code |
 | [app/api/routers](../app/api/routers) | Các nhóm HTTP endpoint | Đầu vào, quyền truy cập, gọi service, response |
@@ -46,6 +46,8 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 | [app/models/entities.py](../app/models/entities.py) | Mô tả 13 bảng nghiệp vụ | Khóa ngoại, CHECK, UNIQUE, index và kiểu dữ liệu |
 | [app/db/session.py](../app/db/session.py) | Engine và session đồng bộ/bất đồng bộ | API dùng AsyncSession; migration, seed và một phần test dùng đồng bộ |
 | [app/db/base.py](../app/db/base.py) | Base và quy tắc tên constraint | Metadata cho schema và Alembic |
+| [app/core/encryption.py](../app/core/encryption.py), [scripts/generate_local_keys.py](../scripts/generate_local_keys.py) | Fernet, blind index và tạo khóa local | Secret ngoài Git; phân biệt hash/mã hóa |
+| [app/templates/dashboard.html](../app/templates/dashboard.html), [app/static/dashboard.js](../app/static/dashboard.js) | HTML tĩnh, token trong bộ nhớ | API tính số liệu, không frontend build |
 | [app/core/security.py](../app/core/security.py) | Hash mật khẩu, JWT, OTP | Băm, chữ ký, hết hạn, so sánh hash |
 | [app/core/exceptions.py](../app/core/exceptions.py) | Lỗi nghiệp vụ và handler HTTP | Mã lỗi ổn định, cấu trúc JSON thống nhất |
 | `app/core/config.py`, `app/core/database.py` | Export lại cấu hình/database từ vị trí chính | Lớp tương thích import; không phải kết nối database khác |
@@ -56,11 +58,11 @@ Nếu thời lượng khác, giữ phần chuyển tiền là trọng tâm và r
 | [scripts/build_postman_collection.py](../scripts/build_postman_collection.py), [scripts/run_postman_tests.py](../scripts/run_postman_tests.py) | Sinh collection Postman và chạy Newman | Có thay đổi dữ liệu demo; không phải bộ test cô lập của pytest |
 | [scripts/export_database_diagram.py](../scripts/export_database_diagram.py) | Xuất cấu trúc database sang DBML và ChartDB | Công cụ tài liệu, đọc metadata database |
 | [tests](../tests) | Kiểm thử tích hợp | Kiểm tra hành vi HTTP và tác động database |
-| [Dockerfile](../Dockerfile), [compose.yaml](../compose.yaml) | Đóng gói và chạy dịch vụ | Backend Python, PostgreSQL, công cụ ChartDB |
+| [Dockerfile](../Dockerfile), [compose.yaml](../compose.yaml) | Đóng gói và chạy dịch vụ | Backend Python, PostgreSQL, Redis/RQ worker, Mailpit và ChartDB |
 | `.env.example`, `requirements.txt`, `alembic.ini`, `pytest.ini` | Cấu hình mẫu và công cụ | `.env` là cấu hình local, không commit |
 | `__init__.py` | Khai báo package và một số import tập trung | Không phải mỗi file đều chứa nghiệp vụ |
-| [postman](../postman/README.md) | Collection 69 request và báo cáo Newman | Bằng chứng kiểm thử HTTP thật |
-| [docs](.) | [SRS](SRS.md), [use case](USE_CASES.md), [luồng](FLOWS.md), [kiến trúc + DAL](ARCHITECTURE.md), [database](DATABASE.md), [API](API_GUIDE.md), [tiến độ](PROGRESS.md) | Sơ đồ Mermaid/DBML/ChartDB trong `docs/diagrams`; `reset-password-flow` và `background-job-flow` ghi rõ chưa triển khai |
+| [postman](../postman/README.md) | Collection 109 request và báo cáo Newman | Bằng chứng kiểm thử HTTP thật |
+| [docs](.) | [SRS](SRS.md), [use case](USE_CASES.md), [luồng](FLOWS.md), [kiến trúc + DAL](ARCHITECTURE.md), [database](DATABASE.md), [API](API_GUIDE.md), [tiến độ](PROGRESS.md) | Sơ đồ Mermaid/DBML/ChartDB trong `docs/diagrams`; `reset-password-flow` và `background-job-flow` mô tả reset mật khẩu và RQ đã triển khai |
 
 ## 4 Kiến trúc và các khái niệm phải hiểu
 
@@ -127,7 +129,7 @@ Với request có bảo vệ, `OAuth2PasswordBearer` lấy Bearer token. `get_cu
 
 **Authentication** xác định người gọi là ai. **Authorization** xác định người đó được làm gì. **Ownership** xác định bản ghi có thuộc người gọi không. Có role CUSTOMER vẫn phải kiểm tra source account thuộc customer đó.
 
-`POST /auth/login` nhận JSON. `POST /auth/token` nhận form cho OAuth2 trong Swagger và được ẩn khỏi danh sách endpoint. Cả hai dùng cùng logic đăng nhập. `GET /auth/me` trả thông tin phiên hiện tại. Phiên bản này chưa có API refresh hoặc revoke/logout token.
+`POST /auth/login` nhận JSON. `POST /auth/token` nhận form cho OAuth2 Swagger và ẩn khỏi OpenAPI; user bật 2FA nhận 401 TWO_FACTOR_REQUIRED, phải dùng login JSON và login/2fa. Cả hai dùng chung AuthService. `GET /auth/me` trả phiên hiện tại. Chưa có API refresh hoặc logout/revoke từng phiên; đổi/reset mật khẩu thu hồi JWT có iat trước password_changed_at (độ phân giải 1 giây).
 
 ## 7 Database và ý nghĩa các bảng
 
@@ -265,7 +267,7 @@ Một transaction đã SUCCESS sẽ bị từ chối khi verify lại. Nhưng g�
 
 Đọc [OtpService](../app/services/otp_service.py), [OtpRepository](../app/repositories/otp_repository.py) và các hàm OTP trong [security.py](../app/core/security.py).
 
-`secrets.randbelow(1_000_000)` sinh số, định dạng `:06d` giữ đủ sáu chữ số. Hệ thống lưu HMAC-SHA256 của mã, sử dụng secret cấu hình; không lưu mã rõ trong bảng. `hmac.compare_digest` dùng để so sánh hash theo cách hạn chế lộ thông tin thời gian.
+`secrets.randbelow(1_000_000)` sinh số, định dạng `:06d` giữ đủ sáu chữ số. Hệ thống lưu v2$ + HMAC-SHA256 bằng OTP_HASH_KEY riêng; mã legacy dùng JWT secret cũ đến hết hạn; không lưu mã rõ trong bảng. `hmac.compare_digest` dùng để so sánh hash theo cách hạn chế lộ thông tin thời gian.
 
 OTP có hạn năm phút, tối đa năm lần sai. Truy vấn chọn mã chưa consumed, đúng user, purpose và target, rồi khóa bằng FOR UPDATE. `IS NOT DISTINCT FROM` so sánh được cả trường hợp hai giá trị NULL, phù hợp khi OTP chỉ gắn transaction hoặc payment.
 
@@ -404,11 +406,11 @@ Alembic là quản lý phiên bản schema, seed là tạo/cập nhật dữ li�
 | Tiền đa loại | Có currency; một số kiểm tra còn cần hoàn thiện | Kiểm tra currency account/invoice và rule số lẻ theo tiền tệ |
 | Transaction PENDING | Không giữ chỗ tiền, chưa có job dọn/hủy tự động | Thiết kế expire/cancel và xử lý pending |
 | Phân quyền | Role và ownership qua bảng roles | Có thể thiết kế policy resource/action khi mở rộng |
-| Khả năng vận hành | Demo local và Docker | Rate limit, quan sát, backup, phục hồi và kiểm thử tải |
+| Khả năng vận hành | Demo local/Docker, rate limit, JSON log, cache và CI | Khôi phục backup, kiểm thử tải và đánh giá trước vận hành |
 
 Cách diễn đạt: “Trong phạm vi hiện tại, em đã làm X bằng đoạn code Y. Để đáp ứng trường hợp Z, cần bổ sung A và B.” Trả lời theo hành vi thực tế, không xem sự tồn tại của bảng hoặc sơ đồ là bằng chứng chức năng đã chạy.
 
-Refresh và idempotency chưa triển khai; schema gọn đã bỏ các bảng dự phòng của thiết kế cũ. Code chuyển tiền/thanh toán hiện chủ yếu tạo PENDING rồi chuyển SUCCESS; không tự đi qua mọi trạng thái có trong CHECK constraint. Tài liệu cũ liệt kê 30 endpoint; sau đó có thêm GET auth/me (31) và GET catalogs, tổng 32 cặp method/path do ứng dụng định nghĩa, gồm một endpoint token ẩn và hai endpoint hệ thống. Không tính route tài liệu tự sinh trong số này.
+Refresh và idempotency chưa triển khai; schema gọn đã bỏ các bảng dự phòng của thiết kế cũ. Code chuyển tiền/thanh toán hiện chủ yếu tạo PENDING rồi chuyển SUCCESS; không tự đi qua mọi trạng thái có trong CHECK constraint. Hiện có 48 cặp method/path: 45 nghiệp vụ dưới /api/v1 (kể cả auth/token ẩn), ba route hệ thống /, /health, /dashboard. Không tính route tài liệu tự sinh trong số này.
 
 ## 16 Kịch bản demo Swagger trong khoảng 6 phút
 
@@ -606,3 +608,9 @@ Trước khi nghỉ, tự trả lời không nhìn tài liệu:
 - Chức năng nào mới có bảng hoặc mock?
 
 Mẫu trả lời khi gặp phần chưa nhớ: “Em sẽ lần theo router gọi service nào, rồi chỉ truy vấn và transaction liên quan.” Mở code theo mục 19, giải thích luồng và điều kiện thay vì đoán tên công nghệ hoặc khẳng định tính năng chưa có.
+
+## 22 Dashboard và mã hóa
+
+Mở `/dashboard`, dùng kh0001 để thấy lịch sử seed lớn và tải sao kê. ADMIN/EMPLOYEE xem biểu đồ và KYC chờ qua `/api/v1/reports/staff/dashboard`; EMPLOYEE vẫn không gọi được báo cáo admin cũ. Token trong bộ nhớ, textContent, CSP và Chart.js CDN có SRI; reload cần đăng nhập lại. Logout trên trang không thu hồi JWT server.
+
+Fernet giải mã bằng DATA_ENCRYPTION_KEY; HMAC blind index chỉ so sánh, không giải mã. identity_number_hash/phone_hash giữ UNIQUE vì ciphertext Fernet ngẫu nhiên. OTP_HASH_KEY tách JWT_SECRET_KEY, legacy còn hạn vẫn dùng được. Không mở .env khi quay. Xem [quản lý khóa/migration](DEPLOYMENT.md), [kịch bản 5–10 phút](DEMO_SCRIPT.md).

@@ -1,6 +1,6 @@
 # Kiến trúc backend Online Banking
 
-Ứng dụng là modular monolith FastAPI: Router → Service → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 127 cột và 21 khóa ngoại (head `20261127_0004`).
+Ứng dụng là modular monolith FastAPI: Router → Service → Repository → SQLAlchemy AsyncSession → PostgreSQL. Schema hiện tại có 13 bảng, 129 cột và 21 khóa ngoại (head `20261127_0005`).
 
 ## Trách nhiệm các lớp
 
@@ -22,7 +22,7 @@ OTP sai commit failed_attempts trước khi trả lỗi. OTP đúng consume tron
 
 Auth, Customer/KYC, Account, Transfer, Invoice/Payment, Payee, Transaction, OTP, Report, Notification, Audit và System. KYC giữ lịch sử review trong kyc_requests. Notification chỉ lưu sự kiện nội bộ; audit giữ actor, thời gian và snapshot.
 
-InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua adapter `MessageSender` (`app/services/message_sender.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Refresh/reset token, idempotency tạo yêu cầu và worker nền chưa triển khai; không giữ bảng dự phòng cho chúng.
+InterbankGateway luôn trả thành công từ mock. OTP và thông báo kết quả gửi qua adapter `MessageSender` (`app/services/message_sender.py`): `SmtpEmailSender` (mặc định Mailpit local, đổi biến môi trường để dùng Gmail App Password) và `MockSmsSender` (log đã che số, ghi notification `OTP_SMS_MOCK` không chứa mã). Kênh OTP chọn bằng `OTP_CHANNEL`. Việc gửi chạy sau commit; gửi lỗi chỉ ghi log và audit `NOTIFICATION_DELIVERY_FAILED`, không làm hỏng giao dịch. Reset mật khẩu/2FA tái sử dụng `otp_codes`; RQ chạy email và job xuất file, không tạo bảng job. Refresh token và idempotency tạo yêu cầu chưa triển khai.
 
 ## Triển khai
 
@@ -69,7 +69,7 @@ Ví dụ trong `AccountRepository`, `SELECT a.* ... WHERE a.id=:id` nhận `id` 
 
 Chuyển khoản và thanh toán tạo đối tượng `PENDING`, sau đó OTP được xác thực trong request riêng. Khi thực thi, service khóa các dòng liên quan bằng `FOR UPDATE`, kiểm tra lại số dư/trạng thái, cập nhật `accounts.balance` và `version` bằng `UPDATE ... WHERE version=:expected_version`, ghi ledger, cập nhật giao dịch/hóa đơn rồi mới `commit`. Nếu một bước lỗi, dependency rollback toàn bộ transaction đang mở. Hai request cạnh tranh không được trừ tiền hai lần.
 
-Schema hiện tại (head `20261127_0004`) có **13 bảng, 127 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
+Schema hiện tại (head `20261127_0005`) có **13 bảng, 129 cột và 21 khóa ngoại**. Optimistic locking dùng `version`; helper tăng version khi cập nhật. Soft delete chỉ đổi `is_deleted`; actor và thời gian được lưu trong `audit_logs`, tránh lặp `deleted_at`/`deleted_by` trên nhiều bảng. Các cột `updated_at` đã được bỏ; thời điểm nghiệp vụ dùng `created_at`, `completed_at`, `paid_at`, `reviewed_at` hoặc audit tương ứng.
 
 ### Kiểm thử
 
@@ -85,3 +85,7 @@ python -m pytest -q
 `tests/integration/test_schema_migration.py` kiểm tra chuyển đổi từ schema cũ vẫn giữ nguyên account, transaction, entry, invoice và payment; đồng thời kiểm tra audit giữ actor/thời gian khi xóa mềm payee. `tests/unit/` kiểm tra quy tắc của TransferService, PaymentService, OtpService, CustomerService.review_kyc và AuthService với repository giả. Số test và coverage mới nhất ghi trong [PROGRESS.md](PROGRESS.md).
 
 Chi tiết: [database](DATABASE.md), [luồng nghiệp vụ](FLOWS.md), [hướng dẫn bảo vệ](BAO_VE_BACKEND.md). Sơ đồ: [architecture.mmd](diagrams/architecture.mmd).
+
+## Dashboard
+
+`GET /dashboard` trả HTML tĩnh; `/static/dashboard.js` gọi API cùng origin và giữ token trong closure, không lưu trình duyệt/cookie. CUSTOMER dùng lại báo cáo/account/transaction/statement. `GET /api/v1/reports/staff/dashboard` chỉ ADMIN/EMPLOYEE, trả tổng hợp do ReportRepository tính theo loại/trạng thái/tháng và số KYC chờ; API admin cũ vẫn chỉ ADMIN. Chart.js 4.5.1 CDN có SRI; CSP riêng và DOM dùng textContent. Xem [demo](DEMO_SCRIPT.md).

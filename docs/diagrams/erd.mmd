@@ -1,13 +1,14 @@
+%% Generated from PostgreSQL by scripts/export_database_diagram.py; no customer data.
 erDiagram
     roles {
         smallint id PK
-        varchar name
+        varchar name UK
     }
     users {
         bigint id PK
         smallint role_id FK
-        varchar username
-        varchar email
+        varchar username UK
+        varchar email UK
         varchar password_hash
         varchar status
         timestamptz last_login_at
@@ -18,17 +19,19 @@ erDiagram
     }
     customers {
         bigint id PK
-        bigint user_id FK
-        varchar customer_code
+        bigint user_id FK, UK
+        varchar customer_code UK
         varchar full_name
         date date_of_birth
-        varchar identity_number
-        varchar phone
+        text identity_number
+        text phone
         text address
         varchar kyc_status
         timestamptz kyc_verified_at
         integer version
         boolean is_deleted
+        char identity_number_hash UK
+        char phone_hash UK
     }
     kyc_requests {
         bigint id PK
@@ -42,7 +45,7 @@ erDiagram
     accounts {
         bigint id PK
         bigint customer_id FK
-        varchar account_number
+        varchar account_number UK
         varchar account_type
         varchar status
         varchar currency
@@ -65,7 +68,7 @@ erDiagram
     }
     transactions {
         bigint id PK
-        varchar transaction_code
+        varchar transaction_code UK
         varchar transaction_type
         varchar status
         bigint source_account_id FK
@@ -95,7 +98,7 @@ erDiagram
     invoices {
         bigint id PK
         bigint customer_id FK
-        varchar invoice_code
+        varchar invoice_code UK
         varchar provider_code
         varchar service_type
         varchar customer_reference
@@ -110,10 +113,10 @@ erDiagram
     }
     payments {
         bigint id PK
-        varchar payment_code
+        varchar payment_code UK
         bigint invoice_id FK
         bigint account_id FK
-        bigint transaction_id FK
+        bigint transaction_id FK, UK
         numeric amount
         numeric fee
         varchar status
@@ -155,21 +158,21 @@ erDiagram
     roles ||--o{ users : role_id
     users ||--o| customers : user_id
     customers ||--o{ kyc_requests : customer_id
-    users |o--o{ kyc_requests : reviewed_by
+    users ||--o{ kyc_requests : reviewed_by
     customers ||--o{ accounts : customer_id
     customers ||--o{ payees : customer_id
-    accounts |o--o{ payees : linked_account_id
-    accounts |o--o{ transactions : destination_account_id
-    users |o--o{ transactions : initiated_by
-    accounts |o--o{ transactions : source_account_id
+    accounts ||--o{ payees : linked_account_id
+    accounts ||--o{ transactions : destination_account_id
+    users ||--o{ transactions : initiated_by
+    accounts ||--o{ transactions : source_account_id
     accounts ||--o{ transaction_entries : account_id
     transactions ||--o{ transaction_entries : transaction_id
     customers ||--o{ invoices : customer_id
     accounts ||--o{ payments : account_id
     invoices ||--o{ payments : invoice_id
-    transactions |o--o| payments : transaction_id
-    payments |o--o{ otp_codes : payment_id
-    transactions |o--o{ otp_codes : transaction_id
+    transactions ||--o| payments : transaction_id
+    payments ||--o{ otp_codes : payment_id
+    transactions ||--o{ otp_codes : transaction_id
     users ||--o{ otp_codes : user_id
     users ||--o{ notifications : user_id
-    users |o--o{ audit_logs : user_id
+    users ||--o{ audit_logs : user_id

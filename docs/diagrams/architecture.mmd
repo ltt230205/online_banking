@@ -1,8 +1,17 @@
 flowchart LR
-    C[Swagger hoặc API client] --> R[FastAPI Router và dependency]
+    C[Swagger, Postman, API client] --> R[FastAPI Router và dependency]
+    H[Dashboard HTML và Chart.js CDN] --> R
     R --> S[Service nghiệp vụ và transaction]
     S --> P[Repository SQL có tham số]
-    P --> D[(PostgreSQL 13 bảng)]
-    S --> O[OTP]
-    S --> A[Audit và notification nội bộ]
+    P --> D[(PostgreSQL: 13 bảng, 129 cột, 21 FK)]
+    P --> X[Fernet CCCD/SĐT và blind index HMAC]
+    R --> L[JSON log, request ID, CORS, rate limit, security headers]
+    S --> O[OTP HMAC key riêng và Argon2/JWT]
+    S --> A[Audit và notification in-app]
     S --> G[Interbank Gateway mock]
+    S --> Q[(Redis: cache, rate limit, RQ jobs và file TTL)]
+    Q --> W[RQ worker email và xuất file]
+    W --> P
+    W --> M[SMTP adapter: Mailpit local]
+    S --> F[Không có worker: SMTP trực tiếp sau commit]
+    F --> M

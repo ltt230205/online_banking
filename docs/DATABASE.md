@@ -1,6 +1,6 @@
 # Database backend Online Banking
 
-Schema hiện tại có **13 bảng nghiệp vụ, 127 cột và 21 khóa ngoại** sau migration `20261127_0004`, khớp PostgreSQL mà BE đang dùng. Không tính bảng kỹ thuật `alembic_version`. Tài liệu gồm: thiết kế tổng quan, quan hệ/ERD, sơ đồ ChartDB và từ điển cột.
+Schema hiện tại có **13 bảng nghiệp vụ, 129 cột và 21 khóa ngoại** sau migration `20261127_0005`, khớp PostgreSQL mà BE đang dùng. Không tính bảng kỹ thuật `alembic_version`. Tài liệu gồm: thiết kế tổng quan, quan hệ/ERD, sơ đồ ChartDB và từ điển cột.
 
 ## 1 Thiết kế tổng quan
 
@@ -17,7 +17,7 @@ Schema hiện tại có **13 bảng nghiệp vụ, 127 cột và 21 khóa ngoạ
 
 ### Phạm vi thu gọn
 
-Migration 20261126_0002 bỏ permissions, role_permissions, refresh_tokens, password_reset_tokens và jobs vì các API hiện tại không dùng những bảng này. Phân quyền tiếp tục kiểm tra role và ownership. Refresh/reset token, 2FA đăng nhập và worker nền chưa triển khai.
+Migration 20261126_0002 bỏ permissions, role_permissions, refresh_tokens, password_reset_tokens và jobs vì các API hiện tại không dùng những bảng này. Phân quyền tiếp tục kiểm tra role và ownership. Hiện reset mật khẩu/2FA dùng lại `otp_codes`, RQ lưu job trong Redis; refresh token vẫn chưa triển khai. Migration 0003 thêm 2 cột bảo mật user, 0004 thêm notifications.read_at, 0005 thêm 2 blind index và mã hóa CCCD/SĐT; tổng hiện tại 129 cột.
 
 32 cột trên các bảng được giữ lại đã được bỏ, gồm metadata xóa, updated_at, thông tin 2FA/idempotency chưa có luồng xử lý, tài liệu KYC chưa có API upload, trạng thái gửi/đọc notification và metadata kết nối audit chưa được ghi. Tính cả năm bảng bị bỏ, tổng số cột giảm từ 186 xuống 124.
 
@@ -86,7 +86,7 @@ Với internal transfer chuẩn có hai entry: DEBIT nguồn và CREDIT đích. 
 
 ### Data integrity và xóa
 
-Tiền dùng `NUMERIC(19,4)`, không dùng FLOAT. Unique áp dụng username, email, identity, account/transaction/invoice/payment code. CHECK áp dụng amount/fee/balance/version/status/currency. FK tài chính dùng `RESTRICT`; không cascade xóa transaction, entry hay payment. Quyền runtime kiểm tra role qua `users.role_id → roles.id`; không còn bảng nối quyền chi tiết.
+Tiền dùng `NUMERIC(19,4)`, không dùng FLOAT. Unique áp dụng username, email, hai blind index CCCD/SĐT, account/transaction/invoice/payment code. CHECK áp dụng amount/fee/balance/version/status/currency. FK tài chính dùng `RESTRICT`; không cascade xóa transaction, entry hay payment. Quyền runtime kiểm tra role qua `users.role_id → roles.id`; không còn bảng nối quyền chi tiết.
 
 ### VARCHAR + CHECK thay PostgreSQL ENUM
 
@@ -96,7 +96,7 @@ Schema chọn `VARCHAR + CHECK`: dễ thêm trạng thái bằng migration, dễ
 
 Optimistic locking dùng `version > 0`, update theo `WHERE id=:id AND version=:expected`, đồng thời `version=version+1`. Không tạo history table riêng để tránh over-engineering; audit log lưu before/after JSONB cho thay đổi nhạy cảm. Audit không thay thế ledger và không được dùng để tính số dư.
 
-Soft delete dùng `is_deleted`. Actor và thời gian của thao tác xóa được lưu ở audit; không tạo khóa ngoại `deleted_by` từ mọi bảng về users. Notification chỉ lưu sự kiện trong ứng dụng, không còn các trường gửi email/đã đọc chưa có API sử dụng.
+Soft delete dùng `is_deleted`. Actor và thời gian của thao tác xóa được lưu ở audit; không tạo khóa ngoại `deleted_by` từ mọi bảng về users. Notification lưu sự kiện in-app và read_at; API tính is_read từ read_at. Trạng thái gửi email/retry do RQ giữ trong Redis, không thêm cột trạng thái gửi.
 
 ## 3 Sơ đồ ChartDB
 
@@ -125,10 +125,13 @@ Tải JSON tại http://127.0.0.1:8080/schema/online_banking.chartdb.json. Trong
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.export_database_diagram
+# Optional local preview renderer (Playwright/Chromium, not a runtime dependency):
+# python -m pip install playwright; python -m playwright install chromium
+.\.venv\Scripts\python.exe -m scripts.render_database_diagram
 docker compose up -d chartdb
 ```
 
-Exporter chỉ đọc metadata, không xuất dữ liệu khách hàng, password hay chuỗi kết nối. Thư mục diagrams mount read-only vào ChartDB. Startup script bổ sung cơ chế đồng bộ một lần vào ứng dụng gốc; không sửa database ngân hàng từ trình duyệt.
+Exporter chỉ đọc metadata, không xuất dữ liệu khách hàng, password hay chuỗi kết nối; xuất đồng thời DBML/ChartDB JSON/Mermaid. PNG là bản xem trước dựng từ metadata xuất ra, không phải ảnh cửa sổ ChartDB của người dùng. Thư mục diagrams mount read-only vào ChartDB. Script đồng bộ kiểm 13 bảng/129 cột/21 FK và revision 0005, giữ ID cũ và lưu backup trước khi cập nhật đúng sơ đồ; không sửa database ngân hàng từ trình duyệt.
 
 CHECK/partial index được giữ trong notes. Invoice có nhiều payment attempt nhưng chỉ một SUCCESS. DBML/ChartDB phục vụ trình bày; thay đổi database phải qua Alembic.
 
@@ -161,9 +164,9 @@ Tài khoản đăng nhập; password_hash là mật khẩu đã băm.
 | `email` | `VARCHAR(255)` | Không | UNIQUE |
 | `password_hash` | `VARCHAR(255)` | Không |  |
 | `status` | `VARCHAR(20)` | Không |  |
-| `last_login_at` | `TIMESTAMP` | Có |  |
+| `last_login_at` | `TIMESTAMPTZ` | Có |  |
 | `is_deleted` | `BOOLEAN` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 | `two_factor_enabled` | `BOOLEAN` | Không | DEFAULT false. Bật OTP `LOGIN_2FA` khi đăng nhập (migration `20261127_0003`) |
 | `password_changed_at` | `TIMESTAMPTZ` | Có | Lần đặt lại/đổi mật khẩu gần nhất; JWT có `iat` trước mốc này bị từ chối (`TOKEN_REVOKED`) |
 
@@ -180,11 +183,13 @@ Hồ sơ khách hàng; mỗi user có tối đa một hồ sơ.
 | `customer_code` | `VARCHAR(30)` | Không | UNIQUE |
 | `full_name` | `VARCHAR(150)` | Không |  |
 | `date_of_birth` | `DATE` | Không |  |
-| `identity_number` | `VARCHAR(30)` | Không | UNIQUE |
-| `phone` | `VARCHAR(20)` | Không | UNIQUE |
+| `identity_number` | `TEXT` | Không | Ciphertext Fernet; API che CCCD |
+| `identity_number_hash` | `CHAR(64)` | Không | UNIQUE; HMAC-SHA256 theo tên trường |
+| `phone` | `TEXT` | Không | Ciphertext Fernet |
+| `phone_hash` | `CHAR(64)` | Không | UNIQUE; HMAC-SHA256 theo tên trường |
 | `address` | `TEXT` | Có |  |
 | `kyc_status` | `VARCHAR(20)` | Không |  |
-| `kyc_verified_at` | `TIMESTAMP` | Có |  |
+| `kyc_verified_at` | `TIMESTAMPTZ` | Có |  |
 | `version` | `INTEGER` | Không |  |
 | `is_deleted` | `BOOLEAN` | Không |  |
 
@@ -199,9 +204,9 @@ Lịch sử yêu cầu KYC và nhân viên xét duyệt.
 | `id` | `BIGINT` | Không | PK |
 | `customer_id` | `BIGINT` | Không | FK → customers.id |
 | `status` | `VARCHAR(20)` | Không |  |
-| `submitted_at` | `TIMESTAMP` | Không |  |
+| `submitted_at` | `TIMESTAMPTZ` | Không |  |
 | `reviewed_by` | `BIGINT` | Có | FK → users.id |
-| `reviewed_at` | `TIMESTAMP` | Có |  |
+| `reviewed_at` | `TIMESTAMPTZ` | Có |  |
 | `rejection_reason` | `TEXT` | Có |  |
 
 CHECK: `status::text = ANY (ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying]::text[])`.
@@ -221,7 +226,7 @@ Tài khoản ngân hàng; balance là số dư hiện tại.
 | `balance` | `NUMERIC(19, 4)` | Không |  |
 | `version` | `INTEGER` | Không |  |
 | `is_deleted` | `BOOLEAN` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 
 CHECK: `char_length(currency::text) = 3`; `balance >= 0::numeric`; `version > 0`; `status::text = ANY (ARRAY['ACTIVE'::character varying, 'LOCKED'::character varying, 'CLOSED'::character varying]::text[])`; `account_type::text = ANY (ARRAY['CHECKING'::character varying, 'SAVINGS'::character varying]::text[])`.
 
@@ -240,7 +245,7 @@ Danh bạ người thụ hưởng; linked_account_id chỉ liên kết tài kho�
 | `is_internal` | `BOOLEAN` | Không |  |
 | `linked_account_id` | `BIGINT` | Có | FK → accounts.id |
 | `is_deleted` | `BOOLEAN` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 
 CHECK: `is_internal = false OR linked_account_id IS NOT NULL`.
 
@@ -265,8 +270,8 @@ Giao dịch nghiệp vụ; source/destination có thể NULL tùy loại giao d�
 | `description` | `VARCHAR(500)` | Có |  |
 | `failure_reason` | `VARCHAR(500)` | Có |  |
 | `initiated_by` | `BIGINT` | Có | FK → users.id |
-| `created_at` | `TIMESTAMP` | Không |  |
-| `completed_at` | `TIMESTAMP` | Có |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
+| `completed_at` | `TIMESTAMPTZ` | Có |  |
 
 CHECK: `char_length(currency::text) = 3`; `source_account_id IS NULL OR destination_account_id IS NULL OR source_account_id <> destination_account_id`; `fee >= 0::numeric`; `amount > 0::numeric`; `status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])`; `transaction_type::text = ANY (ARRAY['DEPOSIT'::character varying, 'WITHDRAWAL'::character varying, 'INTERNAL_TRANSFER'::character varying, 'INTERBANK_TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'FEE'::character varying, 'REVERSAL'::character varying]::text[])`.
 
@@ -283,7 +288,7 @@ Sổ giao dịch DEBIT/CREDIT với số dư trước và sau của từng accou
 | `amount` | `NUMERIC(19, 4)` | Không |  |
 | `balance_before` | `NUMERIC(19, 4)` | Không |  |
 | `balance_after` | `NUMERIC(19, 4)` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 
 CHECK: `entry_type::text = 'DEBIT'::text AND balance_after = (balance_before - amount) OR entry_type::text = 'CREDIT'::text AND balance_after = (balance_before + amount)`; `balance_before >= 0::numeric AND balance_after >= 0::numeric`; `amount > 0::numeric`; `entry_type::text = ANY (ARRAY['DEBIT'::character varying, 'CREDIT'::character varying]::text[])`.
 
@@ -304,7 +309,7 @@ Hóa đơn cần thanh toán của khách hàng.
 | `currency` | `VARCHAR(3)` | Không |  |
 | `due_date` | `DATE` | Không |  |
 | `status` | `VARCHAR(20)` | Không |  |
-| `paid_at` | `TIMESTAMP` | Có |  |
+| `paid_at` | `TIMESTAMPTZ` | Có |  |
 | `version` | `INTEGER` | Không |  |
 | `is_deleted` | `BOOLEAN` | Không |  |
 
@@ -324,8 +329,8 @@ Mỗi invoice có nhiều lần thử; tối đa một payment SUCCESS nhờ par
 | `amount` | `NUMERIC(19, 4)` | Không |  |
 | `fee` | `NUMERIC(19, 4)` | Không |  |
 | `status` | `VARCHAR(20)` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
-| `completed_at` | `TIMESTAMP` | Có |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
+| `completed_at` | `TIMESTAMPTZ` | Có |  |
 
 CHECK: `fee >= 0::numeric`; `amount > 0::numeric`; `status::text = ANY (ARRAY['PENDING'::character varying, 'OTP_REQUIRED'::character varying, 'PROCESSING'::character varying, 'SUCCESS'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying]::text[])`.
 
@@ -340,14 +345,14 @@ OTP chỉ lưu hash; transaction_id và payment_id không được đồng thờ
 | `id` | `BIGINT` | Không | PK |
 | `user_id` | `BIGINT` | Không | FK → users.id |
 | `purpose` | `VARCHAR(30)` | Không |  |
-| `code_hash` | `VARCHAR(255)` | Không |  |
+| `code_hash` | `VARCHAR(255)` | Không | Mới: v2$ + HMAC bằng OTP_HASH_KEY; legacy không prefix chỉ dùng đến hết hạn |
 | `transaction_id` | `BIGINT` | Có | FK → transactions.id |
 | `payment_id` | `BIGINT` | Có | FK → payments.id |
 | `failed_attempts` | `SMALLINT` | Không |  |
 | `max_attempts` | `SMALLINT` | Không |  |
-| `expires_at` | `TIMESTAMP` | Không |  |
-| `consumed_at` | `TIMESTAMP` | Có |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `expires_at` | `TIMESTAMPTZ` | Không |  |
+| `consumed_at` | `TIMESTAMPTZ` | Có |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 
 CHECK: `max_attempts > 0`; `num_nonnulls(transaction_id, payment_id) <= 1`; `failed_attempts >= 0 AND failed_attempts <= max_attempts`; `expires_at > created_at`; `purpose::text = ANY (ARRAY['LOGIN_2FA'::character varying, 'TRANSFER'::character varying, 'BILL_PAYMENT'::character varying, 'PASSWORD_RESET'::character varying]::text[])`.
 
@@ -364,7 +369,7 @@ Thông báo của người dùng.
 | `event_type` | `VARCHAR(50)` | Không |  |
 | `title` | `VARCHAR(200)` | Không |  |
 | `content` | `TEXT` | Không |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
 | `read_at` | `TIMESTAMPTZ` | Có | NULL = chưa đọc; API trả thêm `is_read = read_at IS NOT NULL` (migration `20261127_0004`). Partial index `ix_notifications_user_unread (user_id, created_at) WHERE read_at IS NULL` |
 
 ### audit_logs
@@ -380,4 +385,8 @@ Nhật ký thao tác; user_id có thể NULL cho sự kiện hệ thống.
 | `resource_id` | `VARCHAR(100)` | Có |  |
 | `before_data` | `JSONB` | Có |  |
 | `after_data` | `JSONB` | Có |  |
-| `created_at` | `TIMESTAMP` | Không |  |
+| `created_at` | `TIMESTAMPTZ` | Không |  |
+
+## 5 Mã hóa và migration 0005
+
+Hai cột TEXT lưu ciphertext Fernet; không đặt UNIQUE trên ciphertext ngẫu nhiên. HMAC-SHA256 có phân biệt tên trường giữ tính duy nhất và tra cứu CCCD chính xác; không tìm một phần CCCD/SĐT. Repository giải mã thành row bất biến, không trả blind index ra API. Seed lớn dùng cùng helper. Upgrade chuyển hồ sơ cũ theo lô 500; downgrade về 0004 giải mã bằng đúng khóa, khôi phục UNIQUE trên bản rõ và thu hồi OTP v2 chưa dùng. Xem [khóa/backup/HTTPS](DEPLOYMENT.md).
